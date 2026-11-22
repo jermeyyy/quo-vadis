@@ -41,7 +41,7 @@ gradlePlugin {
 }
 
 // Generate BuildConfig with plugin version for synchronization
-val generateBuildConfig by tasks.registering {
+val generateBuildConfig = tasks.register("generateBuildConfig") {
     val outputDir = layout.buildDirectory.dir("generated/source/buildConfig")
     outputs.dir(outputDir)
     

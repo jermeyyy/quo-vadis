@@ -44,7 +44,7 @@ dependencies {
     implementation(projects.composeApp)
     
     implementation(libs.androidx.activity.compose)
-    implementation("androidx.compose.ui:ui-tooling-preview:1.10.0")
+    implementation(libs.androidx.compose.ui.tooling.preview)
     
-    debugImplementation("androidx.compose.ui:ui-tooling:1.10.0")
+    debugImplementation(libs.androidx.compose.ui.tooling)
 }

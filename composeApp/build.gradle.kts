@@ -106,7 +106,7 @@ kotlin {
             dependencies {
                 implementation(compose.desktop.currentOs)
                 implementation(libs.ktor.client.okhttp)
-                // Desktop JVM doesn't support materialIconsExtended in Compose 1.9.0
+                // Desktop JVM doesn't support materialIconsExtended
             }
         }
     }
