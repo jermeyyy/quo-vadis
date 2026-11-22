@@ -18,3 +18,7 @@ captures
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
 _site/
+
+# Claude Code
+.claude/settings.local.json
+.claude/worktrees/

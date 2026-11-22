@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Runs ./gradlew for agents, one build at a time per checkout (worktrees have their own lock).
+# Parallel subagents share one working tree; concurrent Gradle runs there contend for
+# build-output and cache locks and spawn extra daemons. Usage: .claude/scripts/gradlew-serial <tasks/args>
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+mkdir -p .gradle
+lock=".gradle/agent-build.lock"
+timeout="${GRADLE_SERIAL_TIMEOUT:-1800}"
+
+if command -v flock >/dev/null 2>&1; then
+  exec 9>"$lock"
+  flock -n 9 || { echo "[gradlew-serial] another agent is building; waiting for build lock…" >&2; flock -w "$timeout" 9; } || { echo "[gradlew-serial] timed out after ${timeout}s waiting for $lock" >&2; exit 75; }
+  ./gradlew "$@"
+elif command -v lockf >/dev/null 2>&1; then
+  lockf -k -t 0 "$lock" true 2>/dev/null || echo "[gradlew-serial] another agent is building; waiting for build lock…" >&2
+  lockf -k -t "$timeout" "$lock" ./gradlew "$@"
+else
+  ./gradlew "$@"
+fi

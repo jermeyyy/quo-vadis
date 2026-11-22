@@ -1,0 +1,2 @@
+# Gitignored files copied into Claude Code subagent worktrees (needed to build there)
+local.properties

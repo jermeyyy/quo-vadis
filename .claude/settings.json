@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "agent": "architect",
+  "env": {
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5",
+    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "8",
+    "CLAUDE_CODE_DISABLE_ADVISOR_TOOL": "1"
+  },
+  "worktree": {
+    "baseRef": "head"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(.claude/scripts/gradlew-serial *)",
+      "Bash(./gradlew *)",
+      "Bash(android *)",
+      "Bash(adb *)",
+      "Bash(xcrun simctl *)",
+      "Bash(xcodebuild *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git rev-parse *)",
+      "Bash(git branch *)",
+      "Bash(git worktree *)",
+      "Bash(git grep *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git merge *)",
+      "Bash(npm run build *)",
+      "Bash(npm run lint *)",
+      "Bash(npm ci *)",
+      "Bash(gh run list *)",
+      "Bash(gh run view *)",
+      "Bash(gh workflow list *)",
+      "Bash(gh release view *)",
+      "Bash(gh release list *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr list *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git tag *)",
+      "Bash(git reset *)",
+      "Bash(git stash *)",
+      "Bash(git checkout *)",
+      "Bash(git switch *)",
+      "Bash(git restore *)",
+      "Bash(git clean *)",
+      "Bash(./gradlew clean*)",
+      "Bash(.claude/scripts/gradlew-serial clean*)",
+      "Bash(./gradlew *publish*)",
+      "Bash(.claude/scripts/gradlew-serial *publish*)",
+      "Bash(./publish-local.sh*)",
+      "Bash(gh release create *)",
+      "Bash(gh workflow run *)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr merge *)"
+    ],
+    "deny": [
+      "Agent(fork)",
+      "Agent(general-purpose)",
+      "Agent(claude)",
+      "Agent(Explore)",
+      "Agent(Plan)",
+      "Agent(architect)",
+      "Read(./local.properties)",
+      "Read(~/.gradle/gradle.properties)",
+      "Read(~/.gnupg/**)",
+      "Bash(./gradlew publishAndReleaseToMavenCentral*)",
+      "Bash(./gradlew *publishToMavenCentral*)",
+      "Bash(.claude/scripts/gradlew-serial *MavenCentral*)"
+    ]
+  }
+}
