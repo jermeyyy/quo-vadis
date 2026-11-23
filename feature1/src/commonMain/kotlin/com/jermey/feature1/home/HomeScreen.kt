@@ -20,8 +20,8 @@ import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.SwipeLeft
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -52,11 +52,11 @@ import com.jermey.navplayground.navigation.StateDrivenDemoDestination
 import com.jermey.quo.vadis.annotations.Screen
 import com.jermey.quo.vadis.core.navigation.navigator.Navigator
 import com.jermey.quo.vadis.core.navigation.transition.NavigationTransitions
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
 import navplayground.feature1.generated.resources.Res
 import navplayground.feature1.generated.resources.logo
 import org.jetbrains.compose.resources.imageResource
@@ -65,7 +65,6 @@ import org.koin.compose.koinInject
 /**
  * Home Screen - Main entry point with navigation to all patterns
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
 @Screen(HomeTab::class)
 @Composable
 fun HomeScreen(
@@ -74,26 +73,11 @@ fun HomeScreen(
 ) {
     val hazeState = remember { HazeState() }
 
-    val hazeStyle = HazeMaterials.ultraThin()
-
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Home") },
-                navigationIcon = {
-                    IconButton(onClick = { navigator.navigate(NavigationMenuDestination) }) {
-                        Icon(Icons.Default.Menu, contentDescription = "Menu")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    scrolledContainerColor = Color.Transparent
-                ),
-                modifier = Modifier
-                    .hazeEffect(state = hazeState) {
-                        style = hazeStyle
-                    }
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
+            HomeTopBar(
+                hazeState = hazeState,
+                onMenuClick = { navigator.navigate(NavigationMenuDestination) }
             )
         }
     ) { paddingValues ->
@@ -101,10 +85,7 @@ fun HomeScreen(
             modifier = modifier.hazeSource(state = hazeState),
             paddingValues = paddingValues,
             onNavigateToMasterDetail = {
-                navigator.navigate(
-                    MasterDetailDestination.List,
-                    NavigationTransitions.SlideHorizontal
-                )
+                navigator.navigate(MasterDetailDestination.List, NavigationTransitions.SlideHorizontal)
             },
             onNavigateToTabs = {
                 navigator.navigate(DemoTabs.BooksTab.List, NavigationTransitions.SlideHorizontal)
@@ -113,43 +94,50 @@ fun HomeScreen(
                 navigator.navigate(ProcessDestination.Start, NavigationTransitions.SlideHorizontal)
             },
             onNavigateToStateDriven = {
-                navigator.navigate(
-                    StateDrivenDemoDestination.DemoTab.Home,
-                    NavigationTransitions.SlideHorizontal
-                )
+                navigator.navigate(StateDrivenDemoDestination.DemoTab.Home, NavigationTransitions.SlideHorizontal)
             },
             onNavigateToAuthFlow = {
-                navigator.navigate(
-                    AuthFlowDestination.Login,
-                    NavigationTransitions.SlideHorizontal
-                )
+                navigator.navigate(AuthFlowDestination.Login, NavigationTransitions.SlideHorizontal)
             },
             onNavigateToResultDemo = {
-                navigator.navigate(
-                    ResultDemoDestination.Demo,
-                    NavigationTransitions.SlideHorizontal
-                )
+                navigator.navigate(ResultDemoDestination.Demo, NavigationTransitions.SlideHorizontal)
             },
             onNavigateToMessagesPane = {
-                navigator.navigate(
-                    MessagesPane.ConversationList,
-                    NavigationTransitions.SlideHorizontal
-                )
+                navigator.navigate(MessagesPane.ConversationList, NavigationTransitions.SlideHorizontal)
             },
             onNavigateToBackHandlerDemo = {
-                navigator.navigate(
-                    BackHandlerDemoDestination,
-                    NavigationTransitions.SlideHorizontal
-                )
+                navigator.navigate(BackHandlerDemoDestination, NavigationTransitions.SlideHorizontal)
             },
             onNavigateToContainerDemo = {
-                navigator.navigate(
-                    ContainerDemoDestination(itemId = 42),
-                    NavigationTransitions.SlideHorizontal
-                )
+                navigator.navigate(ContainerDemoDestination(itemId = 42), NavigationTransitions.SlideHorizontal)
             }
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HomeTopBar(
+    hazeState: HazeState,
+    onMenuClick: () -> Unit
+) {
+    val hazeStyle = HazeMaterials.ultraThin()
+
+    TopAppBar(
+        title = { Text("Home") },
+        navigationIcon = {
+            IconButton(onClick = onMenuClick) {
+                Icon(Icons.Default.Menu, contentDescription = "Menu")
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.Transparent,
+            scrolledContainerColor = Color.Transparent
+        ),
+        modifier = Modifier
+            .hazeBlur(input = HazeInput.Sources(hazeState), style = hazeStyle)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
+    )
 }
 
 @Composable

@@ -33,7 +33,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import com.jermey.quo.vadis.core.compose.transition.rememberTransitionScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,11 +57,12 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.jermey.feature1.explore.ExploreCategory
 import com.jermey.feature1.explore.ExploreItem
+import com.jermey.quo.vadis.core.compose.transition.rememberTransitionScope
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
 
 private const val CARD_HEIGHT = 200
 private const val PRESSED_SCALE = 0.96f
@@ -308,7 +308,6 @@ private fun GlassOverlay(
  * Reusable glassmorphic overlay box with blur effect.
  * Used for consistent styling in ExploreCard and ExploreDetailScreen.
  */
-@OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 fun GlassOverlayBox(
     hazeState: HazeState,
@@ -325,9 +324,7 @@ fun GlassOverlayBox(
             .fillMaxWidth()
             .height(height)
             .clip(cornerRadius)
-            .hazeEffect(state = hazeState) {
-                style = thinStyle
-            }
+            .hazeBlur(input = HazeInput.Sources(hazeState), style = thinStyle)
             .background(
                 Color.Black.copy(alpha = backgroundAlpha)
             )

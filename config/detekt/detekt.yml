@@ -347,7 +347,6 @@ naming:
       - 'jvm'
       - 'native'
       - 'iosArm64'
-      - 'iosX64'
       - 'macosX64'
       - 'mingwX64'
       - 'linuxX64'
@@ -422,7 +421,6 @@ potential-bugs:
   Deprecation:
     active: false
     aliases: ['DEPRECATION']
-    excludeImportStatements: false
   DontDowncastCollectionTypes:
     active: false
   DoubleMutabilityForCollection:
@@ -734,7 +732,7 @@ style:
     active: true
   SerialVersionUIDInSerializableClass:
     active: true
-  SpacingAfterPackageDeclaration:
+  SpacingAfterPackageAndImports:
     active: false
   StringShouldBeRawString:
     active: false

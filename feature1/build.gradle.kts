@@ -30,6 +30,12 @@ kotlin {
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
 
+        // Required so the Compose Multiplatform resources plugin's generated assets
+        // (composeResources/<package>/...) are packaged into the consuming APK.
+        androidResources {
+            enable = true
+        }
+
         withHostTestBuilder {
         }
 
@@ -42,7 +48,6 @@ kotlin {
 
     val xcfName = "feature1Kit"
 
-    @Suppress("DEPRECATION")
     iosArm64 {
         binaries.framework {
             baseName = xcfName
@@ -81,7 +86,8 @@ kotlin {
 
                 // Haze (glassmorphism blur effects, used by moved screens)
                 implementation(libs.haze)
-                implementation(libs.haze.materials)
+                implementation(libs.haze.blur)
+                implementation(libs.haze.blur.materials)
 
                 // Coil (image loading, used by ExploreDetailScreen)
                 implementation(libs.coil.compose)
@@ -121,27 +127,4 @@ kotlin {
         }
     }
 
-}
-// TEMPORARY WORKAROUND: Configure compose resources for new Android KMP library plugin
-afterEvaluate {
-    tasks.matching { it.name == "copyAndroidMainComposeResourcesToAndroidAssets" }.configureEach {
-        try {
-            val outputDirProperty = this::class.java.getDeclaredMethod("getOutputDirectory")
-            val outputDir = outputDirProperty.invoke(this) as DirectoryProperty
-            outputDir.set(layout.buildDirectory.dir("generated/compose/resourceGenerator/androidAssets/androidMain"))
-        } catch (e: Exception) {
-            logger.warn("Compose resources workaround failed for copyAndroidMainComposeResourcesToAndroidAssets: ${e.message}")
-        }
-    }
-
-    tasks.matching { it.name == "processAndroidMainJavaRes" }.configureEach {
-        dependsOn("copyAndroidMainComposeResourcesToAndroidAssets")
-
-        try {
-            val javaResTask = this as Sync
-            javaResTask.from(layout.buildDirectory.dir("generated/compose/resourceGenerator/androidAssets/androidMain"))
-        } catch (e: Exception) {
-            logger.warn("Compose resources workaround failed for processAndroidMainJavaRes: ${e.message}")
-        }
-    }
 }

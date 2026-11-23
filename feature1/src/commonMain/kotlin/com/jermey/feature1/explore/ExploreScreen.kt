@@ -76,10 +76,10 @@ import com.jermey.quo.vadis.annotations.Screen
 import com.jermey.quo.vadis.core.navigation.navigator.Navigator
 import com.jermey.quo.vadis.flowmvi.rememberContainer
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.core.qualifier.qualifier
@@ -379,7 +379,7 @@ private fun ExploreScaffold(
 /**
  * Collapsible top bar with search and category chips.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExploreTopBar(
     state: ExploreState.Content,
@@ -393,9 +393,7 @@ private fun ExploreTopBar(
 
     Column(
         modifier = modifier
-            .hazeEffect(state = hazeState) {
-                style = hazeStyle
-            }
+            .hazeBlur(input = HazeInput.Sources(hazeState), style = hazeStyle)
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
     ) {
         TopAppBar(

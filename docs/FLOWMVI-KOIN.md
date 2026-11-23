@@ -73,7 +73,7 @@ The module transitively includes:
 | `koin-compose` | Koin Compose integration |
 | `koin-compose-viewmodel` | ViewModel support |
 
-> **Note:** For Koin Annotations support (alternative to DSL registration), ensure you're using Koin 4.1+ and have configured the Koin Compiler Plugin.
+> **Note:** For Koin Annotations support (alternative to DSL registration), ensure you're using Koin 4.2+ and have configured the Koin Compiler Plugin.
 
 ---
 
@@ -415,7 +415,6 @@ val LocalDemoTabsStore: ProvidableCompositionLocal<Store<DemoTabsState, DemoTabs
 Get a screen-scoped container:
 
 ```kotlin
-@FlowMVIDSL
 @Composable
 inline fun <reified C : NavigationContainer<S, I, A>, S : MVIState, I : MVIIntent, A : MVIAction> rememberContainer(
     noinline params: ParametersDefinition = { emptyParametersHolder() },
@@ -486,7 +485,6 @@ fun ProfileScreen(
 Get a container-scoped shared container:
 
 ```kotlin
-@FlowMVIDSL
 @Composable
 inline fun <reified C : SharedNavigationContainer<S, I, A>, S, I, A> rememberSharedContainer(
     noinline params: ParametersDefinition = { emptyParametersHolder() },
@@ -630,7 +628,7 @@ fun initKoin() {
 
 ## Koin Annotations Approach (Alternative)
 
-As an alternative to the manual DSL registration, you can use **Koin Annotations** for compile-time dependency resolution. This approach requires **Koin 4.1+** and the Koin Compiler Plugin.
+As an alternative to the manual DSL registration, you can use **Koin Annotations** for compile-time dependency resolution. This approach requires **Koin 4.2+** and the Koin Compiler Plugin.
 
 ### Annotating Screen-Scoped Containers
 

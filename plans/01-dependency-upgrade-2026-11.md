@@ -69,6 +69,10 @@ fix the resulting breakages and refresh version information in docs.
   `api` deps bumped (`kotlinx-serialization-json` 1.13.0 in core; FlowMVI 3.2.1 / Koin 4.2.2 in flow-mvi).
   CHANGELOG `[Unreleased]` gets a "Changed – minimum requirements" entry.
 - `-core-flow-mvi` no longer depends on `kotlinx-datetime` (was `implementation`, not exposed).
+- **Gradle plugin fix:** per-target KSP tasks now depend on `kspCommonMainKotlinMetadata` (Gradle 9.9 / KSP 2.3.14
+  rejected the implicit dependency). Additive; CHANGELOG "Fixed". User approved 2026-11-23.
+- **Desktop consumers** must add `kotlinx-coroutines-swing` (no longer transitive with CMP 1.12 / lifecycle 2.11);
+  the library does NOT ship it (user decision). Demo adds it; README/site/CHANGELOG note.
 - **Breaking (platforms):** the `iosX64` target is removed from all modules, because Compose Multiplatform ≥ 1.11
   doesn't publish it. Intel-Mac iOS Simulator consumers must stay on 0.5.x. CHANGELOG "Removed" entry (task 2.2).
 
@@ -173,6 +177,21 @@ fix the resulting breakages and refresh version information in docs.
   flow-mvi desktop + iOS compile ✓, core/flow-mvi/annotations assemble ✓, POM generation ✓, gradle plugin build ✓,
   site build + lint ✓ (4 warnings).
 
+## Phase 2 report (2026-11-23)
+- Tasks: 2.1 demo migration (+ plugin KSP wiring fix, coroutines-swing), 2.2 docs/CHANGELOG (+3 follow-ups),
+  2.3 CI-equivalent + detekt alpha.6 + Dokka (flow-mvi now aggregated), 2.4 Android compose resources
+  (`androidResources { enable = true }`, reflection workaround removed).
+- Verified: `check detektReportMerge` ✓, `assembleDebug linkDebugFrameworkIosArm64` ✓, dokka ✓, kover ✓, CC reuse ✓.
+  Reviewer APPROVE. iOS smoke ✓ (incl. swipe-back). Android smoke partial ✓ (launch, tabs, blur, Explore, Profile).
+  Desktop launch ✓ (no visual evidence).
+- **Accepted by user without verification** (to cover at release smoke test): Android detail push/back,
+  Master-Detail, Process Flow, modal, pane, result return, root back, predictive-back gesture; Auth Flow
+  "Something got tangled" message seen once after a mis-tap; Desktop visuals; iOS bottom-bar blur visibility.
+- Follow-ups (not in this plan): 4 stale entries in `quo-vadis-core/lint-baseline.xml`; docs-site 4 react-hooks
+  lint warnings; TypeScript 7 once typescript-eslint supports it; AGP 9.5 deprecations (`android.builtInKotlin=false`,
+  `android.newDsl=false`, `org.jetbrains.kotlin.android` in androidApp); Material3 deprecations in the demo;
+  Koin compiler plugin verified only up to Kotlin 2.4.20; optional `.gitattributes` for `gradlew.bat` CRLF.
+
 ## Open questions
 - Next release number (0.6.0 suggested) – user, at release time.
 
@@ -182,9 +201,10 @@ fix the resulting breakages and refresh version information in docs.
 | 1.1 | developer | done | ui-tooling 1.12.1 in catalog; @FlowMVIDSL removed from 4 top-level fns (no-op under Kotlin 2.4, KT-81567); AGP 9.5 deprecation warnings for gradle.properties flags + kotlin.android plugin noted |
 | 1.3 | developer | done | Remove iosX64 from all modules (CMP ≥1.11 has no iosX64). User decision 2026-11-22 |
 | 1.2 | developer-lite | done | TS 7 deferred until typescript-eslint supports it; 4 lint warnings in TableOfContents/SearchModal left as follow-up |
-| 2.1 | developer | todo | |
-| 2.2 | docs-writer | todo | |
-| 2.3 | developer | todo | |
+| 2.1 | developer | done | + plugin KSP wiring fix, coroutines-swing (demo) |
+| 2.2 | docs-writer | done | README tech-stack table fully refreshed; PUBLISHING iosX64 tasks removed |
+| 2.3 | developer | done | |
+| 2.4 | developer | done | Android compose resources (added after the Android smoke test failed) |
 
 ## Dispatch board
 Phase 1 base: `f39adfd`
@@ -192,4 +212,14 @@ Phase 1 base: `f39adfd`
 |---|---|---|---|---|---|---|---|
 | A | 1.1 | developer (Opus) | a3c8e75f8df3b46f7 | shared | done | 2026-11-22 | DONE · all verify PASS · open: CMP ≥1.11 dropped iosX64 → compileKotlinIosX64 fails; detekt alpha.6 rejects 2 config props (→2.3) |
 | B | 1.3 | developer (Opus) | aee2241301d53db84 | shared | done | 2026-11-22 | DONE · iosX64 removed (10 modules); core/flow-mvi compileSdk+minSdk now read from the catalog; assemble, iOS, desktopTest 1597, androidHostTest 1584, POM all PASS. Leftover for 2.3: config/detekt/detekt.yml:350 'iosX64' |
+| — | Phase 1 | — | — | — | committed `b852a72` | 2026-11-22 | user sign-off ✓ |
+| P2-A | 2.1 | developer (Opus) | a30018367f8e3d256 | shared | done | 2026-11-22 | Phase 2 base: `b852a72`. Haze 2 (haze-materials → haze-blur + haze-blur-materials) + Koin 1.2.3 (no source change). Plugin: `withType<KspAATask>` → dependsOn kspCommonMainKotlinMetadata. coroutines-swing in composeApp desktopMain. All demo builds + core 1597 / ksp 41 tests + CC reuse + desktop smoke PASS |
+| P2-B | 2.3 | developer (Opus) | adc06966c9b08aa10 | shared | done | 2026-11-23 | DONE · check+detektReportMerge, assembleDebug+linkIosArm64, dokka (now incl. flow-mvi), kover all PASS · 3 detekt.yml migrations · 2 LongMethod splits in feature1 · @Suppress RememberInComposition in ComposableCache.kt (Compose 1.12 lint; reviewer to confirm) · follow-up: 4 stale quo-vadis-core lint-baseline entries |
+| P2-V | review | reviewer (Sonnet) | a153c24dcdc578b65 | — | done | 2026-11-23 | APPROVE · plugin wiring OK (test KSP tasks fine, no cycles, CC-safe, KspAATask in KSP 2.3.4+2.3.14) · ComposableCache suppression = false positive · Haze equivalent · 3 doc MINORs → 2.2 follow-up #3 · nit `contains("Test")` left as-is (mirrors existing filter) |
+| P2-V | verify | app-verifier (Haiku) | abcbd3f5ba153e461 | Android emulator + Desktop (released) | FAIL | 2026-11-23 | Android crash at launch: MissingResourceException (feature1 logo.jpg); APK has 0 composeResources entries; suspect the reflection "TEMPORARY WORKAROUND" in feature1/build.gradle.kts no longer works with AGP 9.5. Desktop launched OK (Koin 24 defs, no dispatcher error); screenshots blocked (no Screen Recording permission) |
+| P2-C | 2.4 | developer (Opus) | aaea36ab2b1062276 | shared + emulator (released) | done | 2026-11-23 | DONE · root cause: KMP android-library modules need `androidResources { enable = true }` (CMP 1.12 plugin wires the assets itself); reflection workaround removed in feature1 + composeApp; APK has composeResources; launch OK; detekt + assembleDebug + linkIosArm64 PASS |
+| P2-V2 | verify | app-verifier (Haiku) | a21c537fa8b106111 | Android emulator (released) | partial | 2026-11-23 | PASS: launch, top/bottom bar blur, all 5 tabs, Explore images + frosted overlays, Profile, result picker opens. NOT DONE (emulator offline; com.jermey.tasker being driven concurrently): detail push/back, Master-Detail, Process Flow, modal, pane, result return, root back. Observed once: Auth Flow "Something got tangled" after mis-tap (unconfirmed) |
+| P2-V | verify | app-verifier (Haiku) + architect | a6ebaa583fc91587b | iOS Simulator (released) | done | 2026-11-23 | build/install/cold launch PASS (verifier); architect drove the iPhone 17 Pro sim: tabs, Explore images (Ktor Darwin) + frosted card overlays, top-bar blur, detail push, left-edge swipe-back pop, Profile (FlowMVI/Koin) PASS. Bottom-bar blur not conclusive (content doesn't visibly pass under the bar; Haze call mapping is 1:1) |
+| P2-B | 2.2b | docs-writer (Sonnet) | aebdf5e3a6d19305d | shared | done | 2026-11-23 | DONE · README + codeExamples.ts manual snippet uses lazy withType wiring (a)+(b); site build PASS; snippet not compiled → reviewer to check |
+| P2-A | 2.2 | docs-writer (Sonnet) | aebdf5e3a6d19305d | shared | done | 2026-11-23 | DONE · Fixed entry + desktop swing note (README, Multiplatform, GettingStarted) · site build PASS. TODO after 2.1: the manual KSP config snippet (README ~168, codeExamples.ts manualKspConfiguration) must mirror the plugin's new wiring | 2026-11-22 | DONE · site build PASS, lint 4 known warnings · iosX64 grep clean · CHANGELOG Changed/Removed(Breaking) |
 | A | 1.2 | developer-lite (Sonnet) | a83247bfeeb492160 | shared | done | 2026-11-22 | DONE · build+lint PASS · TS held at 6.0.3 (typescript-eslint peer <6.1), Node 26 LTS, 4 new hook-lint rules → warn |

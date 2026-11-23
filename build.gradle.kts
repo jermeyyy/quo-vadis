@@ -38,6 +38,7 @@ dependencies {
     dokka(projects.quoVadisCore)
     dokka(projects.quoVadisAnnotations)
     dokka(projects.quoVadisKsp)
+    dokka(projects.quoVadisCoreFlowMvi)
 }
 
 // Kover merged coverage reporting
@@ -48,7 +49,7 @@ dependencies {
 }
 
 // Merged SARIF report for GitHub Code Scanning
-val detektReportMerge by tasks.registering(ReportMergeTask::class) {
+val detektReportMerge = tasks.register<ReportMergeTask>("detektReportMerge") {
     output.set(rootProject.layout.buildDirectory.file("reports/detekt/merge.sarif"))
 }
 
