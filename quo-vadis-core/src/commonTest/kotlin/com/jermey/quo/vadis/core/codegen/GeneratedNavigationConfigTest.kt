@@ -20,6 +20,7 @@ import com.jermey.quo.vadis.core.navigation.node.StackNode
 import com.jermey.quo.vadis.core.navigation.node.TabNode
 import com.jermey.quo.vadis.core.navigation.pane.PaneBackBehavior
 import com.jermey.quo.vadis.core.navigation.pane.PaneRole
+import com.jermey.quo.vadis.core.registry.DeepLinkRegistry
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -49,6 +50,8 @@ private class TestConfig(private val block: GeneratedConfigSpec.() -> Unit) : Ge
         configureCalls++
         spec.block()
     }
+
+    override fun deepLinkHandler() = DeepLinkRegistry.Empty
 
     override fun hasScreen(destination: NavDestination) = destination is HomeStack
 

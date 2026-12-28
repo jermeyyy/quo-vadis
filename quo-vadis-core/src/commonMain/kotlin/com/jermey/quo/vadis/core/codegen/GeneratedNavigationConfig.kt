@@ -49,13 +49,17 @@ abstract class GeneratedNavigationConfig @InternalQuoVadisApi constructor() : Na
 
     override val modalRegistry: ModalRegistry get() = baseConfig.modalRegistry
 
-    override val deepLinkRegistry: DeepLinkRegistry get() = DeepLinkRegistry.Empty
+    override val deepLinkRegistry: DeepLinkRegistry get() = deepLinkHandler()
 
     override val paneRoleRegistry: PaneRoleRegistry get() = spec.paneRoleRegistry
 
     /** Describes the containers, scopes, transitions and modals of this module. Called once, on first use. */
     @InternalQuoVadisApi
     protected abstract fun configure(spec: GeneratedConfigSpec)
+
+    /** Returns the deep link handler generated for this module. */
+    @InternalQuoVadisApi
+    protected abstract fun deepLinkHandler(): DeepLinkRegistry
 
     /** Returns whether [ScreenContent] renders [destination]. */
     @InternalQuoVadisApi

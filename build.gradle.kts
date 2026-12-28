@@ -45,6 +45,7 @@ dependencies {
 dependencies {
     kover(projects.quoVadisCore)
     kover(projects.quoVadisKsp)
+    kover(projects.quoVadisCompilerPlugin)
     kover(projects.quoVadisCoreFlowMvi)
 }
 

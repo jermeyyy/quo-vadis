@@ -157,7 +157,7 @@ old branch large); replacing KSP in one step (compiler plugin APIs are unstable 
 
 | Task | Work | Tier | Depends on |
 |---|---|---|---|
-| 4.1 Gradle backend switch | `backend` option, subplugin, plugin order, incremental setting, local project switch, functional tests | developer | 1.4 |
+| 4.1 Gradle backend switch | `backend` option, main compilations only (a test compilation would generate a second, empty config), subplugin, plugin order, incremental setting, local project switch, functional tests | developer | 1.4 |
 | 4.2 Parity tests | The same fixtures compiled with KSP and the plugin, behaviour compared | developer | 2.2–2.5 |
 | 4.3 Demo on the compiler backend | All demo modules on Desktop, Android and iOS | developer | 4.1, 2.x |
 | 4.4 CI | Build and test both backends | developer-lite | 4.3 |
@@ -191,8 +191,10 @@ modules. Phase 4 adds demo builds for all targets. iOS linking needs macOS, so i
 
 | Task | Status | Plane |
 |---|---|---|
-| 0.1 | in progress (separate thread) | |
+| 0.1 | in review (PR 76), merged into this branch | QUOVA-8 |
 | 1.1 | done | |
 | 1.2 | done | QUOVA-11. Package is `core.codegen`, because the coverage filter skips `*.generated.*` |
 | 1.3 | done | QUOVA-12 |
-| 1.4–5.2 | todo | |
+| 1.4 | done | QUOVA-13 |
+| 1.5 | done | QUOVA-14 |
+| 2.1–5.2 | todo | |
