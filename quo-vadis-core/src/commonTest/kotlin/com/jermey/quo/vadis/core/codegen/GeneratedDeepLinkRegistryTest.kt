@@ -53,7 +53,41 @@ private object Links : GeneratedDeepLinkRegistry() {
     }
 }
 
+private data class User(val id: Int) : NavDestination
+private data class Named(val name: String) : NavDestination
+
+/** Routes that match the same paths, with the least specific one first. */
+private object Overlapping : GeneratedDeepLinkRegistry() {
+    override fun configure(routes: GeneratedRoutes) {
+        routes.add("user/{id}")
+        routes.add("{kind}/{name}")
+        routes.add("user/me")
+    }
+
+    override fun createDestination(routeIndex: Int, params: GeneratedRouteParams): NavDestination? = when (routeIndex) {
+        0 -> User(params.required(params.int("id")))
+        1 -> Named(params.required(params.string("name")))
+        2 -> Home
+        else -> null
+    }
+
+    override fun createPath(destination: NavDestination): String? = null
+}
+
 class GeneratedDeepLinkRegistryTest : FunSpec({
+
+    test("literal segments win over parameters") {
+        Overlapping.resolve("app://user/me") shouldBe Home
+        Overlapping.resolve("app://user/7") shouldBe User(7)
+    }
+
+    test("a route with an invalid value is skipped") {
+        Overlapping.resolve("app://user/anna") shouldBe Named("anna")
+    }
+
+    test("route patterns keep their declaration order") {
+        Overlapping.getRegisteredPatterns() shouldBe listOf("user/{id}", "{kind}/{name}", "user/me")
+    }
 
     test("resolves a static route") {
         Links.resolve("app://home") shouldBe Home

@@ -20,6 +20,10 @@ abstract class GeneratedDeepLinkRegistry @InternalQuoVadisApi constructor() : De
     @OptIn(InternalQuoVadisApi::class)
     private val routes: List<GeneratedRoutes.Route> by lazy { GeneratedRoutes().also(::configure).routes }
 
+    /** Indices of [routes], with more specific routes first. */
+    @OptIn(InternalQuoVadisApi::class)
+    private val indicesByPrecedence: List<Int> by lazy { routes.indices.sortedBy { routes[it].precedence } }
+
     /** Adds the module's routes. The position of a route is its index in [createDestination]. */
     @InternalQuoVadisApi
     protected abstract fun configure(routes: GeneratedRoutes)
@@ -45,15 +49,17 @@ abstract class GeneratedDeepLinkRegistry @InternalQuoVadisApi constructor() : De
 
     override fun resolve(uri: String): NavDestination? = resolve(DeepLink.parse(uri))
 
+    /** If several routes match, literal segments win over parameters. Routes that lack a valid value are skipped. */
     @OptIn(InternalQuoVadisApi::class)
-    override fun resolve(deepLink: DeepLink): NavDestination? {
-        val index = routes.indexOfFirst { it.matches(deepLink.path) }
-        if (index < 0) return null
-        return try {
-            createDestination(index, GeneratedRouteParams(routes[index].params(deepLink)))
-        } catch (_: InvalidRouteParamsException) {
-            null
-        }
+    override fun resolve(deepLink: DeepLink): NavDestination? = indicesByPrecedence
+        .filter { routes[it].matches(deepLink.path) }
+        .firstNotNullOfOrNull { createDestinationOrNull(it, deepLink) }
+
+    @OptIn(InternalQuoVadisApi::class)
+    private fun createDestinationOrNull(index: Int, deepLink: DeepLink): NavDestination? = try {
+        createDestination(index, GeneratedRouteParams(routes[index].params(deepLink)))
+    } catch (_: InvalidRouteParamsException) {
+        null
     }
 
     /** Does nothing: generated routes are fixed at compile time. */
@@ -109,6 +115,9 @@ class GeneratedRoutes internal constructor() {
         /** Query parameter names by placeholder: `?q={query}` maps `query` to `q`. */
         private val queryNames = queryParts(pattern)
             .mapNotNull { part -> placeholders(part).firstOrNull()?.let { it to part.substringBefore('=') } }
+
+        /** Sorts literal segments before parameters. */
+        val precedence = path.split('/').joinToString("") { if ('{' in it) "1" else "0" }
 
         /** Only the path takes part in matching, because query parameters may be absent. */
         fun matches(path: String): Boolean = regex.matches(path)

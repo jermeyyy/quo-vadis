@@ -75,6 +75,12 @@ internal class DestinationModel(
 
     val isConcrete: Boolean get() = declaration.isInstantiable
 
+    /** The arguments that deep links can set: those in the route, and those with `@Argument`. */
+    val linkArguments: List<ArgumentModel>
+        get() = placeholders.mapNotNull(::argumentFor).toSet().let { inRoute ->
+            arguments.filter { it.isAnnotated || it in inRoute }
+        }
+
     /** Returns the argument that fills [placeholder], by key or by parameter name. */
     fun argumentFor(placeholder: String): ArgumentModel? =
         arguments.find { it.key == placeholder } ?: arguments.find { it.parameterName == placeholder }

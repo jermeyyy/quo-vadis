@@ -65,6 +65,10 @@ class DeepLinksTest : FunSpec({
         app.open("app://search?q=shoes") shouldBe "Search(text=shoes, page=1, sort=Name, note=default)"
     }
 
+    test("ignores values for parameters that are neither in the route nor annotated") {
+        app.open("app://search?q=shoes&note=x") shouldBe "Search(text=shoes, page=1, sort=Name, note=default)"
+    }
+
     test("rejects missing or invalid required arguments") {
         app.open("app://search") shouldBe null
         app.open("app://shop/a/item/x") shouldBe null

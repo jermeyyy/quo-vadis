@@ -102,7 +102,7 @@ internal class DeepLinkBodies(
             objectInstance(route.declaration)
         } else {
             irBlock(resultType = route.declaration.symbol.defaultType) {
-                val values = route.arguments.mapNotNull { argument ->
+                val values = route.linkArguments.mapNotNull { argument ->
                     parse(argument, params)?.let { argument to irTemporary(it) }
                 }
                 +construct(route, params, values, emptyMap())
@@ -175,7 +175,6 @@ internal class DeepLinkBodies(
             else -> null
         }
     }
-
 }
 
 /** Functions of `GeneratedRouteParams` by the type they return. */
