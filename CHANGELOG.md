@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Navigating to a tab container itself, for example `navigate(MainTabs)`, now opens its default tab (`isDefault = true` or `initialTab`). Previously it always opened the first tab.
 - **Deep links with parameters (KSP)**: routes with a path parameter, such as `home/detail/{id}`, now match. Previously the generated handler never matched them.
   - Query names that differ from the placeholder work: `search?q={query}` sets `query` to the value of `q`. Routes with a query part now match by their path.
   - Missing or invalid values of parameters with a default keep that default, also for non-null types such as `page: Int = 1`. Previously the generated code for `?page={page}` with such a parameter did not compile.

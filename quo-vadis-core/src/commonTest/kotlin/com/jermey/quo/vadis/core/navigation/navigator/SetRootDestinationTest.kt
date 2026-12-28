@@ -56,7 +56,18 @@ private data object Animated : NavDestination {
     override val transition: NavigationTransition = CustomTransition
 }
 
+private sealed interface OtherTabs : NavDestination {
+    data object Container : OtherTabs
+    data object First : OtherTabs
+    data object Default : OtherTabs
+}
+
 private val config = navigationConfig {
+    tabs<OtherTabs.Container>("otherTabs") {
+        initialTab = 1
+        tab(OtherTabs.First, title = "First")
+        tab(OtherTabs.Default, title = "Default")
+    }
     tabs<RootTabs.Home>("tabs") {
         tab(RootTabs.Home, title = "Home", icon = null) {
             screen<RootTabs.Detail>()
@@ -118,6 +129,20 @@ class SetRootDestinationTest : FunSpec({
         tabs.parentKey shouldBe root.key
         tabs.stacks.size shouldBe 2
         navigator.currentDestination.value shouldBe RootTabs.Profile
+    }
+
+    test("the container itself opens on its default tab, a tab destination on its own tab") {
+        val navigator = navigatorInTabs()
+
+        navigator.setRootDestination(OtherTabs.Container)
+        navigator.currentDestination.value shouldBe OtherTabs.Default
+
+        navigator.setRootDestination(OtherTabs.First)
+        navigator.currentDestination.value shouldBe OtherTabs.First
+
+        navigator.navigate(RootTabs.Home)
+        navigator.navigate(OtherTabs.Container)
+        navigator.currentDestination.value shouldBe OtherTabs.Default
     }
 
     test("a tab destination of the current container creates a fresh container") {
