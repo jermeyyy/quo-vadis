@@ -15,9 +15,12 @@ import org.jetbrains.kotlin.ir.builders.irCallConstructor
 import org.jetbrains.kotlin.ir.builders.irString
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
+import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.util.classId
 import org.jetbrains.kotlin.ir.util.companionObject
 import org.jetbrains.kotlin.ir.util.constructors
 import org.jetbrains.kotlin.ir.util.fqNameWhenAvailable
@@ -112,13 +115,13 @@ internal class ConfigureBody(builder: GeneratedCodeBuilder, private val model: N
     /** `NavTransition.Fade`, or the `transition` property of a custom transition class. */
     private fun IrBlockBodyBuilder.instance(transition: TransitionModel): IrExpression? {
         val owner = if (transition.preset != null) navTransition.companionObject() else transition.custom
-        val property = transition.preset ?: CUSTOM_TRANSITION_PROPERTY
-        val getter = owner?.properties?.singleOrNull { it.name.asString() == property }?.getter ?: return null
+        val getter = if (transition.preset != null) owner?.getterOf(transition.preset) else owner?.transitionGetter
+        if (owner == null || getter == null) return null
         return irCall(getter.symbol).apply {
             arguments[0] = if (owner.isObject) {
                 objectInstance(owner)
             } else {
-                irCallConstructor(owner.constructors.single { it.isCallableWithoutArguments }.symbol, emptyList())
+                irCallConstructor(checkNotNull(owner.constructorWithoutArguments).symbol, emptyList())
             }
         }
     }
@@ -130,13 +133,20 @@ internal class ConfigureBody(builder: GeneratedCodeBuilder, private val model: N
             model.stacks.map { it.container }.filter { it !in nestedStacks } +
             model.panes.map { it.container }
     }
-
-    private companion object {
-        const val CUSTOM_TRANSITION_PROPERTY = "transition"
-    }
 }
+
+/** The getter of a custom transition class's `transition` property, or null if generated code can't use the class. */
+internal val IrClass.transitionGetter: IrSimpleFunction?
+    get() = getterOf("transition")?.takeIf { getter ->
+        getter.returnType.classOrNull?.owner?.classId == QuoVadisClassIds.NAV_TRANSITION &&
+            (isObject || constructorWithoutArguments != null)
+    }
+
+private fun IrClass.getterOf(property: String): IrSimpleFunction? =
+    properties.singleOrNull { it.name.asString() == property }?.getter
+
+private val IrClass.constructorWithoutArguments: IrConstructor?
+    get() = constructors.firstOrNull { constructor -> constructor.parameters.all { it.defaultValue != null } }
 
 /** The key under which the runtime looks up the wrapper of a container: its qualified name. */
 internal val IrClass.wrapperKey: String get() = checkNotNull(fqNameWhenAvailable).asString()
-
-private val IrConstructor.isCallableWithoutArguments: Boolean get() = parameters.all { it.defaultValue != null }

@@ -103,7 +103,9 @@ fun PlainScreen() {
 }
 
 @Tabs(name = "main") object MainTabs : NavDestination
-@Pane(name = "mail") sealed class Mail : NavDestination
+@Pane(name = "mail") sealed class Mail : NavDestination {
+    @PaneItem(role = PaneRole.PRIMARY) @Destination data object Inbox : Mail()
+}
 
 @TabsContainer(MainTabs::class)
 @Composable

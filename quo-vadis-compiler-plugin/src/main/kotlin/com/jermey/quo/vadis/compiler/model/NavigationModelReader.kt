@@ -38,17 +38,28 @@ internal class NavigationModelReader(module: IrModuleFragment) {
 
     fun read(): NavigationModel {
         val stacks = classes.mapNotNull(::readStack)
+        val stacksByContainer = stacks.associateBy { it.container }
+        val tabItems = classes.mapNotNull { readTabItem(it, stacksByContainer) }
         return NavigationModel(
             stacks = stacks,
-            tabs = readTabs(stacks.associateBy { it.container }),
+            tabs = readTabs(tabItems),
+            tabItems = tabItems,
             panes = classes.mapNotNull(::readPanes),
             destinations = classes.mapNotNull(::readDestination),
             transitions = classes.mapNotNull(::readTransition),
             modals = classes.mapNotNull(::readModal),
             functions = FunctionsModel(
-                screens = boundFunctions(QuoVadisAnnotations.SCREEN, "destination"),
-                tabsWrappers = boundFunctions(QuoVadisAnnotations.TABS_CONTAINER, "tabClass"),
-                paneWrappers = boundFunctions(QuoVadisAnnotations.PANE_CONTAINER, "paneClass")
+                screens = boundFunctions(FunctionKind.SCREEN, QuoVadisAnnotations.SCREEN, "destination"),
+                tabsWrappers = boundFunctions(
+                    FunctionKind.TABS_WRAPPER,
+                    QuoVadisAnnotations.TABS_CONTAINER,
+                    "tabClass"
+                ),
+                paneWrappers = boundFunctions(
+                    FunctionKind.PANE_WRAPPER,
+                    QuoVadisAnnotations.PANE_CONTAINER,
+                    "paneClass"
+                )
             )
         )
     }
@@ -57,14 +68,12 @@ internal class NavigationModelReader(module: IrModuleFragment) {
         val stack = container.argumentsOf(QuoVadisAnnotations.STACK) ?: return null
         val start = stack.irClass("startDestination")
         val destinations = destinationsOf(container).sortedByDescending { it.declaration == start }
-        return StackModel(container, container.scopeKey(stack), destinations)
+        return StackModel(container, container.scopeKey(stack), start, destinations)
     }
 
     /** `@TabItem`s can name a parent from another module, so the parents are found through their items as well. */
-    private fun readTabs(stacks: Map<IrClass, StackModel>): List<TabsModel> {
-        val itemsByParent = classes
-            .mapNotNull { item -> readTabItem(item, stacks) }
-            .groupBy({ it.first }, { it.second })
+    private fun readTabs(tabItems: List<TabItemModel>): List<TabsModel> {
+        val itemsByParent = tabItems.groupBy { it.parent }
         val containers = classes.filter { it.hasAnnotation(QuoVadisAnnotations.TABS) } + itemsByParent.keys
         return containers.distinct().mapNotNull { container ->
             container.argumentsOf(QuoVadisAnnotations.TABS)?.let { tabs ->
@@ -74,11 +83,12 @@ internal class NavigationModelReader(module: IrModuleFragment) {
         }
     }
 
-    private fun readTabItem(item: IrClass, stacks: Map<IrClass, StackModel>): Pair<IrClass, TabItemModel>? {
+    private fun readTabItem(item: IrClass, stacks: Map<IrClass, StackModel>): TabItemModel? {
         val arguments = item.argumentsOf(QuoVadisAnnotations.TAB_ITEM)
         return arguments?.irClass("parent")?.let { parent ->
-            parent to TabItemModel(
+            TabItemModel(
                 item = item,
+                parent = parent,
                 isDefault = arguments.boolean("isDefault") ?: false,
                 isDestination = item.hasAnnotation(QuoVadisAnnotations.DESTINATION),
                 stack = stacks[item]
@@ -109,7 +119,12 @@ internal class NavigationModelReader(module: IrModuleFragment) {
             arguments = declaration.primaryConstructor?.parameters.orEmpty().map { parameter ->
                 val argument = parameter.argumentsOf(QuoVadisAnnotations.ARGUMENT)
                 val key = argument?.string("key")?.takeIf { it.isNotEmpty() } ?: parameter.name.asString()
-                ArgumentModel(parameter, key, isAnnotated = argument != null)
+                ArgumentModel(
+                    parameter = parameter,
+                    key = key,
+                    isAnnotated = argument != null,
+                    isOptional = argument?.boolean("optional") ?: false
+                )
             }
         )
     }
@@ -131,9 +146,9 @@ internal class NavigationModelReader(module: IrModuleFragment) {
         return ModalModel(declaration, container?.let(declaration::scopeKey))
     }
 
-    private fun boundFunctions(annotation: FqName, argument: String): List<BoundFunction> =
+    private fun boundFunctions(kind: FunctionKind, annotation: FqName, argument: String): List<BoundFunction> =
         functions.mapNotNull { function ->
-            function.argumentsOf(annotation)?.irClass(argument)?.let { BoundFunction(function, it) }
+            function.argumentsOf(annotation)?.irClass(argument)?.let { BoundFunction(function, it, kind) }
         }
 
     /** The direct subclasses of a container. Containers are sealed, so all of them are in this module. */

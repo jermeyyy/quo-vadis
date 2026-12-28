@@ -201,4 +201,5 @@ modules. Phase 4 adds demo builds for all targets. iOS linking needs macOS, so i
 | 1.4 | done | QUOVA-13 |
 | 1.5 | done | QUOVA-14 |
 | 2.1–2.5 | done | QUOVA-15 to QUOVA-19 |
-| 3.1–5.2 | todo | |
+| 3.1, 3.2 | done | QUOVA-20, QUOVA-21 |
+| 4.1–5.2 | todo | |

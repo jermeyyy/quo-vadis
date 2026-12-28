@@ -13,11 +13,15 @@ import org.intellij.lang.annotations.Language
 
 internal const val TEST_PREFIX = "Test"
 
-/** Compiles [sources] with this plugin and the Compose compiler plugin, in the order that the Gradle plugin sets. */
+/**
+ * Compiles [sources] with this plugin and the Compose compiler plugin, in the order that the Gradle plugin sets.
+ * Destinations don't need a screen unless [isApiModule] is false.
+ */
 internal fun compile(
     @Language("kotlin") vararg sources: String,
     modulePrefix: String = TEST_PREFIX,
-    dependencies: List<JvmCompilationResult> = emptyList()
+    dependencies: List<JvmCompilationResult> = emptyList(),
+    isApiModule: Boolean = true
 ): JvmCompilationResult =
     KotlinCompilation().apply {
         this.sources = sources.mapIndexed { index, source -> SourceFile.kotlin("Source$index.kt", source) }
@@ -25,7 +29,8 @@ internal fun compile(
         val options = QuoVadisCommandLineProcessor()
         commandLineProcessors = listOf(options)
         pluginOptions = listOf(
-            PluginOption(options.pluginId, QuoVadisCommandLineProcessor.OPTION_MODULE_PREFIX, modulePrefix)
+            PluginOption(options.pluginId, QuoVadisCommandLineProcessor.OPTION_MODULE_PREFIX, modulePrefix),
+            PluginOption(options.pluginId, QuoVadisCommandLineProcessor.OPTION_API_MODULE, "$isApiModule")
         )
         inheritClassPath = true
         classpaths = dependencies.map { it.outputDirectory }
@@ -37,9 +42,10 @@ internal fun compile(
 internal fun compileSuccessfully(
     @Language("kotlin") vararg sources: String,
     modulePrefix: String = TEST_PREFIX,
-    dependencies: List<JvmCompilationResult> = emptyList()
+    dependencies: List<JvmCompilationResult> = emptyList(),
+    isApiModule: Boolean = true
 ): JvmCompilationResult =
-    compile(sources = sources, modulePrefix, dependencies).also {
+    compile(sources = sources, modulePrefix, dependencies, isApiModule).also {
         withClue(it.messages) { it.exitCode shouldBe KotlinCompilation.ExitCode.OK }
     }
 

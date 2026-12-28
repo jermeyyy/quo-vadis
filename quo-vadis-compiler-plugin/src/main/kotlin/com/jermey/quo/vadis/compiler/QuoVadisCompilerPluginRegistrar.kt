@@ -25,7 +25,13 @@ class QuoVadisCompilerPluginRegistrar : CompilerPluginRegistrar() {
     override fun ExtensionStorage.registerExtensions(configuration: CompilerConfiguration) {
         val names = GeneratedNames(configuration.get(QuoVadisCommandLineProcessor.MODULE_PREFIX).orEmpty())
         FirExtensionRegistrarAdapter.registerExtension(QuoVadisFirExtensionRegistrar(names))
-        IrGenerationExtension.registerExtension(QuoVadisIrGenerationExtension(names))
+        IrGenerationExtension.registerExtension(
+            QuoVadisIrGenerationExtension(
+                names = names,
+                isApiModule = configuration.get(QuoVadisCommandLineProcessor.API_MODULE) ?: false,
+                isValidationEnabled = configuration.get(QuoVadisCommandLineProcessor.VALIDATION) ?: true
+            )
+        )
     }
 }
 

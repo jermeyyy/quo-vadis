@@ -1,13 +1,13 @@
 package com.jermey.quo.vadis.compiler.model
 
 import org.jetbrains.kotlin.ir.declarations.IrClass
-import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 
 /** Everything a module declares with Quo Vadis annotations, in source order. */
 internal class NavigationModel(
     val stacks: List<StackModel>,
     val tabs: List<TabsModel>,
+    val tabItems: List<TabItemModel>,
     val panes: List<PanesModel>,
     val destinations: List<DestinationModel>,
     val transitions: List<TransitionModel>,
@@ -25,18 +25,21 @@ internal class FunctionsModel(
     val paneWrappers: List<BoundFunction>
 )
 
-/** A function that an annotation binds to [target]. */
-internal class BoundFunction(val function: IrSimpleFunction, val target: IrClass)
-
-/** A `@Stack` class. [destinations] has the start destination first. */
-internal class StackModel(val container: IrClass, val scopeKey: String, val destinations: List<DestinationModel>)
+/** A `@Stack` class. [destinations] has the [start] destination first. */
+internal class StackModel(
+    val container: IrClass,
+    val scopeKey: String,
+    val start: IrClass?,
+    val destinations: List<DestinationModel>
+)
 
 /** A `@Tabs` class with the `@TabItem`s declared in this module, default tab first. */
 internal class TabsModel(val container: IrClass, val scopeKey: String, val items: List<TabItemModel>)
 
-/** A `@TabItem` class. [stack] is set if the tab is a `@Stack`. */
+/** A `@TabItem` class. [parent] may come from another module, and [stack] is set if the tab is a `@Stack`. */
 internal class TabItemModel(
     val item: IrClass,
+    val parent: IrClass,
     val isDefault: Boolean,
     val isDestination: Boolean,
     val stack: StackModel?
@@ -64,6 +67,12 @@ internal class DestinationModel(
     val placeholders: List<String> =
         PLACEHOLDER.findAll(route.orEmpty()).map { it.groupValues[1] }.toList()
 
+    /** How many of the [placeholders] are in the path. The others are in the query. */
+    val pathPlaceholderCount: Int = PLACEHOLDER.findAll(route.orEmpty().substringBefore('?')).count()
+
+    /** The path with anonymous placeholders. Routes with the same value match the same links. */
+    val matchedPath: String = route.orEmpty().substringBefore('?').replace(PLACEHOLDER, "{}")
+
     val isConcrete: Boolean get() = declaration.isInstantiable
 
     /** Returns the argument that fills [placeholder], by key or by parameter name. */
@@ -76,7 +85,12 @@ internal class DestinationModel(
 }
 
 /** A constructor parameter of a destination. */
-internal class ArgumentModel(val parameter: IrValueParameter, val key: String, val isAnnotated: Boolean) {
+internal class ArgumentModel(
+    val parameter: IrValueParameter,
+    val key: String,
+    val isAnnotated: Boolean,
+    val isOptional: Boolean
+) {
     val parameterName: String get() = parameter.name.asString()
 }
 

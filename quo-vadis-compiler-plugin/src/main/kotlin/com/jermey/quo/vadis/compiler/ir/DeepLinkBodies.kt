@@ -176,14 +176,18 @@ internal class DeepLinkBodies(
         }
     }
 
-    companion object {
-        private val GETTERS = mapOf(
-            "kotlin.String" to "string",
-            "kotlin.Int" to "int",
-            "kotlin.Long" to "long",
-            "kotlin.Float" to "float",
-            "kotlin.Double" to "double",
-            "kotlin.Boolean" to "boolean"
-        )
-    }
 }
+
+/** Functions of `GeneratedRouteParams` by the type they return. */
+private val GETTERS = mapOf(
+    "kotlin.String" to "string",
+    "kotlin.Int" to "int",
+    "kotlin.Long" to "long",
+    "kotlin.Float" to "float",
+    "kotlin.Double" to "double",
+    "kotlin.Boolean" to "boolean"
+)
+
+/** Whether a value of this type can be read from the text of a URI. */
+internal val IrType.isSupportedInDeepLinks: Boolean
+    get() = classFqName?.asString() in GETTERS || classOrNull?.owner?.isEnumClass == true
