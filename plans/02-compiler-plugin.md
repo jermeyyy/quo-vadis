@@ -1,4 +1,4 @@
-# Plan 01: Compiler plugin backend
+# Plan 02: Compiler plugin backend
 
 ## Overview
 
