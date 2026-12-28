@@ -194,4 +194,5 @@ modules. Phase 4 adds demo builds for all targets. iOS linking needs macOS, so i
 | 0.1 | in progress (separate thread) | |
 | 1.1 | done | |
 | 1.2 | done | QUOVA-11. Package is `core.codegen`, because the coverage filter skips `*.generated.*` |
-| 1.3–5.2 | todo | |
+| 1.3 | done | QUOVA-12 |
+| 1.4–5.2 | todo | |
