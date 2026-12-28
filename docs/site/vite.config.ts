@@ -26,7 +26,6 @@ export default defineConfig(({ mode }) => ({
           groups: [
             { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ },
             { name: 'highlight', test: /node_modules[\\/]highlight\.js[\\/]/ },
-            { name: 'search', test: /node_modules[\\/]flexsearch[\\/]/ },
           ],
         }
       }

@@ -158,17 +158,17 @@ export default function Demo() {
           </div>
 
           <div className={styles.featureCard}>
-            <h3>Master-Detail Flow</h3>
+            <h3 id="master-detail-overview">Master-Detail Flow</h3>
             <p>Classic list-to-detail pattern with shared element transitions.</p>
           </div>
 
           <div className={styles.featureCard}>
-            <h3>Multi-Step Process</h3>
+            <h3 id="multi-step-overview">Multi-Step Process</h3>
             <p>Wizard-style flow with TreeMutator-based stack management and validation.</p>
           </div>
 
           <div className={styles.featureCard}>
-            <h3>Nested Navigation</h3>
+            <h3 id="nested-navigation-overview">Nested Navigation</h3>
             <p>Multiple navigation levels with tab containers and hierarchical screens.</p>
           </div>
 
