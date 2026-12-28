@@ -82,7 +82,7 @@ fills a `@Composable` dispatch function in IR.
 | Incremental JVM build after editing a `commonMain` file | Correct: new and changed screens were present |
 | Incremental JVM build after editing only a `jvmMain` file | **Wrong: build passes, config is empty.** It stays empty on the next build too |
 | Same edits with `incremental = false` | Correct |
-| Kotlin/Native (iOS) | Not tested yet: the toolchain host `download.jetbrains.com` is blocked in the cloud environment |
+| Kotlin/Native | Yes, with the same plugin artifact: `iosArm64` compiles, and a `linuxX64` executable links and prints the right screens. Linking for iOS needs macOS |
 
 ## Technical approach
 
@@ -189,5 +189,5 @@ modules. Phase 4 adds demo builds for all targets. iOS linking needs macOS, so i
 | Task | Status | Plane |
 |---|---|---|
 | 0.1 | in progress (separate thread) | |
-| 1.1 | JVM done, Native open | |
+| 1.1 | done | |
 | 1.2–5.2 | todo | |
