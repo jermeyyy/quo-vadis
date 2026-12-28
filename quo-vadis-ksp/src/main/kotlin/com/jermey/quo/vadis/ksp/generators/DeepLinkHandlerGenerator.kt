@@ -6,7 +6,6 @@ import com.google.devtools.ksp.processing.CodeGenerator
 import com.google.devtools.ksp.processing.Dependencies
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.symbol.KSDeclaration
-import com.google.devtools.ksp.symbol.KSType
 import com.jermey.quo.vadis.ksp.QuoVadisClassNames
 import com.jermey.quo.vadis.ksp.models.DestinationInfo
 import com.jermey.quo.vadis.ksp.models.ParamInfo
@@ -23,7 +22,9 @@ import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.STRING
+import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
+import com.squareup.kotlinpoet.joinToCode
 import com.squareup.kotlinpoet.ksp.writeTo
 
 /**
@@ -37,15 +38,24 @@ import com.squareup.kotlinpoet.ksp.writeTo
  * | `home/feed` | `myapp://home/feed` | (none) |
  * | `home/detail/{id}` | `myapp://home/detail/123` | `id="123"` |
  * | `user/{userId}/post/{postId}` | `myapp://user/42/post/99` | `userId="42"`, `postId="99"` |
+ * | `search?q={query}` | `myapp://search?q=kotlin` | `query="kotlin"` |
+ *
+ * Only the path takes part in matching. If several routes match, literal segments win over parameters.
+ * A route is skipped if a required argument is missing or can't be converted to its type.
  *
  * ## Example Generated Code
  *
  * ```kotlin
  * object GeneratedDeepLinkHandler : DeepLinkRegistry {
  *     private val routes = listOf(
- *         RoutePattern("home/feed", emptyList()) { HomeDestination.Feed },
- *         RoutePattern("home/detail/{id}", listOf("id")) { params ->
- *             HomeDestination.Detail(id = params["id"]!!)
+ *         RoutePattern("home/feed") { HomeDestination.Feed },
+ *         RoutePattern("home/detail/{id}?tab={tab}") { params ->
+ *             val base = HomeDestination.Detail(
+ *                 id = params["id"] ?: return@RoutePattern null
+ *             )
+ *             base.copy(
+ *                 tab = params["tab"]?.toIntOrNull() ?: base.tab
+ *             )
  *         }
  *     )
  *
@@ -70,6 +80,7 @@ class DeepLinkHandlerGenerator(
 
     companion object {
         private const val GENERATED_PACKAGE = "com.jermey.quo.vadis.generated"
+        private val PLACEHOLDER = Regex("\\{([^}]+)\\}")
     }
 
     /**
@@ -130,10 +141,11 @@ class DeepLinkHandlerGenerator(
             )
             .addSuperinterface(QuoVadisClassNames.DEEP_LINK_REGISTRY)
             .addProperty(buildRoutesProperty(destinations))
+            .addProperty(buildRoutesByPrecedenceProperty())
             .addProperty(buildPatternStringsProperty())
             .addFunction(buildHandleDeepLinkFunction())
             .addFunction(buildCreateUriFunction(destinations))
-            .addFunction(buildExtractPathFunction())
+            .addFunction(buildQueryFunction())
             // DeepLinkRegistry interface methods
             .addFunction(buildResolveUriFunction())
             .addFunction(buildResolveDeepLinkFunction())
@@ -179,6 +191,17 @@ class DeepLinkHandlerGenerator(
     }
 
     /**
+     * Build the routes in matching order, so that `user/me` wins over `user/{id}` wherever they are declared.
+     */
+    private fun buildRoutesByPrecedenceProperty(): PropertySpec {
+        val routePatternType = ClassName(GENERATED_PACKAGE, routePatternClassName)
+        return PropertySpec.builder("routesByPrecedence", LIST.parameterizedBy(routePatternType))
+            .addModifiers(KModifier.PRIVATE)
+            .initializer("routes.sortedBy { it.precedence }")
+            .build()
+    }
+
+    /**
      * Build the patternStrings property containing all route pattern strings.
      */
     private fun buildPatternStringsProperty(): PropertySpec {
@@ -194,207 +217,111 @@ class DeepLinkHandlerGenerator(
     /**
      * Build a single RoutePattern initializer for a destination.
      *
-     * Uses %T format specifier for destination class names to ensure
-     * KotlinPoet generates proper imports in the output file.
-     *
-     * Handles three cases:
-     * - Objects (data object, companion object, regular object): `DestinationClass.Object`
-     * - Data classes with route params: `DestinationClass.DataClass(param = params["param"]!!.toInt())`
-     * - Data classes without route params (optional/default params): `DestinationClass.DataClass()`
-     * - Sealed classes: Skipped (cannot be instantiated directly)
-     *
-     * Uses @Argument annotation data for proper type conversions:
-     * - STRING: direct use
-     * - INT: .toInt() or .toIntOrNull()
-     * - LONG: .toLong() or .toLongOrNull()
-     * - FLOAT: .toFloat() or .toFloatOrNull()
-     * - DOUBLE: .toDouble() or .toDoubleOrNull()
-     * - BOOLEAN: .toBooleanStrictOrNull()
-     * - ENUM: enumValueOf<T>()
-     * - JSON: fallback to string (complex types)
+     * Objects are referenced directly, data classes are created from the URI parameters. Sealed classes are
+     * skipped, because only their subclasses can be instantiated.
      */
     @Suppress("ReturnCount")
     private fun buildRoutePatternInitializer(dest: DestinationInfo): CodeBlock {
         val route = dest.route ?: return CodeBlock.of("")
 
-        // Skip sealed classes - they cannot be instantiated directly
-        // (their subclasses should be used as destinations instead)
         if (dest.isSealedClass) {
             logger.info("Skipping sealed class ${dest.className} in deep link handler - cannot be instantiated")
             return CodeBlock.of("")
         }
 
-        val routeParams = dest.routeParams
         val destClassName = buildDestinationClassName(dest)
-
-        return when {
-            dest.isObject -> {
-                // Any object (data object, companion object, regular object) - no parentheses needed
-                CodeBlock.of(
-                    "$routePatternClassName(%S, emptyList()) { %T }",
-                    route,
-                    destClassName
-                )
-            }
-            routeParams.isEmpty() && dest.constructorParams.isEmpty() -> {
-                // Data class with no route params and no constructor params - needs parentheses
-                CodeBlock.of(
-                    "$routePatternClassName(%S, emptyList()) { %T() }",
-                    route,
-                    destClassName
-                )
-            }
-            else -> {
-                // Data class with route params or constructor params - extract and pass parameters
-                val paramAssignments = buildParamAssignments(dest)
-                CodeBlock.of(
-                    "$routePatternClassName(%S, listOf(%L)) { params ->\n    %T(%L)\n}",
-                    route,
-                    routeParams.joinToString(", ") { "\"$it\"" },
-                    destClassName,
-                    paramAssignments
-                )
-            }
+        if (dest.isObject) {
+            return CodeBlock.of("$routePatternClassName(%S) { %T }", route, destClassName)
         }
-    }
 
-    /**
-     * Build parameter assignments for a destination's constructor.
-     *
-     * Uses constructorParams from DestinationInfo to get @Argument metadata
-     * including serializerType for proper type conversion.
-     *
-     * For params with defaults and non-nullable types, we skip them in the generated code
-     * so that Kotlin uses the default values. This is because we can't know the default
-     * value at code generation time, and passing null would cause a type mismatch.
-     *
-     * Query params with nullable types (e.g., `count: Long?`) will be passed with
-     * null-safe conversion.
-     */
-    private fun buildParamAssignments(dest: DestinationInfo): String {
-        val routeParams = dest.routeParams.toSet()
-        val constructorParams = dest.constructorParams
-
-        // If we have constructor params with type info, use them
-        if (constructorParams.isNotEmpty()) {
-            return constructorParams
-                .filter { param ->
-                    // Include params that are:
-                    // 1. In the route pattern (path params - always required)
-                    // 2. @Argument with nullable type (can receive null from missing query params)
-                    // Skip: non-nullable params with defaults but not in route
-                    val isInRoute = routeParams.contains(param.name) ||
-                        routeParams.contains(param.argumentKey.ifEmpty { param.name })
-
-                    when {
-                        isInRoute -> true // Path params are always included
-                        !param.isArgument -> false // Not an argument, skip
-                        param.type.isMarkedNullable -> true // Nullable type can receive null
-                        !param.hasDefault -> true // Required param, must include
-                        else -> false // Non-nullable with default, skip to use default
-                    }
+        val (defaulted, required) = deepLinkParams(dest).partition { it.hasDefault }
+        val constructorCall = buildCall(
+            CodeBlock.of("%T", destClassName),
+            required.map { param ->
+                val fallback = if (param.type.isMarkedNullable) "" else " ?: return@$routePatternClassName null"
+                CodeBlock.of("%N = %L%L", param.name, buildParamValue(param), fallback)
+            }
+        )
+        return CodeBlock.builder()
+            .add("$routePatternClassName(%S) { params ->\n", route)
+            .indent()
+            .apply {
+                if (defaulted.isEmpty()) {
+                    add(constructorCall)
+                } else {
+                    // Default values aren't visible to KSP, so they are read from an instance that has them.
+                    add("val base = %L\n", constructorCall)
+                    add(
+                        buildCall(
+                            CodeBlock.of("base.copy"),
+                            defaulted.map { param ->
+                                CodeBlock.of("%N = %L ?: base.%N", param.name, buildParamValue(param), param.name)
+                            }
+                        )
+                    )
                 }
-                .joinToString(",\n        ") { param ->
-                    buildParamAssignment(param, routeParams)
-                }
-        }
-
-        // Fallback to route params only (legacy behavior)
-        return routeParams.joinToString(",\n        ") { paramName ->
-            "$paramName = params[\"$paramName\"]!!"
-        }
-    }
-
-    /**
-     * Build a single parameter assignment with proper type conversion.
-     *
-     * @param param The parameter info with type and @Argument metadata
-     * @param routeParams Set of parameter names from the route pattern
-     * @return Assignment string like "id = params[\"id\"]!!.toInt()"
-     */
-    private fun buildParamAssignment(param: ParamInfo, routeParams: Set<String>): String {
-        val paramName = param.name
-        val key = param.argumentKey.ifEmpty { paramName }
-        val isInRoute = routeParams.contains(paramName) || routeParams.contains(key)
-        val isOptional = param.isOptionalArgument || param.hasDefault
-        val isNullableType = param.type.isMarkedNullable
-
-        val access = buildParamAccess(key, isOptional, isInRoute)
-        val conversion = buildTypeConversion(param.serializerType, isOptional, isNullableType, param.type)
-
-        return "$paramName = $access$conversion"
-    }
-
-    /**
-     * Build the parameter access expression.
-     *
-     * @param key The parameter key in the params map
-     * @param isOptional Whether the parameter is optional
-     * @param isInRoute Whether the parameter is part of the route pattern (path param)
-     * @return Access expression like "params[\"key\"]!!" or "params[\"key\"]"
-     */
-    private fun buildParamAccess(key: String, isOptional: Boolean, isInRoute: Boolean): String {
-        return if (isOptional && !isInRoute) {
-            // Optional query params use null-safe access
-            "params[\"$key\"]"
-        } else {
-            // Required params (path params) use force unwrap
-            "params[\"$key\"]!!"
-        }
-    }
-
-    /**
-     * Build the type conversion expression based on SerializerType.
-     *
-     * For optional params with non-nullable types that have defaults, the generated
-     * code will use `?.toXxxOrNull()` which returns `T?`. The Kotlin compiler will
-     * use the default value when the expression is null.
-     *
-     * For optional params with nullable types, we use `?.toXxxOrNull()` directly.
-     *
-     * For required params, we use `.toXxx()` which throws on invalid input.
-     *
-     * @param serializerType The serializer type from @Argument
-     * @param isOptional Whether the parameter is optional (has @Argument(optional=true) or has default)
-     * @param isNullableType Whether the parameter type is nullable (e.g., Int? vs Int)
-     * @param type The KSP type for enum type name extraction
-     * @return Conversion expression like ".toInt()" or "?.toIntOrNull()"
-     */
-    @Suppress("CyclomaticComplexMethod")
-    private fun buildTypeConversion(
-        serializerType: SerializerType,
-        isOptional: Boolean,
-        isNullableType: Boolean,
-        type: KSType
-    ): String {
-        // For optional params, use safe conversion that can return null
-        // The default value will be used by Kotlin when the result is null
-        val useNullSafeConversion = isOptional
-
-        return when (serializerType) {
-            SerializerType.STRING -> ""
-            SerializerType.INT -> if (useNullSafeConversion) "?.toIntOrNull()" else ".toInt()"
-            SerializerType.LONG -> if (useNullSafeConversion) "?.toLongOrNull()" else ".toLong()"
-            SerializerType.FLOAT -> if (useNullSafeConversion) "?.toFloatOrNull()" else ".toFloat()"
-            SerializerType.DOUBLE -> if (useNullSafeConversion) "?.toDoubleOrNull()" else ".toDouble()"
-            SerializerType.BOOLEAN -> if (useNullSafeConversion) "?.toBooleanStrictOrNull()" else ".toBoolean()"
-            SerializerType.ENUM -> buildEnumConversion(type, useNullSafeConversion)
-            SerializerType.JSON -> {
-                logger.warn("JSON serialization type not fully supported in deep links, falling back to String")
-                ""
             }
-        }
+            .unindent()
+            .add("\n}")
+            .build()
+    }
+
+    /** Build a call with one named argument per line. */
+    private fun buildCall(callee: CodeBlock, arguments: List<CodeBlock>): CodeBlock {
+        if (arguments.isEmpty()) return CodeBlock.of("%L()", callee)
+        return CodeBlock.builder()
+            .add("%L(\n", callee)
+            .indent()
+            .apply {
+                arguments.forEachIndexed { index, argument ->
+                    add(argument)
+                    add(if (index < arguments.lastIndex) ",\n" else "\n")
+                }
+            }
+            .unindent()
+            .add(")")
+            .build()
     }
 
     /**
-     * Build enum type conversion expression.
+     * Constructor parameters that a deep link can set: everything in the route, and every `@Argument`.
+     *
+     * Arguments of unsupported types keep their default value.
      */
-    private fun buildEnumConversion(type: KSType, isOptional: Boolean): String {
-        val enumClassName = type.declaration.qualifiedName?.asString() ?: "kotlin.Enum"
-        return if (isOptional) {
-            "?.let { enumValueOf<$enumClassName>(it) }"
-        } else {
-            ".let { enumValueOf<$enumClassName>(it) }"
+    private fun deepLinkParams(dest: DestinationInfo): List<ParamInfo> =
+        dest.constructorParams
+            .filter { it.isArgument || it.routeKey in dest.routeParams }
+            .filterNot { param ->
+                val isUnsupported = param.serializerType == SerializerType.JSON
+                if (isUnsupported) {
+                    logger.warn(
+                        "Parameter '${param.name}' of ${dest.className} can't be read from deep links, " +
+                            "because its type isn't a String, number, Boolean or enum",
+                        dest.classDeclaration
+                    )
+                }
+                isUnsupported && param.hasDefault
+            }
+
+    /**
+     * Build the expression that reads [param] from the URI parameters.
+     *
+     * It is null if the parameter is missing or can't be converted.
+     */
+    private fun buildParamValue(param: ParamInfo): CodeBlock {
+        val value = CodeBlock.of("params[%S]", param.routeKey)
+        return when (param.serializerType) {
+            SerializerType.STRING, SerializerType.JSON -> value
+            SerializerType.INT -> CodeBlock.of("%L?.toIntOrNull()", value)
+            SerializerType.LONG -> CodeBlock.of("%L?.toLongOrNull()", value)
+            SerializerType.FLOAT -> CodeBlock.of("%L?.toFloatOrNull()", value)
+            SerializerType.DOUBLE -> CodeBlock.of("%L?.toDoubleOrNull()", value)
+            SerializerType.BOOLEAN -> CodeBlock.of("%L?.lowercase()?.toBooleanStrictOrNull()", value)
+            SerializerType.ENUM -> CodeBlock.of(
+                "%L?.let { name -> enumValues<%T>().firstOrNull { it.name == name } }",
+                value,
+                buildClassName(param.type.declaration)
+            )
         }
     }
 
@@ -408,12 +335,15 @@ class DeepLinkHandlerGenerator(
      * @param dest The destination info containing class metadata
      * @return ClassName that will generate proper imports when used with %T
      */
-    private fun buildDestinationClassName(dest: DestinationInfo): ClassName {
-        val packageName = dest.classDeclaration.packageName.asString()
+    private fun buildDestinationClassName(dest: DestinationInfo): ClassName = buildClassName(dest.classDeclaration)
+
+    /** Build the ClassName of a possibly nested class. */
+    private fun buildClassName(declaration: KSDeclaration): ClassName {
+        val packageName = declaration.packageName.asString()
         val simpleNames = mutableListOf<String>()
 
         // Walk up the parent chain to collect all enclosing class names
-        var current: KSDeclaration? = dest.classDeclaration
+        var current: KSDeclaration? = declaration
         while (current is com.google.devtools.ksp.symbol.KSClassDeclaration) {
             simpleNames.add(0, current.simpleName.asString())
             current = current.parentDeclaration
@@ -476,85 +406,81 @@ class DeepLinkHandlerGenerator(
     }
 
     /**
-     * Build when case CodeBlocks for createDeepLinkUri.
+     * Build when case CodeBlocks for createUri.
      *
-     * Returns CodeBlocks with %T format specifiers to ensure proper imports.
-     * Handles three cases:
-     * - Objects (data object, companion object, regular object): `DestinationClass.Object -> "scheme://route"`
-     * - Data classes without route params: `is DestinationClass.DataClass -> "scheme://route"`
-     * - Data classes with route params: `is DestinationClass.DataClass -> "scheme://route/${destination.param}"`
-     * - Sealed classes: Skipped (cannot be used as concrete destinations)
+     * Sealed classes are skipped, because they are never concrete destinations. Destinations that don't own all
+     * path parameters of their route (such as tabs that inherit them from their container) are skipped too, because
+     * their URI would be incomplete.
      */
     private fun buildWhenCases(destinations: List<DestinationInfo>): List<CodeBlock> {
-        return destinations.mapNotNull { dest ->
-            val route = dest.route ?: return@mapNotNull null
-
-            // Skip sealed classes - they cannot be used as concrete destinations
-            if (dest.isSealedClass) return@mapNotNull null
-
-            val destClassName = buildDestinationClassName(dest)
-            val params = dest.routeParams
-
-            // All cases use %P (string template) to properly interpolate $scheme at runtime.
-            // %S would escape the $ making it a literal string instead of interpolated.
-            when {
-                dest.isObject -> {
-                    // Any object (data object, companion object, regular object) - exact match, use %T for auto-import
-                    CodeBlock.of("%T -> %P", destClassName, "\$scheme://$route")
-                }
-                params.isEmpty() -> {
-                    // Data class without route params - use "is" check
-                    CodeBlock.of("is %T -> %P", destClassName, "\$scheme://$route")
-                }
-                else -> {
-                    // Data class with route params - interpolate parameters
-                    val uriPath = buildUriPathWithParams(route, params)
-                    CodeBlock.of("is %T -> %P", destClassName, "\$scheme://$uriPath")
-                }
-            }
+        return destinations.filterNot { it.isSealedClass }.mapNotNull { dest ->
+            val uri = buildUriExpression(dest) ?: return@mapNotNull null
+            val condition = if (dest.isObject) "%T" else "is %T"
+            CodeBlock.of("$condition -> %L", buildDestinationClassName(dest), uri)
         }
     }
 
     /**
-     * Build URI path with interpolated parameter references.
+     * Build the expression that creates the URI of a destination, or null if a path parameter has no value.
      *
-     * Transforms "home/detail/{id}" to "home/detail/\${destination.id}"
+     * Uses %P (string template) so that `$scheme` and the parameters are interpolated at runtime.
      */
-    private fun buildUriPathWithParams(route: String, params: List<String>): String {
-        var result = route
-        for (param in params) {
-            result = result.replace("{$param}", "\${destination.$param}")
-        }
-        return result
+    @Suppress("ReturnCount")
+    private fun buildUriExpression(dest: DestinationInfo): CodeBlock? {
+        val route = dest.route ?: return null
+        val params = dest.constructorParams.associateBy { it.routeKey }
+        val pathPattern = route.substringBefore('?')
+        val pathParams = placeholders(pathPattern).map { params[it] ?: return null }
+        val queryParts = route.substringAfter('?', "").split('&').filter { it.isNotEmpty() }
+            .mapNotNull { buildQueryPart(it, params) }
+
+        val path = CodeBlock.of("%P", "\$scheme://${fillPlaceholders(pathPattern, params)}")
+        val uri = if (queryParts.isEmpty()) path else CodeBlock.of("%L + query(%L)", path, queryParts.joinToCode())
+        return nullUnlessPresent(pathParams, uri)
     }
 
+    /** Build one `name=value` argument of the generated `query` function, or null if nothing provides the value. */
+    private fun buildQueryPart(part: String, params: Map<String, ParamInfo>): CodeBlock? {
+        val partParams = placeholders(part).map { params[it] ?: return null }
+        val text = CodeBlock.of("%P", fillPlaceholders(part, params))
+        return nullUnlessPresent(partParams, text)
+    }
+
+    /** Wraps [value] so that it is null if one of [params] is null. */
+    private fun nullUnlessPresent(params: List<ParamInfo>, value: CodeBlock): CodeBlock {
+        val nullable = params.filter { it.type.isMarkedNullable }
+        if (nullable.isEmpty()) return value
+        val anyNull = nullable.joinToString(" || ") { "destination.${it.name} == null" }
+        return CodeBlock.of("if ($anyNull) null else %L", value)
+    }
+
+    /** Transforms `home/detail/{id}` to `home/detail/${destination.id}`. */
+    private fun fillPlaceholders(text: String, params: Map<String, ParamInfo>): String =
+        PLACEHOLDER.replace(text) { match ->
+            val param = params.getValue(match.groupValues[1])
+            val enumName = when {
+                param.serializerType != SerializerType.ENUM -> ""
+                param.type.isMarkedNullable -> "?.name"
+                else -> ".name"
+            }
+            "\${destination.${param.name}$enumName}"
+        }
+
+    private fun placeholders(text: String): List<String> =
+        PLACEHOLDER.findAll(text).map { it.groupValues[1] }.toList()
+
     /**
-     * Build the extractPath helper function.
+     * Build the query helper function, which joins the query parameters that have a value.
      */
-    private fun buildExtractPathFunction(): FunSpec {
-        return FunSpec.builder("extractPath")
+    private fun buildQueryFunction(): FunSpec {
+        return FunSpec.builder("query")
             .addModifiers(KModifier.PRIVATE)
-            .addParameter("uri", STRING)
+            .addParameter("parts", STRING.copy(nullable = true), KModifier.VARARG)
             .returns(STRING)
-            .addKdoc(
-                """
-                |Extract the path component from a URI.
-                |
-                |Removes the scheme (e.g., "myapp://") and any leading slashes.
-                |
-                |@param uri The full URI string
-                |@return The path component without scheme or leading slashes
-                """.trimMargin()
-            )
             .addCode(
                 """
-                |// Remove scheme (e.g., "myapp://") and leading slashes
-                |val schemeEnd = uri.indexOf("://")
-                |return if (schemeEnd >= 0) {
-                |    uri.substring(schemeEnd + 3).trimStart('/')
-                |} else {
-                |    uri.trimStart('/')
-                |}
+                |val present = parts.filterNotNull()
+                |return if (present.isEmpty()) "" else present.joinToString(separator = "&", prefix = "?")
                 """.trimMargin()
             )
             .build()
@@ -584,7 +510,7 @@ class DeepLinkHandlerGenerator(
      * Build the resolve(deepLink: DeepLink) function from DeepLinkRegistry interface.
      * 
      * Uses the KSP-generated route patterns to resolve deep links.
-     * Merges query params with path params (path params take precedence).
+     * Routes that match the path but lack a valid required argument are skipped.
      */
     private fun buildResolveDeepLinkFunction(): FunSpec {
         return FunSpec.builder("resolve")
@@ -593,16 +519,9 @@ class DeepLinkHandlerGenerator(
             .returns(QuoVadisClassNames.NAV_DESTINATION.copy(nullable = true))
             .addCode(
                 """
-                |val path = deepLink.path
-                |for (route in routes) {
-                |    val pathParams = route.match(path)
-                |    if (pathParams != null) {
-                |        // Merge query params with path params (path params take precedence)
-                |        val allParams = deepLink.queryParams + pathParams
-                |        return route.createDestination(allParams)
-                |    }
+                |return routesByPrecedence.firstNotNullOfOrNull { route ->
+                |    route.match(deepLink)?.let { params -> route.createDestination(params) }
                 |}
-                |return null
                 """.trimMargin()
             )
             .build()
@@ -689,8 +608,8 @@ class DeepLinkHandlerGenerator(
             .returns(ClassName("kotlin", "Boolean"))
             .addCode(
                 """
-                |val path = %T.parse(uri).path
-                |return routes.any { it.match(path) != null }
+                |val deepLink = %T.parse(uri)
+                |return routes.any { it.match(deepLink) != null }
                 """.trimMargin(),
                 QuoVadisClassNames.DEEP_LINK
             )
@@ -711,89 +630,86 @@ class DeepLinkHandlerGenerator(
     }
 
     /**
-     * Build the RoutePattern private data class.
+     * Build the RoutePattern private class.
      */
     private fun buildRoutePatternClass(): TypeSpec {
         val destinationLambdaType = LambdaTypeName.get(
             parameters = listOf(
                 ParameterSpec.unnamed(MAP.parameterizedBy(STRING, STRING))
             ),
-            returnType = QuoVadisClassNames.NAV_DESTINATION
+            returnType = QuoVadisClassNames.NAV_DESTINATION.copy(nullable = true)
         )
 
         return TypeSpec.classBuilder(routePatternClassName)
-            .addModifiers(KModifier.PRIVATE, KModifier.DATA)
+            .addModifiers(KModifier.PRIVATE)
             .addKdoc(
                 """
                 |Route pattern for matching deep link URIs.
                 |
-                |@property pattern The route pattern string (e.g., "home/detail/{id}")
-                |@property paramNames List of parameter names extracted from the pattern
-                |@property createDestination Lambda to create a destination from extracted parameters
+                |@property pattern The route pattern string (e.g., "home/detail/{id}?tab={tab}")
+                |@property createDestination Creates a destination from extracted parameters, or returns null if a
+                |  required parameter is missing or invalid
                 """.trimMargin()
             )
             .primaryConstructor(
                 FunSpec.constructorBuilder()
                     .addParameter("pattern", STRING)
-                    .addParameter(
-                        ParameterSpec.builder(
-                            "paramNames",
-                            ClassName("kotlin.collections", "List").parameterizedBy(STRING)
-                        ).build()
-                    )
-                    .addParameter(
-                        ParameterSpec.builder("createDestination", destinationLambdaType).build()
-                    )
+                    .addParameter("createDestination", destinationLambdaType)
                     .build()
             )
-            .addProperty(
-                PropertySpec.builder("pattern", STRING)
-                    .initializer("pattern")
-                    .build()
-            )
-            .addProperty(
-                PropertySpec.builder(
-                    "paramNames",
-                    ClassName("kotlin.collections", "List").parameterizedBy(STRING)
-                )
-                    .initializer("paramNames")
-                    .build()
-            )
+            .addProperty(PropertySpec.builder("pattern", STRING).initializer("pattern").build())
             .addProperty(
                 PropertySpec.builder("createDestination", destinationLambdaType)
                     .initializer("createDestination")
                     .build()
             )
-            .addProperty(
-                PropertySpec.builder("regex", ClassName("kotlin.text", "Regex"))
-                    .addModifiers(KModifier.PRIVATE)
-                    .initializer("buildRegex()")
-                    .build()
-            )
-            .addFunction(buildBuildRegexFunction())
+            .addProperties(buildRoutePatternProperties())
             .addFunction(buildMatchFunction())
             .build()
     }
 
     /**
-     * Build the buildRegex helper function for RoutePattern.
+     * Build the properties that RoutePattern derives from its pattern.
      */
-    private fun buildBuildRegexFunction(): FunSpec {
-        return FunSpec.builder("buildRegex")
-            .addModifiers(KModifier.PRIVATE)
-            .returns(ClassName("kotlin.text", "Regex"))
-            .addCode(
+    private fun buildRoutePatternProperties(): List<PropertySpec> {
+        val regexType = ClassName("kotlin.text", "Regex")
+        fun property(name: String, type: TypeName, initializer: String) =
+            PropertySpec.builder(name, type, KModifier.PRIVATE).initializer(initializer).build()
+
+        return listOf(
+            property("placeholder", regexType, """Regex("\\{([^}]+)\\}")"""),
+            property("path", STRING, "pattern.substringBefore('?')"),
+            property(
+                "pathParams",
+                LIST.parameterizedBy(STRING),
+                "placeholder.findAll(path).map { it.groupValues[1] }.toList()"
+            ),
+            property(
+                "regex",
+                regexType,
                 """
-                |var regexPattern = %T.escape(pattern)
-                |for (param in paramNames) {
-                |    regexPattern = regexPattern.replace("\\{${'$'}param\\}", "([^/]+)")
-                |}
-                |return %T("^${'$'}regexPattern${'$'}")
-                """.trimMargin(),
-                ClassName("kotlin.text", "Regex"),
-                ClassName("kotlin.text", "Regex")
-            )
-            .build()
+                |Regex(
+                |    path.split(placeholder).joinToString(separator = "([^/]+)") { literal ->
+                |        if (literal.isEmpty()) "" else Regex.escape(literal)
+                |    }
+                |)
+                """.trimMargin()
+            ),
+            // `?q={query}` maps the parameter `query` to the query name `q`
+            property(
+                "queryNames",
+                MAP.parameterizedBy(STRING, STRING),
+                """
+                |pattern.substringAfter('?', "").split('&').mapNotNull { part ->
+                |    placeholder.find(part)?.let { it.groupValues[1] to part.substringBefore('=') }
+                |}.toMap()
+                """.trimMargin()
+            ),
+            PropertySpec.builder("precedence", STRING)
+                .addKdoc("Sorts literal segments before parameters.")
+                .initializer("""path.split('/').joinToString("") { if ('{' in it) "1" else "0" }""")
+                .build()
+        )
     }
 
     /**
@@ -801,20 +717,22 @@ class DeepLinkHandlerGenerator(
      */
     private fun buildMatchFunction(): FunSpec {
         return FunSpec.builder("match")
-            .addParameter("path", STRING)
+            .addParameter("deepLink", QuoVadisClassNames.DEEP_LINK)
             .returns(MAP.parameterizedBy(STRING, STRING).copy(nullable = true))
             .addKdoc(
                 """
-                |Match a path against this pattern and extract parameters.
+                |Match the path of a deep link against this pattern and extract its parameters.
                 |
-                |@param path The path to match (without scheme)
-                |@return Map of parameter names to values, or null if no match
+                |@param deepLink The deep link to match
+                |@return Map of parameter names to values, or null if the path doesn't match
                 """.trimMargin()
             )
             .addCode(
                 """
-                |val matchResult = regex.matchEntire(path) ?: return null
-                |return paramNames.zip(matchResult.groupValues.drop(1)).toMap()
+                |val matchResult = regex.matchEntire(deepLink.path) ?: return null
+                |val query = deepLink.queryParams
+                |val mapped = queryNames.mapNotNull { (param, name) -> query[name]?.let { param to it } }
+                |return query + mapped + pathParams.zip(matchResult.groupValues.drop(1))
                 """.trimMargin()
             )
             .build()

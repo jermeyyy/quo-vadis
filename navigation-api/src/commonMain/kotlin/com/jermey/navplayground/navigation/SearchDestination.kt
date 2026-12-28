@@ -21,9 +21,9 @@ import com.jermey.quo.vadis.core.navigation.destination.NavDestination
  * ```
  *
  * KSP generates type-safe code that:
- * - Parses `page` as Int using `.toIntOrNull() ?: defaultValue`
- * - Parses `sortAsc` as Boolean using `.toBooleanStrictOrNull()`
- * - Falls back to default values for missing optional params
+ * - Converts `page` to Int and `sortAsc` to Boolean
+ * - Falls back to default values for missing or invalid optional params
+ * - Doesn't match if `query` is missing
  *
  * @see Argument
  */
@@ -39,35 +39,31 @@ sealed class SearchDestination : NavDestination {
     /**
      * Search results with typed query parameters.
      *
-     * Note: Query parameters are passed programmatically, not via deep links,
-     * due to KSP generator limitations with optional route params.
-     *
      * @property query The search query string (required)
      * @property page Page number for pagination (optional, defaults to 1)
      * @property sortAsc Sort direction: true = ascending, false = descending (optional, defaults to true)
      */
-    @Destination(route = "search/results/{query}")
+    @Destination(route = "search/results?query={query}&page={page}&sortAsc={sortAsc}")
     data class Results(
         @Argument val query: String,
-        val page: Int = 1,
-        val sortAsc: Boolean = true
+        @Argument(optional = true) val page: Int = 1,
+        @Argument(optional = true) val sortAsc: Boolean = true
     ) : SearchDestination()
 
     /**
      * Item detail within search results.
      *
-     * Demonstrates path parameter with optional programmatic params.
-     * Note: highlightTerm and showRelated are not in the route because they're
-     * passed programmatically (not via deep links).
+     * Demonstrates a path parameter with optional query parameters, whose names in the URI differ from the
+     * property names: `app://search/detail/42?highlight=kotlin&related=false`.
      *
      * @property itemId The ID of the item to display (path param)
-     * @property highlightTerm Optional term to highlight in detail view (programmatic only)
-     * @property showRelated Whether to show related items section (programmatic only)
+     * @property highlightTerm Optional term to highlight in detail view
+     * @property showRelated Whether to show related items section
      */
-    @Destination(route = "search/detail/{itemId}")
+    @Destination(route = "search/detail/{itemId}?highlight={highlightTerm}&related={showRelated}")
     data class Detail(
         @Argument val itemId: String,
-        val highlightTerm: String? = null,
-        val showRelated: Boolean = true
+        @Argument(optional = true) val highlightTerm: String? = null,
+        @Argument(optional = true) val showRelated: Boolean = true
     ) : SearchDestination()
 }
