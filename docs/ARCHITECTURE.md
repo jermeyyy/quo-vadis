@@ -171,6 +171,7 @@ fun navigateBack(): Boolean
 fun navigateAndClearTo(destination: NavDestination, clearRoute: String?, inclusive: Boolean)
 fun navigateAndReplace(destination: NavDestination, transition: NavigationTransition?)
 fun navigateAndClearAll(destination: NavDestination)
+fun setRootDestination(destination: NavDestination, transition: NavigationTransition? = null)
 
 // Pane operations
 fun isPaneAvailable(role: PaneRole): Boolean
