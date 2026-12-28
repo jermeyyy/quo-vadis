@@ -119,7 +119,11 @@ set by the `model:` alias in its frontmatter. The aliases are pinned to 5.5 ids 
 | `reviewer` | Sonnet 5.5 | Read-only review of changes (correctness, public API/binary compatibility, rules above, tests) |
 | `app-verifier` | Haiku 5.5 | Builds and drives the demo app on the Android emulator (`android` CLI), the iOS Simulator and Desktop to verify flows; reports evidence and never edits code |
 
-Project skills: `implementation-plan`, `kmp-verify`, `kmp-testing`, `quo-vadis-internals`, `docs-site`,
+Work items (tasks, bugs, backlog, status) are tracked in Plane, project `QUOVA`, through the `plane` MCP server and the
+`plane-tasks` skill. The architect creates and updates them; workers report such items instead of writing to Plane.
+`plans/` stays the source of truth for plans and briefs.
+
+Project skills: `plane-tasks`, `implementation-plan`, `kmp-verify`, `kmp-testing`, `quo-vadis-internals`, `docs-site`,
 `android-app-verify`, `ios-sim-verify`. User-invoked workflow skills: `/release <version>`, `/publish-local`,
 `/docs-deploy`, `/commit`. Official Google skills (installed with `android skills add --agent=claude-code
 --project=. <id>`): `android-cli`, `jetpack-compose-performance`.

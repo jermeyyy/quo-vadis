@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "plane": {
+      "type": "stdio",
+      "command": "${CLAUDE_PROJECT_DIR:-.}/.claude/scripts/plane-mcp"
+    }
+  }
+}

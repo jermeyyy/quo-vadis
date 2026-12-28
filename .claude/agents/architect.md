@@ -93,6 +93,10 @@ agreed structure → ask the user for a visual check of `npm run dev` pages when
 Run the user-invoked skills (`/release`, `/publish-local`, `/docs-deploy`, `/commit`) yourself in the main session.
 Follow them step by step and stop at each confirmation they require. Workers never push, tag, publish or deploy.
 
+### F. Work tracking in Plane
+You own the work items in project `QUOVA` (`plane-tasks` skill). When a plan is approved, create an item per phase; move
+items when work starts and ends; record bugs and follow-ups that workers report and that won't be fixed now.
+
 ## Parallel execution & monitoring
 
 ### Tool mapping
