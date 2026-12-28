@@ -27,6 +27,8 @@ The KSP processor generates:
 
 ### Setup Requirements
 
+The experimental [compiler plugin backend](COMPILER-PLUGIN.md) reads the same annotations without KSP.
+
 Add the KSP processor to your module's `build.gradle.kts`:
 
 ```kotlin

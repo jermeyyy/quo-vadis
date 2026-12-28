@@ -104,6 +104,8 @@ fun PlainScreen() {
 
 @Tabs(name = "main") object MainTabs : NavDestination
 @Pane(name = "mail") sealed class Mail : NavDestination {
+    companion object
+
     @PaneItem(role = PaneRole.PRIMARY) @Destination data object Inbox : Mail()
 }
 
@@ -114,7 +116,7 @@ fun MainTabsWrapper(scope: TabsContainerScope, content: @Composable () -> Unit) 
     content()
 }
 
-@PaneContainer(Mail::class)
+@PaneContainer(Mail.Companion::class)
 @Composable
 fun MailWrapper(content: @Composable () -> Unit, scope: PaneContainerScope) {
     Log.calls += "wrapper " + scope

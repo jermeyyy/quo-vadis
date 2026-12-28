@@ -27,6 +27,16 @@ fun Provider<PluginDependency>.toDep() = map {
 dependencies {
     compileOnly(libs.plugins.ksp.toDep())
     compileOnly(libs.plugins.kotlin.multiplatform.toDep())
+
+    testImplementation(libs.plugins.ksp.toDep())
+    testImplementation(libs.plugins.kotlin.multiplatform.toDep())
+    testImplementation(libs.kotest.framework.engine)
+    testImplementation(libs.kotest.assertions.core)
+    testImplementation(libs.kotest.runner.junit5)
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 gradlePlugin {
@@ -35,7 +45,7 @@ gradlePlugin {
             id = "io.github.jermeyyy.quo-vadis"
             implementationClass = "com.jermey.quo.vadis.gradle.QuoVadisPlugin"
             displayName = "Quo Vadis Navigation Plugin"
-            description = "Gradle plugin for Quo Vadis navigation library KSP configuration"
+            description = "Gradle plugin that sets up code generation for the Quo Vadis navigation library"
         }
     }
 }
@@ -83,7 +93,7 @@ mavenPublishing {
     
     pom {
         name.set("Quo Vadis Gradle Plugin")
-        description.set("Gradle plugin for Quo Vadis navigation library KSP configuration")
+        description.set("Gradle plugin that sets up code generation for the Quo Vadis navigation library")
         inceptionYear.set("2025")
         url.set("https://github.com/jermeyyy/quo-vadis")
         

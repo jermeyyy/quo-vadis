@@ -28,16 +28,16 @@ abstract class GeneratedDeepLinkRegistry @InternalQuoVadisApi constructor() : De
     @InternalQuoVadisApi
     protected abstract fun createDestination(routeIndex: Int, params: GeneratedRouteParams): NavDestination?
 
-    /** Returns the route of [destination] with its parameters filled in, or null if it has no route. */
+    /** Returns the route of [destination] with its parameters filled in, or null if there is no complete route. */
     @InternalQuoVadisApi
     protected abstract fun createPath(destination: NavDestination): String?
 
     /**
      * Fills the placeholders of [pattern] with [values], in order of appearance. Query parameters without a value
-     * are left out.
+     * are left out. Returns null if a value for the path is missing.
      */
     @InternalQuoVadisApi
-    protected fun fillRoute(pattern: String, vararg values: Any?): String = GeneratedRoutes.fill(pattern, values)
+    protected fun fillRoute(pattern: String, vararg values: Any?): String? = GeneratedRoutes.fill(pattern, values)
 
     /** Resolves [uri] and reports whether it matched a route. */
     fun handleDeepLink(uri: String): DeepLinkResult =
@@ -130,7 +130,7 @@ class GeneratedRoutes internal constructor() {
         private fun queryParts(pattern: String) =
             pattern.substringAfter('?', missingDelimiterValue = "").split('&').filter { it.isNotEmpty() }
 
-        fun fill(pattern: String, values: Array<out Any?>): String {
+        fun fill(pattern: String, values: Array<out Any?>): String? {
             val remaining = values.iterator()
             fun fillPart(part: String): String? {
                 val partValues = placeholders(part).map { if (remaining.hasNext()) remaining.next() else null }
@@ -138,7 +138,7 @@ class GeneratedRoutes internal constructor() {
                 val next = partValues.iterator()
                 return PLACEHOLDER.replace(part) { next.next().toRouteValue() }
             }
-            val path = requireNotNull(fillPart(pattern.substringBefore('?'))) { "Missing path parameter in $pattern" }
+            val path = fillPart(pattern.substringBefore('?')) ?: return null
             val query = queryParts(pattern).mapNotNull(::fillPart)
             return if (query.isEmpty()) path else path + query.joinToString(separator = "&", prefix = "?")
         }

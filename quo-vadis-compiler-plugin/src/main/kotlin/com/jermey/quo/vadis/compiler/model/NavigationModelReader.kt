@@ -13,6 +13,7 @@ import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.ir.util.primaryConstructor
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
+import org.jetbrains.kotlin.ir.util.parentAsClass
 import org.jetbrains.kotlin.name.FqName
 
 /** Reads the [NavigationModel] of a module from its annotated classes and functions. */
@@ -146,9 +147,12 @@ internal class NavigationModelReader(module: IrModuleFragment) {
         return ModalModel(declaration, container?.let(declaration::scopeKey))
     }
 
+    /** A companion object stands for its container, as in `@TabsContainer(MainTabs.Companion::class)`. */
     private fun boundFunctions(kind: FunctionKind, annotation: FqName, argument: String): List<BoundFunction> =
         functions.mapNotNull { function ->
-            function.argumentsOf(annotation)?.irClass(argument)?.let { BoundFunction(function, it, kind) }
+            function.argumentsOf(annotation)?.irClass(argument)?.let { target ->
+                BoundFunction(function, if (target.isCompanion) target.parentAsClass else target, kind)
+            }
         }
 
     /** The direct subclasses of a container. Containers are sealed, so all of them are in this module. */

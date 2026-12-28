@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `quo-vadis-core` contains the runtime base classes for the upcoming opt-in compiler plugin backend (`com.jermey.quo.vadis.core.codegen`). They are for generated code only and marked `@InternalQuoVadisApi`. KSP output does not change.
+- **Experimental compiler plugin backend**: the new `quo-vadis-compiler-plugin` generates the navigation configuration and deep link handler inside the Kotlin compiler, from the same annotations and with the same names as KSP. Opt in with `quoVadis { backend = QuoVadisBackend.COMPILER }` or the Gradle property `quoVadis.backend=compiler`; the KSP plugin is then not needed. KSP stays the default and its output does not change. See [docs/COMPILER-PLUGIN.md](docs/COMPILER-PLUGIN.md) for differences and limits.
+- `quo-vadis-core` contains the runtime base classes for the compiler plugin backend (`com.jermey.quo.vadis.core.codegen`). They are for generated code only.
 
 ### Changed
 

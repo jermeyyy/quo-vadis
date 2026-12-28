@@ -114,7 +114,7 @@ This script will:
 **Maven Central:**
 ```kotlin
 groupId    = "io.github.jermeyyy"
-artifactId = "quo-vadis-core" / "quo-vadis-annotations" / "quo-vadis-ksp"
+artifactId = "quo-vadis-core" / "quo-vadis-annotations" / "quo-vadis-ksp" / "quo-vadis-compiler-plugin"
 version    = "0.1.0"
 ```
 

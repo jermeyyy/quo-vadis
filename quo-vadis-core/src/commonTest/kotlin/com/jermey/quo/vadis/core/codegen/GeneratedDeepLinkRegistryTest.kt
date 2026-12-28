@@ -20,11 +20,15 @@ private data class Search(val query: String, val page: Int?, val sort: Sort?) : 
 
 private data object Unrouted : NavDestination
 
+/** Its route has a parameter that it doesn't receive. */
+private data object Child : NavDestination
+
 private object Links : GeneratedDeepLinkRegistry() {
     override fun configure(routes: GeneratedRoutes) {
         routes.add("home")
         routes.add("shop/{shop}/item/{id}?tab={tab}")
         routes.add("search?q={query}&page={page}&sort={sort}")
+        routes.add("shop/{shop}/info")
     }
 
     override fun createDestination(routeIndex: Int, params: GeneratedRouteParams): NavDestination? = when (routeIndex) {
@@ -35,6 +39,7 @@ private object Links : GeneratedDeepLinkRegistry() {
             params.int("page"),
             params.enum("sort", Sort.entries.toTypedArray())
         )
+        3 -> Child
         else -> null
     }
 
@@ -43,6 +48,7 @@ private object Links : GeneratedDeepLinkRegistry() {
         is Item -> fillRoute("shop/{shop}/item/{id}?tab={tab}", destination.shop, destination.id, destination.tab)
         is Search ->
             fillRoute("search?q={query}&page={page}&sort={sort}", destination.query, destination.page, destination.sort)
+        Child -> fillRoute("shop/{shop}/info", null)
         else -> null
     }
 }
@@ -93,6 +99,11 @@ class GeneratedDeepLinkRegistryTest : FunSpec({
         Links.createUri(Unrouted, "app").shouldBeNull()
     }
 
+    test("creates no URI without all path parameters") {
+        Links.resolve("app://shop/a/info") shouldBe Child
+        Links.createUri(Child, "app").shouldBeNull()
+    }
+
     test("handle navigates only when a route matches") {
         val navigator = FakeNavigator()
         Links.handle("app://nope", navigator) shouldBe false
@@ -104,7 +115,8 @@ class GeneratedDeepLinkRegistryTest : FunSpec({
         Links.getRegisteredPatterns() shouldBe listOf(
             "home",
             "shop/{shop}/item/{id}?tab={tab}",
-            "search?q={query}&page={page}&sort={sort}"
+            "search?q={query}&page={page}&sort={sort}",
+            "shop/{shop}/info"
         )
     }
 })
