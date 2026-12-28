@@ -212,7 +212,7 @@ export default function DIIntegrationUsage() {
           It automatically manages the container's lifecycle and provides access to the store.
         </p>
         <CodeBlock code={rememberContainerCode} language="kotlin" />
-        <h3>Key Points</h3>
+        <h3 id="remember-container-key-points">Key Points</h3>
         <ul>
           <li>Container is created when the screen enters composition</li>
           <li>Store is automatically started and subscribes to state</li>
@@ -229,7 +229,7 @@ export default function DIIntegrationUsage() {
           Use it in <code>@TabsContainer</code> or <code>@PaneContainer</code> annotated composables to share state across child screens.
         </p>
         <CodeBlock code={rememberSharedContainerCode} language="kotlin" />
-        <h3>Key Points</h3>
+        <h3 id="remember-shared-container-key-points">Key Points</h3>
         <ul>
           <li>Shared container lives as long as the Tab/Pane container</li>
           <li>Use <code>CompositionLocalProvider</code> to share the store with child screens</li>

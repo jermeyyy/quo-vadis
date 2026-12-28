@@ -1,82 +1,91 @@
-import fs from 'fs'
-import path from 'path'
-import { fileURLToPath } from 'url'
+// Builds src/data/searchData.json by rendering every page listed in src/data/navigation.ts
+// and splitting it into sections, one search entry for each h1, h2 and h3.
+import fs from 'node:fs'
+import path from 'node:path'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { StaticRouter } from 'react-router-dom'
+import { createServer } from 'vite'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const siteDir = path.join(import.meta.dirname, '..')
+const outputPath = path.join(siteDir, 'src/data/searchData.json')
 
-// Extract content from source files
-const pagesDir = path.join(__dirname, '../src/pages')
+const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#x27;': "'" }
+const INLINE_TAGS = /<\/?(a|b|code|em|i|span|strong)\b[^>]*>/g
 
-function extractSearchData(dirPath, basePath = '') {
-  const searchData = []
-  
-  try {
-    const entries = fs.readdirSync(dirPath, { withFileTypes: true })
-
-    for (const entry of entries) {
-      const fullPath = path.join(dirPath, entry.name)
-      
-      if (entry.isDirectory()) {
-        searchData.push(...extractSearchData(fullPath, `${basePath}/${entry.name}`))
-      } else if (entry.name.endsWith('.tsx') && !entry.name.endsWith('.module.css')) {
-        try {
-          const content = fs.readFileSync(fullPath, 'utf-8')
-          
-          // Extract text content from JSX
-          // Remove imports, comments, and JSX tags to get readable text
-          const cleanContent = content
-            .replace(/import\s+.*?from\s+['"].*?['"]/g, '')
-            .replace(/\/\*[\s\S]*?\*\//g, '')
-            .replace(/\/\/.*/g, '')
-            .replace(/<[^>]+>/g, ' ')
-            .replace(/\s+/g, ' ')
-            .trim()
-
-          // Extract text that looks like documentation content
-          const textMatches = content.match(/['"]([^'"]{20,})['"]/g) || []
-          const text = textMatches
-            .map(match => match.slice(1, -1))
-            .filter(t => t.length > 20 && !t.includes('import') && !t.includes('className'))
-            .join(' ')
-
-          if (text.length > 50 || cleanContent.length > 100) {
-            const pageName = entry.name.replace('.tsx', '')
-            const route = basePath + (pageName.toLowerCase() === 'home' ? '' : `/${pageName.toLowerCase()}`)
-            
-            searchData.push({
-              id: route.replace(/^\//, '') || 'home',
-              title: pageName.replace(/([A-Z])/g, ' $1').trim(),
-              route: route || '/',
-              content: text || cleanContent.slice(0, 500)
-            })
-          }
-        } catch (err) {
-          console.warn(`Warning: Could not read file ${fullPath}:`, err.message)
-        }
-      }
-    }
-  } catch (err) {
-    console.error(`Error reading directory ${dirPath}:`, err.message)
-  }
-
-  return searchData
+function toText(html) {
+  return html
+    .replace(/<(button|svg)\b[\s\S]*?<\/\1>/g, ' ')
+    .replace(INLINE_TAGS, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&(amp|lt|gt|quot|#x27);/g, entity => ENTITIES[entity])
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
+function collectPages(items, parents = []) {
+  return items.flatMap(({ label, path: route, children }) => {
+    if (children) return collectPages(children, [...parents, label])
+    // The top-level group is only "Features"; deeper groups are needed to tell pages apart
+    return route ? [{ route, title: [...parents.slice(1), label].join(' › ') }] : []
+  })
+}
+
+function extractSections(html, page, headingId) {
+  const headings = [...html.matchAll(/<h([1-3])\b([^>]*)>([\s\S]*?)<\/h\1>/g)]
+  const intro = toText(html.slice(0, headings[0]?.index))
+  let parentTitle = page.title
+  const sections = headings.map((heading, i) => {
+    const [tag, level, attributes, inner] = heading
+    const text = toText(inner)
+    const content = toText(html.slice(heading.index + tag.length, headings[i + 1]?.index))
+    if (level === '1') return { title: page.title, route: page.route, content: `${text} ${content}`.trim() }
+
+    const id = attributes.match(/\bid="([^"]+)"/)?.[1] ?? headingId(text)
+    const title = `${level === '3' ? parentTitle : page.title} › ${text}`
+    if (level === '2') parentTitle = title
+    return { title, route: `${page.route}#${id}`, content }
+  })
+  if (sections[0]?.route !== page.route) throw new Error(`${page.route} does not start with an h1`)
+  if (intro) sections[0].content = `${intro} ${sections[0].content}`
+  return sections
+}
+
+console.log('Building search index...')
+const server = await createServer({
+  root: siteDir,
+  appType: 'custom',
+  logLevel: 'error',
+  server: { middlewareMode: true, ws: false },
+  optimizeDeps: { noDiscovery: true },
+})
+
 try {
-  console.log('Building search index...')
-  const searchData = extractSearchData(pagesDir)
-  const outputPath = path.join(__dirname, '../src/data/searchData.json')
+  const { default: AppRoutes } = await server.ssrLoadModule('/src/AppRoutes.tsx')
+  const { navigationData } = await server.ssrLoadModule('/src/data/navigation.ts')
+  const { headingId } = await server.ssrLoadModule('/src/components/Layout/headingId.ts')
 
-  // Ensure data directory exists
-  const dataDir = path.dirname(outputPath)
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true })
-  }
+  const render = route => renderToStaticMarkup(
+    createElement(StaticRouter, { location: route }, createElement(AppRoutes)),
+  )
+  const home = render('/')
+  const pages = collectPages(navigationData)
+  const searchData = pages.flatMap(page => {
+    const html = render(page.route)
+    // Unknown URLs show the home page
+    if (page.route !== '/' && html === home) throw new Error(`${page.route} has no route in AppRoutes.tsx`)
+    return extractSections(html, page, headingId)
+  })
 
-  fs.writeFileSync(outputPath, JSON.stringify(searchData, null, 2))
-  console.log(`✓ Search index built successfully with ${searchData.length} pages`)
-  console.log(`  Output: ${outputPath}`)
+  const routes = searchData.map(section => section.route)
+  const duplicates = routes.filter((route, i) => routes.indexOf(route) !== i)
+  if (duplicates.length > 0) throw new Error(`Several headings share an id, set a unique one: ${duplicates.join(', ')}`)
+
+  fs.writeFileSync(outputPath, `${JSON.stringify(searchData, null, 2)}\n`)
+  console.log(`✓ Search index built: ${searchData.length} sections of ${pages.length} pages`)
 } catch (err) {
   console.error('✗ Failed to build search index:', err.message)
-  process.exit(1)
+  process.exitCode = 1
+} finally {
+  await server.close()
 }

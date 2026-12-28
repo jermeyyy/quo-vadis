@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { headingId } from './headingId'
 import styles from './TableOfContents.module.css'
 
 interface Heading {
@@ -19,7 +20,7 @@ export default function TableOfContents() {
     const extractedHeadings: Heading[] = []
 
     elements.forEach(element => {
-      const id = element.id || element.textContent?.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') || ''
+      const id = element.id || headingId(element.textContent ?? '')
       if (!element.id && id) {
         element.id = id
       }

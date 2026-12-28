@@ -506,7 +506,7 @@ export default function Transitions() {
           <li>Use <code>Fade</code> for tab switches and overlays</li>
           <li>Define all four phases (enter, exit, popEnter, popExit) for custom transitions</li>
         </ul>
-        <h3>Shared Elements</h3>
+        <h3 id="shared-element-best-practices">Shared Elements</h3>
         <ul>
           <li><strong>Keep keys consistent and predictable</strong> - Use a clear naming convention</li>
           <li><strong>Use TransitionType.None</strong> when shared elements are the primary transition</li>
