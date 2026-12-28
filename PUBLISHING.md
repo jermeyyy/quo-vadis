@@ -253,7 +253,6 @@ VERSION_NAME=0.1.0-SNAPSHOT  # ← Change this for local development
 
 # Publish specific target
 ./gradlew :quo-vadis-core:publishAndroidReleasePublicationToMavenLocal
-./gradlew :quo-vadis-core:publishIosX64PublicationToMavenLocal
 ./gradlew :quo-vadis-core:publishIosArm64PublicationToMavenLocal
 ./gradlew :quo-vadis-core:publishIosSimulatorArm64PublicationToMavenLocal
 ./gradlew :quo-vadis-core:publishDesktopPublicationToMavenLocal
@@ -326,7 +325,6 @@ The iOS framework linking is memory-intensive. If you still encounter OOM errors
 
 2. Then publish iOS targets individually:
    ```bash
-   ./gradlew :quo-vadis-core:publishIosX64PublicationToMavenLocal
    ./gradlew :quo-vadis-core:publishIosArm64PublicationToMavenLocal
    ./gradlew :quo-vadis-core:publishIosSimulatorArm64PublicationToMavenLocal
    ```

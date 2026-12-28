@@ -146,7 +146,6 @@ export function PlatformSupportGrid({
               <div className={styles.platformBadges}>
                 <span className={styles.platformBadge}>iosArm64</span>
                 <span className={styles.platformBadge}>iosSimulatorArm64</span>
-                <span className={styles.platformBadge}>iosX64</span>
               </div>
             </td>
             <td style={{ textAlign: 'center' }}><span className={styles.statusFull}>Full</span></td>

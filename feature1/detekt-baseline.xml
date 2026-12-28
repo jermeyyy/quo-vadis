@@ -9,11 +9,9 @@
     <ID>LongMethod:ExploreRepository.kt:ExploreRepository$private fun generateItems: List&lt;ExploreItem></ID>
     <ID>LongMethod:ExploreScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Screen(ExploreTab.Feed::class) @Composable fun ExploreScreen</ID>
     <ID>LongMethod:HomeScreen.kt:@Composable private fun HomeScreenContent</ID>
-    <ID>LongMethod:HomeScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class) @Screen(HomeTab::class) @Composable fun HomeScreen</ID>
     <ID>LongMethod:ItemPickerScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Screen(ResultDemoDestination.ItemPicker::class) @Composable fun ItemPickerScreen</ID>
     <ID>LongMethod:ProfileScreen.kt:@Composable private fun ProfileEditForm</ID>
     <ID>LongMethod:ProfileScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Screen(ProfileTab::class) @Composable fun ProfileScreen</ID>
-    <ID>LongMethod:QuickPreviewSheet.kt:@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalHazeMaterialsApi::class) @Composable private fun PreviewHeroImage</ID>
     <ID>LongMethod:ResultDemoScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Screen(ResultDemoDestination.Demo::class) @Composable fun ResultDemoScreen</ID>
     <ID>MagicNumber:ExploreDetailScreen.kt:10</ID>
     <ID>MagicNumber:ExploreDetailScreen.kt:10.0</ID>

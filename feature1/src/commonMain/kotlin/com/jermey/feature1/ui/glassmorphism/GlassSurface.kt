@@ -11,10 +11,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
 
 /**
  * A surface with glassmorphism (frosted glass) effect using Haze.
@@ -27,7 +27,6 @@ import dev.chrisbanes.haze.materials.HazeMaterials
  * @param shape Shape of the glass surface
  * @param content Content inside the glass surface
  */
-@OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 fun GlassSurface(
     hazeState: HazeState,
@@ -45,9 +44,7 @@ fun GlassSurface(
     Box(
         modifier = modifier
             .clip(shape)
-            .hazeEffect(state = hazeState) {
-                this.style = hazeStyle
-            },
+            .hazeBlur(input = HazeInput.Sources(hazeState), style = hazeStyle),
         content = content
     )
 }

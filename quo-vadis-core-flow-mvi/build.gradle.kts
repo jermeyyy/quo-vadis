@@ -13,8 +13,8 @@ plugins {
 kotlin {
     androidLibrary {
         namespace = "com.jermey.quo.vadis.flowmvi"
-        compileSdk = 36
-        minSdk = 24
+        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        minSdk = libs.versions.android.minSdk.get().toInt()
 
         withHostTestBuilder {
         }
@@ -27,12 +27,6 @@ kotlin {
     }
 
     val xcfName = "quo-vadis-flowmviKit"
-
-    iosX64 {
-        binaries.framework {
-            baseName = xcfName
-        }
-    }
 
     iosArm64 {
         binaries.framework {
@@ -67,7 +61,6 @@ kotlin {
                 // Kotlin & Compose
                 implementation(libs.kotlin.stdlib)
                 implementation(libs.kotlinx.serialization.json)
-                implementation(libs.kotlinx.datetime)
                 implementation(compose.runtime)
                 implementation(compose.foundation)
                 implementation(compose.material3)

@@ -486,12 +486,18 @@ kotlin.sourceSets.commonMain {
     kotlin.srcDir("build/generated/ksp/metadata/commonMain/kotlin")
 }
 
-// Fix task dependencies
-afterEvaluate {
-    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
-        if (!name.startsWith("ksp") && !name.contains("Test", ignoreCase = true)) {
-            dependsOn("kspCommonMainKotlinMetadata")
-        }
+// Make compilation wait for the KSP-generated sources
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
+    if (!name.startsWith("ksp") && !name.contains("Test", ignoreCase = true)) {
+        dependsOn("kspCommonMainKotlinMetadata")
+    }
+}
+
+// Per-target KSP tasks read commonMain, which includes the generated directory; Gradle 9.9 / KSP 2.3.14
+// reject that without an explicit dependency on the metadata KSP task
+tasks.withType<com.google.devtools.ksp.gradle.KspAATask>().configureEach {
+    if (name != "kspCommonMainKotlinMetadata" && !name.contains("Test", ignoreCase = true)) {
+        dependsOn("kspCommonMainKotlinMetadata")
     }
 }`;
 

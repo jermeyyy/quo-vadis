@@ -164,6 +164,9 @@ class ComposableCache {
         // the same movable instance — when one stops calling it and the
         // other starts, Compose *moves* the composition, preserving all
         // saved state with matching hash keys.
+        // The movable content is created once per key and cached in movableScreens, which lives in a
+        // remembered ComposableCache, so it already survives recompositions like a remember call.
+        @Suppress("RememberInComposition")
         val movable = movableScreens.getOrPut(key) {
             movableContentOf { innerContent: @Composable () -> Unit ->
                 saveableStateHolder.SaveableStateProvider(key) {

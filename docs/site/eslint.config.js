@@ -12,9 +12,16 @@ export default defineConfig([
     extends: [
       js.configs.recommended,
       tseslint.configs.recommended,
-      reactHooks.configs['recommended-latest'],
+      reactHooks.configs.flat.recommended,
       reactRefresh.configs.vite,
     ],
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      // New React Compiler rules from eslint-plugin-react-hooks v7: report as warnings (existing code predates them)
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/immutability': 'warn',
+      'react-refresh/only-export-components': ['error', { allowExportNames: ['useSearch', 'useTheme'] }],
+    },
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,

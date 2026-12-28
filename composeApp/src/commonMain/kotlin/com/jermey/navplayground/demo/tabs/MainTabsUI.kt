@@ -27,23 +27,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import com.jermey.navplayground.navigation.ResultDemoDestination
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.jermey.feature1.ui.glassmorphism.LocalHazeState
 import com.jermey.navplayground.navigation.ExploreTab
 import com.jermey.navplayground.navigation.HomeTab
+import com.jermey.navplayground.navigation.MainTabs
 import com.jermey.navplayground.navigation.ProfileTab
+import com.jermey.navplayground.navigation.ResultDemoDestination
 import com.jermey.navplayground.navigation.SettingsTab
 import com.jermey.navplayground.navigation.ShowcaseTab
-import com.jermey.navplayground.navigation.MainTabs
-import com.jermey.feature1.ui.glassmorphism.LocalHazeState
 import com.jermey.quo.vadis.annotations.TabsContainer
 import com.jermey.quo.vadis.core.compose.scope.TabsContainerScope
 import com.jermey.quo.vadis.core.navigation.destination.NavDestination
-import androidx.compose.ui.graphics.vector.ImageVector
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
 
 /**
  * Tabs container wrapper for the main tabs with bottom navigation.
@@ -161,7 +161,6 @@ private fun orderedTabs(available: Set<NavDestination>): List<NavDestination> {
  * @param isTransitioning Whether tab switch animation is in progress
  * @param hazeState The HazeState for blur effect
  */
-@OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 private fun GlassBottomNavigationBar(
     modifier: Modifier = Modifier,
@@ -175,9 +174,7 @@ private fun GlassBottomNavigationBar(
     
     NavigationBar(
         modifier = modifier
-            .hazeEffect(state = hazeState) {
-                style = hazeStyle
-            }
+            .hazeBlur(input = HazeInput.Sources(hazeState), style = hazeStyle)
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
             .windowInsetsPadding(WindowInsets.navigationBars),
         containerColor = Color.Transparent,

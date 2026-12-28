@@ -13,8 +13,8 @@ plugins {
 kotlin {
     androidLibrary {
         namespace = "com.jermey.quo.vadis.core"
-        compileSdk = 36
-        minSdk = 24
+        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        minSdk = libs.versions.android.minSdk.get().toInt()
 
         withHostTestBuilder {
         }
@@ -30,12 +30,6 @@ kotlin {
     }
 
     val xcfName = "quo-vadis-coreKit"
-
-    iosX64 {
-        binaries.framework {
-            baseName = xcfName
-        }
-    }
 
     iosArm64 {
         binaries.framework {

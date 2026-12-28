@@ -20,10 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
 
 private const val CORNER_RADIUS = 28
 
@@ -40,7 +40,7 @@ private const val CORNER_RADIUS = 28
  * @param dragHandle Custom drag handle composable
  * @param content The content of the bottom sheet
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlassBottomSheet(
     onDismissRequest: () -> Unit,
@@ -66,9 +66,7 @@ fun GlassBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = CORNER_RADIUS.dp, topEnd = CORNER_RADIUS.dp))
-                .hazeEffect(state = hazeState) {
-                    style = hazeStyle
-                }
+                .hazeBlur(input = HazeInput.Sources(hazeState), style = hazeStyle)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

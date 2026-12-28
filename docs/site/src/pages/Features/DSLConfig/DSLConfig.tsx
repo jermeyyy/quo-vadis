@@ -257,10 +257,10 @@ const completeExample = `val appNavigationConfig = navigationConfig {
             NavigationBar {
                 tabs.forEach { tab ->
                     val (label, icon) = when (tab) {
-                        is HomeTab -> \"Home\" to Icons.Default.Home
-                        is SearchTab -> \"Search\" to Icons.Default.Search
-                        is ProfileTab -> \"Profile\" to Icons.Default.Person
-                        else -> \"Tab\" to Icons.Default.Circle
+                        is HomeTab -> "Home" to Icons.Default.Home
+                        is SearchTab -> "Search" to Icons.Default.Search
+                        is ProfileTab -> "Profile" to Icons.Default.Person
+                        else -> "Tab" to Icons.Default.Circle
                     }
                     NavigationBarItem(
                         selected = activeTab == tab,
