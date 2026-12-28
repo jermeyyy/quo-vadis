@@ -8,6 +8,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* Keep section headings clear of the fixed navbar */
+  scroll-padding-top: var(--navbar-height);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
