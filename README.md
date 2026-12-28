@@ -6,8 +6,8 @@
 
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.jermeyyy/quo-vadis-core)](https://central.sonatype.com/artifact/io.github.jermeyyy/quo-vadis-core)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Kotlin](https://img.shields.io/badge/kotlin-2.3.0-blue.svg?logo=kotlin)](http://kotlinlang.org)
-[![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.10.0--rc02-4285F4.svg?logo=jetpackcompose)](https://www.jetbrains.com/lp/compose-multiplatform/)
+[![Kotlin](https://img.shields.io/badge/kotlin-2.4.21-blue.svg?logo=kotlin)](http://kotlinlang.org)
+[![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.12.2-4285F4.svg?logo=jetpackcompose)](https://www.jetbrains.com/lp/compose-multiplatform/)
 
 <p align="center">
   <b>📚 <a href="https://jermeyyy.github.io/quo-vadis/">View Full Documentation</a></b>
@@ -99,7 +99,7 @@ pluginManagement {
 plugins {
     kotlin("multiplatform")
     id("org.jetbrains.kotlin.plugin.serialization")
-    id("com.google.devtools.ksp") version "2.3.0"
+    id("com.google.devtools.ksp") version "2.3.14"
     id("io.github.jermeyyy.quo-vadis") version "0.5.2"
 }
 
@@ -134,7 +134,7 @@ For more control, configure KSP manually:
 plugins {
     kotlin("multiplatform")
     id("org.jetbrains.kotlin.plugin.serialization")
-    id("com.google.devtools.ksp") version "2.3.0"
+    id("com.google.devtools.ksp") version "2.3.14"
 }
 
 repositories {
@@ -166,11 +166,32 @@ kotlin.sourceSets.commonMain {
     kotlin.srcDir("build/generated/ksp/metadata/commonMain/kotlin")
 }
 
-// Required for KMP: Fix task dependencies
-afterEvaluate {
-    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
-        if (!name.startsWith("ksp") && !name.contains("Test", ignoreCase = true)) {
-            dependsOn("kspCommonMainKotlinMetadata")
+// Make compilation wait for the KSP-generated sources
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
+    if (!name.startsWith("ksp") && !name.contains("Test", ignoreCase = true)) {
+        dependsOn("kspCommonMainKotlinMetadata")
+    }
+}
+
+// Per-target KSP tasks read commonMain, which includes the generated directory; Gradle 9.9 / KSP 2.3.14
+// reject that without an explicit dependency on the metadata KSP task
+tasks.withType<com.google.devtools.ksp.gradle.KspAATask>().configureEach {
+    if (name != "kspCommonMainKotlinMetadata" && !name.contains("Test", ignoreCase = true)) {
+        dependsOn("kspCommonMainKotlinMetadata")
+    }
+}
+```
+
+#### Desktop (JVM) setup
+
+Desktop apps must add `kotlinx-coroutines-swing` (matching your kotlinx-coroutines version). Since Compose Multiplatform 1.12 it is no longer on the desktop runtime classpath transitively, and the navigator uses `Dispatchers.Main`. Without it the app fails with "Module with the Main dispatcher is missing". Quo Vadis does not ship this dependency; the official Compose Multiplatform project template already includes it.
+
+```kotlin
+kotlin {
+    sourceSets {
+        desktopMain.dependencies {
+            implementation(compose.desktop.currentOs)
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0")
         }
     }
 }
@@ -572,21 +593,21 @@ val mviModule = module {
 
 ## 🛠 Technology Stack
 
-- **Kotlin**: 2.2.21 (Multiplatform)
-- **Compose Multiplatform**: 1.10.0-rc02
-- **KSP**: 2.3.0
-- **Android**: Min SDK 24, Target/Compile SDK 36
-- **iOS**: iosArm64, iosSimulatorArm64, iosX64
+- **Kotlin**: 2.4.21 (Multiplatform)
+- **Compose Multiplatform**: 1.12.2
+- **KSP**: 2.3.14
+- **Android**: Min SDK 24, Target/Compile SDK 37
+- **iOS**: iosArm64, iosSimulatorArm64
 - **Desktop**: JVM target (Java 11+)
-- **Gradle**: 8.14.3
-- **AGP**: 8.13.2
+- **Gradle**: 9.9.2
+- **AGP**: 9.5.2
 
 ### Key Dependencies
 
-- `kotlinx-serialization-json`: 1.9.0 - Deep link serialization
-- `kotlinx-coroutines`: 1.10.2 - Async navigation
+- `kotlinx-serialization-json`: 1.13.0 - Deep link serialization
+- `kotlinx-coroutines`: 1.11.0 - Async navigation
 - `FlowMVI`: 3.2.1 - MVI integration (optional)
-- `Koin`: 4.2.0-beta2 - DI support (optional)
+- `Koin`: 4.2.2 - DI support (optional)
 
 ## 🔌 Gradle Plugin
 
@@ -650,7 +671,7 @@ NavigationHost(
 | Platform | Target | Status | Features |
 |----------|--------|--------|----------|
 | **Android** | `androidLibrary` | ✅ Production | Predictive back, deep links, system integration |
-| **iOS** | `iosArm64` `iosSimulatorArm64` `iosX64` | ✅ Production | Swipe back, universal links |
+| **iOS** | `iosArm64` `iosSimulatorArm64` | ✅ Production | Swipe back, universal links |
 | **Desktop** | `jvm("desktop")` | ✅ Production | Native windows (macOS, Windows, Linux) |
 
 ## 🎮 Demo Application

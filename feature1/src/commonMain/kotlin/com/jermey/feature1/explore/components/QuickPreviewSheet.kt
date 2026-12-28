@@ -50,11 +50,11 @@ import coil3.request.crossfade
 import com.jermey.feature1.explore.ExploreItem
 import com.jermey.feature1.ui.glassmorphism.GlassBottomSheet
 import com.jermey.quo.vadis.core.compose.transition.rememberTransitionScope
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
 
 // Image dimensions now standardized in ExploreItem.imageUrlForId()
 private const val HERO_IMAGE_HEIGHT_DP = 220
@@ -151,7 +151,7 @@ private fun QuickPreviewContent(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalHazeMaterialsApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun PreviewHeroImage(
     item: ExploreItem,
@@ -160,7 +160,6 @@ private fun PreviewHeroImage(
     val context = LocalPlatformContext.current
     var imageState by remember { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
     val localHazeState = remember { HazeState() }
-    val thinStyle = HazeMaterials.thin()
     // Use rememberTransitionScope() for proper animation during navigation
     val transitionScope = rememberTransitionScope()
 
@@ -214,33 +213,45 @@ private fun PreviewHeroImage(
         }
 
         // Glassmorphic category badge overlay
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(12.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .hazeEffect(state = localHazeState) {
-                    style = thinStyle
-                }
-                .background(Color.Black.copy(alpha = 0.3f))
-                .padding(horizontal = 12.dp, vertical = 6.dp)
+        PreviewCategoryBadge(
+            item = item,
+            hazeState = localHazeState,
+            modifier = Modifier.align(Alignment.TopStart)
+        )
+    }
+}
+
+@Composable
+private fun PreviewCategoryBadge(
+    item: ExploreItem,
+    hazeState: HazeState,
+    modifier: Modifier = Modifier
+) {
+    val thinStyle = HazeMaterials.thin()
+
+    Box(
+        modifier = modifier
+            .padding(12.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .hazeBlur(input = HazeInput.Sources(hazeState), style = thinStyle)
+            .background(Color.Black.copy(alpha = 0.3f))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Icon(
-                    imageVector = item.category.icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = Color.White
-                )
-                Text(
-                    text = item.category.displayName,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White
-                )
-            }
+            Icon(
+                imageVector = item.category.icon,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = Color.White
+            )
+            Text(
+                text = item.category.displayName,
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White
+            )
         }
     }
 }

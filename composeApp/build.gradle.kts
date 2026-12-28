@@ -29,6 +29,12 @@ kotlin {
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
 
+        // Required so the Compose Multiplatform resources plugin's generated assets
+        // (composeResources/<package>/...) are packaged into the consuming APK.
+        androidResources {
+            enable = true
+        }
+
         withHostTestBuilder {
         }
 
@@ -88,7 +94,8 @@ kotlin {
 
             // Haze for glassmorphism
             implementation(libs.haze)
-            implementation(libs.haze.materials)
+            implementation(libs.haze.blur)
+            implementation(libs.haze.blur.materials)
 
             // Coil for image loading
             implementation(libs.coil.compose)
@@ -105,8 +112,9 @@ kotlin {
         val desktopMain by getting {
             dependencies {
                 implementation(compose.desktop.currentOs)
+                implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.ktor.client.okhttp)
-                // Desktop JVM doesn't support materialIconsExtended in Compose 1.9.0
+                // Desktop JVM doesn't support materialIconsExtended
             }
         }
     }
@@ -146,24 +154,3 @@ compose.desktop {
         }
     }
 }
-
-// TEMPORARY WORKAROUND: Configure compose resources for new Android KMP library plugin
-afterEvaluate {
-    // Set output directory for the copy task
-    tasks.matching { it.name == "copyAndroidMainComposeResourcesToAndroidAssets" }.configureEach {
-        val outputDirProperty = this::class.java.getDeclaredMethod("getOutputDirectory")
-        val outputDir = outputDirProperty.invoke(this) as DirectoryProperty
-        outputDir.set(layout.buildDirectory.dir("generated/compose/resourceGenerator/androidAssets/androidMain"))
-    }
-
-    // Wire assets copy task to Android java resource processing
-    tasks.matching { it.name == "processAndroidMainJavaRes" }.configureEach {
-        dependsOn("copyAndroidMainComposeResourcesToAndroidAssets")
-
-        // Add the compose resources to the java resources
-        val javaResTask = this as Sync
-        javaResTask.from(layout.buildDirectory.dir("generated/compose/resourceGenerator/androidAssets/androidMain"))
-    }
-}
-
-

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import styles from '../Features.module.css'
 import CodeBlock from '@components/CodeBlock/CodeBlock'
+import { LIBRARY_VERSION } from '@data/constants'
 import { PlatformSupportGrid } from '@components/PlatformSupportGrid/PlatformSupportGrid'
 
 // Architecture diagram styles
@@ -212,7 +213,6 @@ kotlin {
     androidTarget()
     
     listOf(
-        iosX64(),
         iosArm64(),
         iosSimulatorArm64()
     ).forEach { iosTarget ->
@@ -226,8 +226,25 @@ kotlin {
     
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.jermeyyy:quo-vadis-core:0.3.4")
-            implementation("io.github.jermeyyy:quo-vadis-annotations:0.3.4")
+            implementation("io.github.jermeyyy:quo-vadis-core:${LIBRARY_VERSION}")
+            implementation("io.github.jermeyyy:quo-vadis-annotations:${LIBRARY_VERSION}")
+        }
+    }
+}`} />
+
+        <h3 id="desktop-dispatcher">Desktop (JVM) main dispatcher</h3>
+        <p>
+          Desktop apps must add <code>kotlinx-coroutines-swing</code> (matching your kotlinx-coroutines version)
+          to <code>desktopMain</code> or <code>jvmMain</code>. Since Compose Multiplatform 1.12 it is no longer on
+          the desktop runtime classpath transitively, and the navigator uses <code>Dispatchers.Main</code>.
+          Without it the app fails with &quot;Module with the Main dispatcher is missing&quot;. Quo Vadis does not
+          ship this dependency; the official Compose Multiplatform project template already includes it.
+        </p>
+        <CodeBlock language="kotlin" code={`kotlin {
+    sourceSets {
+        desktopMain.dependencies {
+            implementation(compose.desktop.currentOs)
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0")
         }
     }
 }`} />

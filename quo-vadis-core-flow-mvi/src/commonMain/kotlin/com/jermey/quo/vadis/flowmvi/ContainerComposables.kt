@@ -17,7 +17,6 @@ import org.koin.core.parameter.ParametersDefinition
 import org.koin.core.parameter.emptyParametersHolder
 import org.koin.core.qualifier.Qualifier
 import org.koin.core.qualifier.qualifier
-import pro.respawn.flowmvi.api.FlowMVIDSL
 import pro.respawn.flowmvi.api.MVIAction
 import pro.respawn.flowmvi.api.MVIIntent
 import pro.respawn.flowmvi.api.MVIState
@@ -52,7 +51,6 @@ import pro.respawn.flowmvi.api.Store
  * @param params Optional Koin parameters
  * @return The FlowMVI Store
  */
-@FlowMVIDSL
 @Composable
 inline fun <reified Container, State, Intent, Action> rememberContainer(
     qualifier: Qualifier,
@@ -140,7 +138,6 @@ inline fun <reified Container, State, Intent, Action> rememberContainer(
  * @param params Optional Koin parameters
  * @return The FlowMVI Store
  */
-@FlowMVIDSL
 @Composable
 inline fun <reified Container, State, Intent, Action> rememberSharedContainer(
     qualifier: Qualifier,
@@ -219,7 +216,6 @@ inline fun <reified Container, State, Intent, Action> rememberSharedContainer(
  * @param Container The container type
  * @param factory Factory function that creates the container
  */
-@FlowMVIDSL
 inline fun <reified Container : NavigationContainer<*, *, *>> Module.navigationContainer(
     qualifier: Qualifier = qualifier<Container>(),
     crossinline factory: (NavigationContainerScope) -> Container,
@@ -248,7 +244,6 @@ inline fun <reified Container : NavigationContainer<*, *, *>> Module.navigationC
  * @param Container The container type
  * @param factory Factory function that creates the container
  */
-@FlowMVIDSL
 inline fun <reified Container : SharedNavigationContainer<*, *, *>> Module.sharedNavigationContainer(
     crossinline factory: (SharedContainerScope) -> Container,
 ) {

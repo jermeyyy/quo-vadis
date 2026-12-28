@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
 import CodeBlock from '@components/CodeBlock/CodeBlock'
+import { LIBRARY_VERSION } from '@data/constants'
 import styles from '../../Features.module.css'
 
 // Dependencies
 const dependencyCode = `dependencies {
-    implementation("io.github.jermeyyy:quo-vadis-core-flow-mvi:0.3.4")
+    implementation("io.github.jermeyyy:quo-vadis-core-flow-mvi:${LIBRARY_VERSION}")
 }
 
 // Transitively includes:

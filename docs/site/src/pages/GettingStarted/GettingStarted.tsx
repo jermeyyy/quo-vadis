@@ -9,6 +9,15 @@ import {
   manualKspConfiguration,
 } from '@data/codeExamples'
 
+const desktopDispatcherCode = `kotlin {
+    sourceSets {
+        desktopMain.dependencies {
+            implementation(compose.desktop.currentOs)
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0")
+        }
+    }
+}`
+
 const validationExampleError = `Missing @Screen binding for 'HomeDestination.Feed' in file 'HomeDestination.kt' (line 12). 
 Fix: Add a @Composable function annotated with @Screen(HomeDestination.Feed::class)`
 
@@ -42,6 +51,16 @@ export default function GettingStarted() {
           If you need more control over the build configuration, you can set up KSP manually.
         </p>
         <CodeBlock code={manualKspConfiguration} language="kotlin" title="build.gradle.kts" />
+
+        <h3 id="desktop-dispatcher">Desktop (JVM) main dispatcher</h3>
+        <p>
+          Desktop apps must add <code>kotlinx-coroutines-swing</code> (matching your kotlinx-coroutines version)
+          to <code>desktopMain</code> or <code>jvmMain</code>. Since Compose Multiplatform 1.12 it is no longer on
+          the desktop runtime classpath transitively, and the navigator uses <code>Dispatchers.Main</code>.
+          Without it the app fails with &quot;Module with the Main dispatcher is missing&quot;. Quo Vadis does not
+          ship this dependency; the official Compose Multiplatform project template already includes it.
+        </p>
+        <CodeBlock code={desktopDispatcherCode} language="kotlin" title="build.gradle.kts" />
       </section>
 
       <section>

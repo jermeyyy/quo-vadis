@@ -1,5 +1,6 @@
 package com.jermey.quo.vadis.gradle
 
+import com.google.devtools.ksp.gradle.KspAATask
 import com.google.devtools.ksp.gradle.KspExtension
 import com.jermey.quo.vadis.gradle.internal.toCamelCase
 import org.gradle.api.GradleException
@@ -101,8 +102,22 @@ class QuoVadisPlugin : Plugin<Project> {
         // Fix task dependencies - ensure KSP runs before compilation
         project.tasks.withType<KotlinCompilationTask<*>>().configureEach {
             if (!name.startsWith("ksp") && !name.contains("Test", ignoreCase = true)) {
-                dependsOn("kspCommonMainKotlinMetadata")
+                dependsOn(KSP_COMMON_METADATA_TASK)
             }
         }
+
+        // Per-target KSP tasks (kspKotlinDesktop, kspKotlinIosArm64, kspAndroidMain, ...) read the commonMain
+        // sources, which include the generated directory registered above. Gradle rejects that as an implicit
+        // dependency unless they run after the metadata KSP task.
+        project.tasks.withType<KspAATask>().configureEach {
+            if (name != KSP_COMMON_METADATA_TASK && !name.contains("Test", ignoreCase = true)) {
+                dependsOn(KSP_COMMON_METADATA_TASK)
+            }
+        }
+    }
+
+    private companion object {
+        /** KSP task that runs quo-vadis-ksp over commonMain and writes the generated sources. */
+        const val KSP_COMMON_METADATA_TASK = "kspCommonMainKotlinMetadata"
     }
 }
