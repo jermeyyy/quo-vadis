@@ -3,12 +3,21 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - '.claude/**'
+      - 'docs/**'
+      - 'plans/**'
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
+# Pull requests are grouped by source branch, pushes by the pushed ref (`refs/heads/main`).
+# A newer push to main replaces the run in progress, so only the latest commit is built.
 concurrency:
-  group: ci-${{ github.event.pull_request.head.repo.full_name }}-${{ github.head_ref }}
+  group: ci-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -41,7 +50,9 @@ jobs:
         run: ./gradlew :composeApp:desktopTest -PquoVadis.backend=compiler --stacktrace
 
       - name: Publish test results
-        if: always() && github.event.pull_request.head.repo.full_name == github.repository
+        if: >-
+          always() && (github.event_name == 'push' ||
+          github.event.pull_request.head.repo.full_name == github.repository)
         uses: mikepenz/action-junit-report@v6
         with:
           report_paths: '**/build/test-results/**/TEST-*.xml'
