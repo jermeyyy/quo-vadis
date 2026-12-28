@@ -6,8 +6,8 @@
 
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.jermeyyy/quo-vadis-core)](https://central.sonatype.com/artifact/io.github.jermeyyy/quo-vadis-core)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Kotlin](https://img.shields.io/badge/kotlin-2.4.21-blue.svg?logo=kotlin)](http://kotlinlang.org)
-[![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.12.2-4285F4.svg?logo=jetpackcompose)](https://www.jetbrains.com/lp/compose-multiplatform/)
+[![Kotlin](https://img.shields.io/badge/kotlin-2.5.0-blue.svg?logo=kotlin)](http://kotlinlang.org)
+[![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.13.0-4285F4.svg?logo=jetpackcompose)](https://www.jetbrains.com/lp/compose-multiplatform/)
 
 <p align="center">
   <b>📚 <a href="https://jermeyyy.github.io/quo-vadis/">View Full Documentation</a></b>
@@ -99,7 +99,7 @@ pluginManagement {
 plugins {
     kotlin("multiplatform")
     id("org.jetbrains.kotlin.plugin.serialization")
-    id("com.google.devtools.ksp") version "2.3.14"
+    id("com.google.devtools.ksp") version "2.3.16"
     id("io.github.jermeyyy.quo-vadis") version "0.5.2"
 }
 
@@ -134,7 +134,7 @@ For more control, configure KSP manually:
 plugins {
     kotlin("multiplatform")
     id("org.jetbrains.kotlin.plugin.serialization")
-    id("com.google.devtools.ksp") version "2.3.14"
+    id("com.google.devtools.ksp") version "2.3.16"
 }
 
 repositories {
@@ -593,20 +593,20 @@ val mviModule = module {
 
 ## 🛠 Technology Stack
 
-- **Kotlin**: 2.4.21 (Multiplatform)
-- **Compose Multiplatform**: 1.12.2
-- **KSP**: 2.3.14
-- **Android**: Min SDK 24, Target/Compile SDK 37
+- **Kotlin**: 2.5.0 (Multiplatform)
+- **Compose Multiplatform**: 1.13.0
+- **KSP**: 2.3.16
+- **Android**: Min SDK 24, Target SDK 37, Compile SDK 37.2
 - **iOS**: iosArm64, iosSimulatorArm64
 - **Desktop**: JVM target (Java 11+)
-- **Gradle**: 9.9.2
-- **AGP**: 9.5.2
+- **Gradle**: 9.9.4
+- **AGP**: 9.5.3
 
 ### Key Dependencies
 
 - `kotlinx-serialization-json`: 1.13.0 - Deep link serialization
 - `kotlinx-coroutines`: 1.11.0 - Async navigation
-- `FlowMVI`: 3.2.1 - MVI integration (optional)
+- `FlowMVI`: 3.4.0 - MVI integration (optional)
 - `Koin`: 4.2.2 - DI support (optional)
 
 ## 🔌 Gradle Plugin
