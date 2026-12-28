@@ -227,6 +227,27 @@ class ValidationTest : FunSpec({
             messages shouldNotContain "'C'"
         }
 
+        test("only a few default values can be private or used by other defaults") {
+            fun parameters(count: Int) =
+                (1..count).joinToString { "@Argument(optional = true) private val p$it: Int = 0" }
+            val messages = errors(
+                """
+                @Destination(route = "a") data class A(${parameters(count = 4)}) : NavDestination
+                @Destination(route = "b") data class B(${parameters(count = 5)}) : NavDestination
+                @Destination(route = "c") data class C(
+                    val a: Int = 0, val b: Int = a, val c: Int = b, val d: Int = c, val e: Int = d, val f: Int = e
+                ) : NavDestination
+                @Destination(route = "d?a={a}&b={b}&c={c}&d={d}&e={e}") data class D(
+                    val a: Int = 0, val b: Int = a, val c: Int = b, val d: Int = c, val e: Int = d, val f: Int = e
+                ) : NavDestination
+                """
+            )
+            messages shouldNotContain "'A' has"
+            messages shouldContain "'B' has 5 link arguments"
+            messages shouldNotContain "'C' has"
+            messages shouldContain "at most 4 are supported: a, b, c, d, e"
+        }
+
         test("an unused route parameter is a warning") {
             warnings("@Destination(route = \"a/{id}\") data object A : NavDestination") shouldContain
                 "Nothing in 'A' receives the route parameter '{id}'"

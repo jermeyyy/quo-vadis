@@ -73,7 +73,8 @@ Besides the rules in [ANNOTATIONS.md](ANNOTATIONS.md#validation--error-messages)
 
 - `@Screen`, `@TabsContainer` and `@PaneContainer` functions must be top-level, and not private.
 - Their parameters are matched by type. Parameters of other types need a default value.
-- Destinations that have a route and arguments with default values must be data classes.
+- Destinations that have a route and arguments with default values must be data classes. At most
+  four of these arguments can be private or used by other default values.
 - `@Pane` containers need a `@PaneItem` with the primary role.
 
 ## Limits

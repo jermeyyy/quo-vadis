@@ -2,6 +2,8 @@
 
 package com.jermey.quo.vadis.compiler.validation
 
+import com.jermey.quo.vadis.compiler.ir.MAX_BRANCHING_ARGUMENTS
+import com.jermey.quo.vadis.compiler.ir.branchingArguments
 import com.jermey.quo.vadis.compiler.ir.isSupportedInDeepLinks
 import com.jermey.quo.vadis.compiler.ir.transitionGetter
 import com.jermey.quo.vadis.compiler.model.DestinationModel
@@ -65,6 +67,16 @@ internal class DestinationChecks(private val model: NavigationModel, private val
                 destination.declaration,
                 "'${destination.name}' has a route and arguments with default values, but isn't a data class",
                 "Make it a data class"
+            )
+        }
+        val branching = destination.branchingArguments
+        if (branching.size > MAX_BRANCHING_ARGUMENTS) {
+            problems.error(
+                destination.declaration,
+                "'${destination.name}' has ${branching.size} link arguments with a default value that are private or " +
+                    "used by other defaults, but at most $MAX_BRANCHING_ARGUMENTS are supported: " +
+                    branching.joinToString { it.parameterName },
+                "Make them public, or don't use them in other default values"
             )
         }
         val inRoute = destination.placeholders.mapNotNull(destination::argumentFor).toSet()

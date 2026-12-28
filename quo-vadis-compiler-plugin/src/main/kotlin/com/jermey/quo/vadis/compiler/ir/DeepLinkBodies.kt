@@ -112,11 +112,12 @@ internal class DeepLinkBodies(
      * `val base = Search(params.required(text)); base.copy(page = page ?: base.page)`
      *
      * Parameters that `copy` can't handle, such as `page` in `title: String = "Page $page"`, get one constructor call
-     * with the value and one without.
+     * with the value and one without. Each of them doubles the code, so [MAX_BRANCHING_ARGUMENTS] limits their number.
      */
     private fun IrBuilderWithScope.create(route: DestinationModel, params: IrValueParameter): IrExpression {
         if (route.declaration.isObject) return objectInstance(route.declaration)
-        val (copied, constructed) = route.linkArguments.filter { it.hasDefault }.partition(route::canCopy)
+        val constructed = route.branchingArguments
+        val copied = route.linkArguments.filter { it.hasDefault && it !in constructed }
         return createWith(route, params, copied, constructed, emptyMap())
     }
 
@@ -242,6 +243,13 @@ private val GETTERS = mapOf(
 /** Whether a value of this type can be read from the text of a URI. */
 internal val IrType.isSupportedInDeepLinks: Boolean
     get() = classFqName?.asString() in GETTERS || classOrNull?.owner?.isEnumClass == true
+
+/** The most [branchingArguments] a destination can have. */
+internal const val MAX_BRANCHING_ARGUMENTS = 4
+
+/** The arguments with a default that must be passed to the constructor, because `copy` can't set them. */
+internal val DestinationModel.branchingArguments: List<ArgumentModel>
+    get() = linkArguments.filter { it.hasDefault && !canCopy(it) }
 
 /** Whether [argument] can be set after construction: other defaults don't use it, and its property can be read. */
 private fun DestinationModel.canCopy(argument: ArgumentModel): Boolean {
