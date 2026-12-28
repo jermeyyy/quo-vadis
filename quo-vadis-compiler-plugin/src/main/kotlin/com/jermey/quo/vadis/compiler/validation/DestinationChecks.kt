@@ -4,7 +4,6 @@ package com.jermey.quo.vadis.compiler.validation
 
 import com.jermey.quo.vadis.compiler.ir.isSupportedInDeepLinks
 import com.jermey.quo.vadis.compiler.ir.transitionGetter
-import com.jermey.quo.vadis.compiler.model.ArgumentModel
 import com.jermey.quo.vadis.compiler.model.DestinationModel
 import com.jermey.quo.vadis.compiler.model.NavigationModel
 import com.jermey.quo.vadis.compiler.model.TransitionModel
@@ -18,7 +17,7 @@ internal class DestinationChecks(private val model: NavigationModel, private val
 
     fun run() {
         checkDuplicateRoutes()
-        model.destinations.forEach(::checkArguments)
+        model.destinations.forEach { problems.checkArguments(it.declaration, it.arguments) }
         model.routes.forEach { destination ->
             checkPlaceholders(destination)
             if (!destination.declaration.isObject) checkRouteArguments(destination)
@@ -36,24 +35,6 @@ internal class DestinationChecks(private val model: NavigationModel, private val
                     "Use a different path"
                 )
             }
-        }
-    }
-
-    private fun checkArguments(destination: DestinationModel) {
-        val annotated = destination.arguments.filter { it.isAnnotated }
-        annotated.groupBy { it.key }.filterValues { it.size > 1 }.keys.forEach { key ->
-            problems.error(
-                destination.declaration,
-                "Several arguments of '${destination.name}' use the key '$key'",
-                "Use a different key for each @Argument"
-            )
-        }
-        annotated.filter { it.isOptional && !it.hasDefault }.forEach { argument ->
-            problems.error(
-                destination.declaration,
-                "Optional argument '${argument.parameterName}' of '${destination.name}' has no default value",
-                "Add a default value"
-            )
         }
     }
 
@@ -79,6 +60,13 @@ internal class DestinationChecks(private val model: NavigationModel, private val
 
     /** Deep links must be able to provide a value for each constructor parameter without a default. */
     private fun checkRouteArguments(destination: DestinationModel) {
+        if (!destination.declaration.isData && destination.linkArguments.any { it.hasDefault }) {
+            problems.error(
+                destination.declaration,
+                "'${destination.name}' has a route and arguments with default values, but isn't a data class",
+                "Make it a data class"
+            )
+        }
         val inRoute = destination.placeholders.mapNotNull(destination::argumentFor).toSet()
         destination.arguments.forEach { argument ->
             val isRequired = !argument.hasDefault && !argument.parameter.type.isMarkedNullable()
@@ -112,5 +100,4 @@ internal class DestinationChecks(private val model: NavigationModel, private val
     }
 
     private val DestinationModel.name: String get() = declaration.name.asString()
-    private val ArgumentModel.hasDefault: Boolean get() = parameter.defaultValue != null
 }

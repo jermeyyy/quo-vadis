@@ -62,7 +62,9 @@ export default function GettingStarted() {
         <p>
           Quo Vadis can generate the same code inside the Kotlin compiler, without the KSP plugin. It is opt-in,
           supports only the Kotlin version of the Quo Vadis release, and turns off incremental Kotlin/JVM compilation
-          in the modules that use it. IDEs may mark the generated objects as unresolved, although the build works.
+          in the modules that use it. It needs the Gradle plugin from Option 1. If you configured KSP manually, first
+          remove the <code>ksp</code> block, the <code>kspCommonMainMetadata</code> dependency, the generated source
+          directory and the task dependencies. IDEs may mark the generated objects as unresolved, although the build works.
         </p>
         <CodeBlock code={compilerBackendCode} language="kotlin" title="build.gradle.kts" />
 

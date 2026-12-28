@@ -59,7 +59,7 @@ private class TestConfig(private val block: GeneratedConfigSpec.() -> Unit) : Ge
     @Composable
     override fun ScreenContent(
         destination: NavDestination,
-        navigator: Navigator,
+        navigator: Navigator?,
         sharedTransitionScope: SharedTransitionScope?,
         animatedVisibilityScope: AnimatedVisibilityScope?
     ) = Unit

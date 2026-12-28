@@ -81,16 +81,15 @@ internal class DestinationModel(
             arguments.filter { it.isAnnotated || it in inRoute }
         }
 
-    /** Returns the argument that fills [placeholder], by key or by parameter name. */
-    fun argumentFor(placeholder: String): ArgumentModel? =
-        arguments.find { it.key == placeholder } ?: arguments.find { it.parameterName == placeholder }
+    /** Returns the argument that fills [placeholder]. */
+    fun argumentFor(placeholder: String): ArgumentModel? = arguments.find { it.key == placeholder }
 
     private companion object {
         val PLACEHOLDER = Regex("\\{([^}]+)\\}")
     }
 }
 
-/** A constructor parameter of a destination. */
+/** A constructor parameter of a destination or container. [key] is its name in routes. */
 internal class ArgumentModel(
     val parameter: IrValueParameter,
     val key: String,
@@ -98,6 +97,7 @@ internal class ArgumentModel(
     val isOptional: Boolean
 ) {
     val parameterName: String get() = parameter.name.asString()
+    val hasDefault: Boolean get() = parameter.defaultValue != null
 }
 
 /** A `@Transition`. [preset] is the name of a preset, or null if [custom] provides the transition. */

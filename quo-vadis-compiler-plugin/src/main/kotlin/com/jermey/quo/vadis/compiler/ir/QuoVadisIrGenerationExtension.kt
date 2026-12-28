@@ -4,9 +4,6 @@ package com.jermey.quo.vadis.compiler.ir
 
 import com.jermey.quo.vadis.compiler.GeneratedMembers
 import com.jermey.quo.vadis.compiler.GeneratedNames
-import com.jermey.quo.vadis.compiler.ir.ComposableBodies.writeHasScreen
-import com.jermey.quo.vadis.compiler.ir.ComposableBodies.writeScreenContent
-import com.jermey.quo.vadis.compiler.ir.ComposableBodies.writeWrapper
 import com.jermey.quo.vadis.compiler.model.NavigationModel
 import com.jermey.quo.vadis.compiler.model.NavigationModelReader
 import com.jermey.quo.vadis.compiler.validation.NavigationValidator
@@ -48,10 +45,12 @@ internal class QuoVadisIrGenerationExtension(
             with(ConfigureBody(this@writeNavigationConfig, model)) { write(parameters["spec"]) }
         }
         body(config, GeneratedMembers.DEEP_LINK_HANDLER) { +irReturn(objectInstance(handler)) }
-        body(config, GeneratedMembers.HAS_SCREEN) { writeHasScreen(functions.screens, it["destination"]) }
-        body(config, GeneratedMembers.SCREEN_CONTENT) { writeScreenContent(functions.screens, it) }
-        body(config, GeneratedMembers.TABS_WRAPPER) { writeWrapper(functions.tabsWrappers, it) }
-        body(config, GeneratedMembers.PANE_WRAPPER) { writeWrapper(functions.paneWrappers, it) }
+        with(ComposableBodies(config)) {
+            body(config, GeneratedMembers.HAS_SCREEN) { writeHasScreen(functions.screens, it["destination"]) }
+            body(config, GeneratedMembers.SCREEN_CONTENT) { writeScreenContent(functions.screens, it) }
+            body(config, GeneratedMembers.TABS_WRAPPER) { writeWrapper(functions.tabsWrappers, it) }
+            body(config, GeneratedMembers.PANE_WRAPPER) { writeWrapper(functions.paneWrappers, it) }
+        }
     }
 
     private fun GeneratedCodeBuilder.writeDeepLinkHandler(handler: IrClass, model: NavigationModel) {

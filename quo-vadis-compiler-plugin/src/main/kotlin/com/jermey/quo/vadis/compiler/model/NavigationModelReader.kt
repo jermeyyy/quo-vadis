@@ -10,10 +10,11 @@ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.util.hasAnnotation
+import org.jetbrains.kotlin.ir.util.hasEqualFqName
+import org.jetbrains.kotlin.ir.util.parentAsClass
 import org.jetbrains.kotlin.ir.util.primaryConstructor
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
-import org.jetbrains.kotlin.ir.util.parentAsClass
 import org.jetbrains.kotlin.name.FqName
 
 /** Reads the [NavigationModel] of a module from its annotated classes and functions. */
@@ -67,8 +68,11 @@ internal class NavigationModelReader(module: IrModuleFragment) {
 
     private fun readStack(container: IrClass): StackModel? {
         val stack = container.argumentsOf(QuoVadisAnnotations.STACK) ?: return null
-        val start = stack.irClass("startDestination")
-        val destinations = destinationsOf(container).sortedByDescending { it.declaration == start }
+        val declared = destinationsOf(container)
+        // Unit stands for the first destination.
+        val start = stack.irClass("startDestination")?.takeUnless { it.hasEqualFqName(UNIT) }
+            ?: declared.firstOrNull()?.declaration
+        val destinations = declared.sortedByDescending { it.declaration == start }
         return StackModel(container, container.scopeKey(stack), start, destinations)
     }
 
@@ -117,16 +121,7 @@ internal class NavigationModelReader(module: IrModuleFragment) {
         return DestinationModel(
             declaration = declaration,
             route = destination.string("route")?.takeIf { it.isNotBlank() },
-            arguments = declaration.primaryConstructor?.parameters.orEmpty().map { parameter ->
-                val argument = parameter.argumentsOf(QuoVadisAnnotations.ARGUMENT)
-                val key = argument?.string("key")?.takeIf { it.isNotEmpty() } ?: parameter.name.asString()
-                ArgumentModel(
-                    parameter = parameter,
-                    key = key,
-                    isAnnotated = argument != null,
-                    isOptional = argument?.boolean("optional") ?: false
-                )
-            }
+            arguments = declaration.readArguments()
         )
     }
 
@@ -147,11 +142,12 @@ internal class NavigationModelReader(module: IrModuleFragment) {
         return ModalModel(declaration, container?.let(declaration::scopeKey))
     }
 
-    /** A companion object stands for its container, as in `@TabsContainer(MainTabs.Companion::class)`. */
+    /** For wrappers, a companion object stands for its container, as in `@TabsContainer(MainTabs.Companion::class)`. */
     private fun boundFunctions(kind: FunctionKind, annotation: FqName, argument: String): List<BoundFunction> =
         functions.mapNotNull { function ->
             function.argumentsOf(annotation)?.irClass(argument)?.let { target ->
-                BoundFunction(function, if (target.isCompanion) target.parentAsClass else target, kind)
+                val standsForContainer = target.isCompanion && kind != FunctionKind.SCREEN
+                BoundFunction(function, if (standsForContainer) target.parentAsClass else target, kind)
             }
         }
 
@@ -161,6 +157,7 @@ internal class NavigationModelReader(module: IrModuleFragment) {
         .mapNotNull(::readDestination)
 
     private companion object {
+        val UNIT = FqName("kotlin.Unit")
         const val DEFAULT_BACK_BEHAVIOR = "PopUntilScaffoldValueChange"
         const val DEFAULT_TRANSITION = "SlideHorizontal"
         const val CUSTOM_TRANSITION = "Custom"
@@ -173,3 +170,14 @@ internal class NavigationModelReader(module: IrModuleFragment) {
 
 private fun IrClass.scopeKey(container: AnnotationArguments): String =
     container.string("name")?.takeIf { it.isNotEmpty() } ?: name.asString()
+
+/** The constructor parameters of a destination or container. */
+internal fun IrClass.readArguments(): List<ArgumentModel> = primaryConstructor?.parameters.orEmpty().map { parameter ->
+    val argument = parameter.argumentsOf(QuoVadisAnnotations.ARGUMENT)
+    ArgumentModel(
+        parameter = parameter,
+        key = argument?.string("key")?.takeIf { it.isNotEmpty() } ?: parameter.name.asString(),
+        isAnnotated = argument != null,
+        isOptional = argument?.boolean("optional") ?: false
+    )
+}

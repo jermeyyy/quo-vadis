@@ -140,7 +140,7 @@ private class GeneratedMemberTypes(private val session: FirSession) {
             unit,
             listOf(
                 "destination" to destination,
-                "navigator" to QuoVadisClassIds.NAVIGATOR.constructClassLikeType(),
+                "navigator" to QuoVadisClassIds.NAVIGATOR.constructClassLikeType(isMarkedNullable = true),
                 "sharedTransitionScope" to
                     QuoVadisClassIds.SHARED_TRANSITION_SCOPE.constructClassLikeType(isMarkedNullable = true),
                 "animatedVisibilityScope" to

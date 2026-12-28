@@ -8,6 +8,8 @@ import com.jermey.quo.vadis.compiler.model.PanesModel
 import com.jermey.quo.vadis.compiler.model.StackModel
 import com.jermey.quo.vadis.compiler.model.TabsModel
 import com.jermey.quo.vadis.compiler.model.TransitionModel
+import com.jermey.quo.vadis.compiler.model.isInstantiable
+import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.ir.builders.IrBlockBodyBuilder
 import org.jetbrains.kotlin.ir.builders.irBoolean
 import org.jetbrains.kotlin.ir.builders.irCall
@@ -20,6 +22,7 @@ import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.util.classId
 import org.jetbrains.kotlin.ir.util.companionObject
 import org.jetbrains.kotlin.ir.util.constructors
@@ -138,7 +141,8 @@ internal class ConfigureBody(builder: GeneratedCodeBuilder, private val model: N
 /** The getter of a custom transition class's `transition` property, or null if generated code can't use the class. */
 internal val IrClass.transitionGetter: IrSimpleFunction?
     get() = getterOf("transition")?.takeIf { getter ->
-        getter.returnType.classOrNull?.owner?.classId == QuoVadisClassIds.NAV_TRANSITION &&
+        !getter.returnType.isMarkedNullable() &&
+            getter.returnType.classOrNull?.owner?.classId == QuoVadisClassIds.NAV_TRANSITION &&
             (isObject || constructorWithoutArguments != null)
     }
 
@@ -146,7 +150,10 @@ private fun IrClass.getterOf(property: String): IrSimpleFunction? =
     properties.singleOrNull { it.name.asString() == property }?.getter
 
 private val IrClass.constructorWithoutArguments: IrConstructor?
-    get() = constructors.firstOrNull { constructor -> constructor.parameters.all { it.defaultValue != null } }
+    get() = constructors.takeIf { isInstantiable }.orEmpty().firstOrNull { constructor ->
+        !DescriptorVisibilities.isPrivate(constructor.visibility) &&
+            constructor.parameters.all { it.defaultValue != null }
+    }
 
 /** The key under which the runtime looks up the wrapper of a container: its qualified name. */
 internal val IrClass.wrapperKey: String get() = checkNotNull(fqNameWhenAvailable).asString()

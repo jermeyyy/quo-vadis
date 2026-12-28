@@ -63,6 +63,21 @@ class ContainersTest : FunSpec({
         result.navigationConfig.roots shouldContainExactlyInAnyOrder setOf(result.destinationClass("Home"))
     }
 
+    test("Unit as the start destination stands for the first destination") {
+        val result = compileSuccessfully(
+            """
+            $IMPORTS
+            @Stack(name = "a", startDestination = Unit::class) sealed class A : NavDestination {
+                @Destination data object Two : A()
+                @Destination data object One : A()
+            }
+            """
+        )
+
+        result.build("A").shouldBeInstanceOf<StackNode>().destinations() shouldContainExactly
+            listOf(result.destination("A\$Two"))
+    }
+
     test("a stack whose start destination has arguments starts empty") {
         val result = compileSuccessfully(
             """

@@ -7,12 +7,14 @@ import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
+import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.types.isUnit
+import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.util.classId
-import org.jetbrains.kotlin.ir.util.isFunction
 import org.jetbrains.kotlin.name.ClassId
 
 /** A function that an annotation binds to [target]. */
@@ -75,5 +77,6 @@ internal fun BoundFunction.roleOf(parameter: IrValueParameter): ParameterRole? =
 }
 
 /** The compiler represents `@Composable () -> Unit` as a function class of its own until Compose lowers it. */
-private fun IrType.isContentLambda() =
-    isFunction() || classFqName?.asString() == "androidx.compose.runtime.internal.ComposableFunction0"
+private fun IrType.isContentLambda(): Boolean =
+    classFqName?.asString() == "androidx.compose.runtime.internal.ComposableFunction0" &&
+        (this as IrSimpleType).arguments.single().typeOrNull?.isUnit() == true

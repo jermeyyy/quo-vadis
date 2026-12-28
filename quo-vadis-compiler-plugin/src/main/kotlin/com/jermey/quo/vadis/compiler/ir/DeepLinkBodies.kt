@@ -5,6 +5,8 @@ package com.jermey.quo.vadis.compiler.ir
 import com.jermey.quo.vadis.compiler.QuoVadisClassIds
 import com.jermey.quo.vadis.compiler.model.ArgumentModel
 import com.jermey.quo.vadis.compiler.model.DestinationModel
+import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
+import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.builders.IrBlockBodyBuilder
 import org.jetbrains.kotlin.ir.builders.IrBuilderWithScope
 import org.jetbrains.kotlin.ir.builders.irBlock
@@ -23,9 +25,11 @@ import org.jetbrains.kotlin.ir.builders.irString
 import org.jetbrains.kotlin.ir.builders.irTemporary
 import org.jetbrains.kotlin.ir.builders.irVararg
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
@@ -39,6 +43,9 @@ import org.jetbrains.kotlin.ir.util.isEnumClass
 import org.jetbrains.kotlin.ir.util.isObject
 import org.jetbrains.kotlin.ir.util.primaryConstructor
 import org.jetbrains.kotlin.ir.util.properties
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
+import org.jetbrains.kotlin.ir.visitors.acceptVoid
 
 /** Writes the bodies of the generated deep link handler. */
 internal class DeepLinkBodies(
@@ -72,7 +79,9 @@ internal class DeepLinkBodies(
         routes.forEach { route ->
             val type = route.declaration.symbol.defaultType
             val values = route.placeholders.map { placeholder ->
-                route.argumentFor(placeholder)?.let { readProperty(route.declaration, it, destination) } ?: irNull()
+                route.argumentFor(placeholder)?.let {
+                    readProperty(route.declaration, it, irImplicitCast(irGet(destination), type))
+                } ?: irNull()
             }
             val path = callMember(
                 handler,
@@ -89,71 +98,114 @@ internal class DeepLinkBodies(
     private fun IrBuilderWithScope.readProperty(
         owner: IrClass,
         argument: ArgumentModel,
-        instance: IrValueParameter
+        instance: IrExpression
     ): IrExpression? {
         val getter = owner.properties.find { it.name == argument.parameter.name }?.getter
         return getter?.let {
-            irCall(it.symbol).apply { arguments[0] = irImplicitCast(irGet(instance), owner.symbol.defaultType) }
+            irCall(it.symbol).apply { arguments[0] = instance }
         }
     }
 
-    private fun IrBuilderWithScope.create(route: DestinationModel, params: IrValueParameter): IrExpression =
-        if (route.declaration.isObject) {
-            objectInstance(route.declaration)
-        } else {
-            irBlock(resultType = route.declaration.symbol.defaultType) {
-                val values = route.linkArguments.mapNotNull { argument ->
-                    parse(argument, params)?.let { argument to irTemporary(it) }
-                }
-                +construct(route, params, values, emptyMap())
+    /**
+     * Creates the destination of [route]. Values for parameters with a default are applied with `copy`, because the
+     * default is only used if the constructor call leaves the parameter out:
+     * `val base = Search(params.required(text)); base.copy(page = page ?: base.page)`
+     *
+     * Parameters that `copy` can't handle, such as `page` in `title: String = "Page $page"`, get one constructor call
+     * with the value and one without.
+     */
+    private fun IrBuilderWithScope.create(route: DestinationModel, params: IrValueParameter): IrExpression {
+        if (route.declaration.isObject) return objectInstance(route.declaration)
+        val (copied, constructed) = route.linkArguments.filter { it.hasDefault }.partition(route::canCopy)
+        return createWith(route, params, copied, constructed, emptyMap())
+    }
+
+    private fun IrBuilderWithScope.createWith(
+        route: DestinationModel,
+        params: IrValueParameter,
+        copied: List<ArgumentModel>,
+        undecided: List<ArgumentModel>,
+        values: Map<ArgumentModel, IrVariable>
+    ): IrExpression {
+        val type = route.declaration.symbol.defaultType
+        val next = undecided.firstOrNull()
+        val rest = undecided.drop(1)
+        return irBlock(resultType = type) {
+            if (next != null) {
+                val value = irTemporary(parse(next, params) ?: irNull())
+                val withoutValue = createWith(route, params, copied, rest, values)
+                val withValue = createWith(route, params, copied, rest, values + (next to value))
+                +irIfNull(type, irGet(value), withoutValue, withValue)
+            } else if (copied.isEmpty()) {
+                +construct(route, params, values)
+            } else {
+                +copyWithValues(route, irTemporary(construct(route, params, values)), copied, params)
             }
         }
+    }
 
-    /**
-     * Calls the constructor of [route]. A missing value falls back to the parameter's default, which can only be
-     * done by leaving the argument out, so each parameter with a default doubles the calls.
-     */
+    /** Calls the constructor with the required arguments and [values]. */
     private fun IrBuilderWithScope.construct(
         route: DestinationModel,
         params: IrValueParameter,
-        remaining: List<Pair<ArgumentModel, IrVariable>>,
-        arguments: Map<ArgumentModel, () -> IrExpression>
-    ): IrExpression {
-        val (argument, value) = remaining.firstOrNull() ?: return callConstructor(route, arguments)
-        val rest = remaining.drop(1)
-        val type = argument.parameter.type
-        fun with(expression: () -> IrExpression) = construct(route, params, rest, arguments + (argument to expression))
-        return when {
-            argument.parameter.defaultValue != null -> irIfNull(
-                route.declaration.symbol.defaultType,
-                irGet(value),
-                construct(route, params, rest, arguments),
-                with { irImplicitCast(irGet(value), type) }
-            )
-            type.isMarkedNullable() -> with { irGet(value) }
-            else -> with { required(params, value, type) }
-        }
-    }
-
-    private fun IrBuilderWithScope.callConstructor(
-        route: DestinationModel,
-        arguments: Map<ArgumentModel, () -> IrExpression>
+        values: Map<ArgumentModel, IrVariable>
     ): IrExpression {
         val constructor = checkNotNull(route.declaration.primaryConstructor)
         return irCallConstructor(constructor.symbol, emptyList()).apply {
             route.arguments.forEachIndexed { index, argument ->
-                val value = arguments[argument]
-                if (value != null) {
-                    this.arguments[index] = value()
-                } else if (argument.parameter.defaultValue == null) {
-                    this.arguments[index] = irNull()
+                val type = argument.parameter.type
+                val variable = values[argument]
+                if (variable != null) {
+                    arguments[index] = irImplicitCast(irGet(variable), type)
+                } else if (!argument.hasDefault) {
+                    val value = if (argument in route.linkArguments) parse(argument, params) else null
+                    arguments[index] = when {
+                        value == null -> irNull()
+                        type.isMarkedNullable() -> value
+                        else -> required(params, value, type)
+                    }
                 }
             }
         }
     }
 
-    private fun IrBuilderWithScope.required(params: IrValueParameter, value: IrVariable, type: IrType) =
-        callMember(paramsClass, "required", params, irGet(value)).apply {
+    private fun IrBuilderWithScope.copyWithValues(
+        route: DestinationModel,
+        base: IrVariable,
+        arguments: List<ArgumentModel>,
+        params: IrValueParameter
+    ): IrExpression {
+        val owner = route.declaration
+        val copy = owner.functions.single {
+            it.name.asString() == "copy" && it.origin == IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER
+        }
+        return irCall(copy.symbol).apply {
+            this.arguments[0] = irGet(base)
+            arguments.forEach { argument ->
+                val current = readProperty(owner, argument, irGet(base))
+                val value = parse(argument, params)
+                if (current != null && value != null) {
+                    this.arguments[route.arguments.indexOf(argument) + 1] = irValueOrElse(argument, value, current)
+                }
+            }
+        }
+    }
+
+    /** `value ?: current` */
+    private fun IrBuilderWithScope.irValueOrElse(
+        argument: ArgumentModel,
+        value: IrExpression,
+        current: IrExpression
+    ): IrExpression {
+        val type = argument.parameter.type
+        return irBlock(resultType = type) {
+            val parsed = irTemporary(value)
+            +irIfNull(type, irGet(parsed), current, irImplicitCast(irGet(parsed), type))
+        }
+    }
+
+    private fun IrBuilderWithScope.required(params: IrValueParameter, value: IrExpression, type: IrType) =
+        callMember(paramsClass, "required", params, value).apply {
             typeArguments[0] = type
             this.type = type
         }
@@ -190,3 +242,23 @@ private val GETTERS = mapOf(
 /** Whether a value of this type can be read from the text of a URI. */
 internal val IrType.isSupportedInDeepLinks: Boolean
     get() = classFqName?.asString() in GETTERS || classOrNull?.owner?.isEnumClass == true
+
+/** Whether [argument] can be set after construction: other defaults don't use it, and its property can be read. */
+private fun DestinationModel.canCopy(argument: ArgumentModel): Boolean {
+    val getter = declaration.properties.find { it.name == argument.parameter.name }?.getter
+    return getter != null &&
+        !DescriptorVisibilities.isPrivate(getter.visibility) &&
+        arguments.none { it.parameter.defaultValue?.uses(argument.parameter) == true }
+}
+
+private fun IrElement.uses(parameter: IrValueParameter): Boolean {
+    var isUsed = false
+    acceptVoid(object : IrVisitorVoid() {
+        override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+
+        override fun visitGetValue(expression: IrGetValue) {
+            if (expression.symbol == parameter.symbol) isUsed = true
+        }
+    })
+    return isUsed
+}

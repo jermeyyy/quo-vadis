@@ -96,4 +96,10 @@ class QuoVadisPluginTest : FunSpec({
 
         (failure.cause as GradleException).message shouldContain "requires the Kotlin Multiplatform plugin"
     }
+
+    test("Android test compilations are recognized by their ending") {
+        listOf("hostTest", "deviceTest", "debugUnitTest", "releaseAndroidTest", "debugTestFixtures", "test")
+            .filterNot(::isAndroidTest).shouldBeEmpty()
+        listOf("main", "debug", "latestRelease", "testingDebug").filter(::isAndroidTest).shouldBeEmpty()
+    }
 })

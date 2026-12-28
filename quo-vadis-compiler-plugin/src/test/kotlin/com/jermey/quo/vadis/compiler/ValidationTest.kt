@@ -16,6 +16,7 @@ import com.jermey.quo.vadis.annotations.*
 import com.jermey.quo.vadis.core.compose.scope.*
 import com.jermey.quo.vadis.core.navigation.destination.NavDestination
 import com.jermey.quo.vadis.core.navigation.navigator.Navigator
+import com.jermey.quo.vadis.core.compose.transition.NavTransition
 """
 
 private fun messages(source: String, exitCode: KotlinCompilation.ExitCode, isApiModule: Boolean): String {
@@ -153,6 +154,20 @@ class ValidationTest : FunSpec({
             ) shouldContain
                 "Constructor parameters of @Tabs 'T' without @Argument: a"
         }
+
+        test("container argument keys must be unique, and optional arguments need a default") {
+            val messages = errors(
+                """
+                @Tabs(name = "t")
+                data class T(@Argument(key = "k") val a: String, @Argument(key = "k") val b: String) : NavDestination
+                @Tabs(name = "u") data class U(@Argument(optional = true) val c: String) : NavDestination
+                @Tabs(name = "v") data class V(@Argument(optional = true) val d: String = "") : NavDestination
+                """
+            )
+            messages shouldContain "Several arguments of 'T' use the key 'k'"
+            messages shouldContain "Optional argument 'c' of 'U' has no default value"
+            messages shouldNotContain "'V' has no default value"
+        }
     }
 
     context("routes and arguments") {
@@ -193,6 +208,25 @@ class ValidationTest : FunSpec({
             messages shouldContain "'{id}' is part of the path of 'C'"
         }
 
+        test("a route uses the key of an argument, not the parameter name") {
+            errors(
+                """
+                @Destination(route = "a/{id}") data class A(@Argument(key = "itemId") val id: String) : NavDestination
+                """
+            ) shouldContain "Route 'a/{id}' has no value for 'id' of 'A'. Fix: Add '{itemId}'"
+        }
+
+        test("a route with default values needs a data class") {
+            val messages = errors(
+                """
+                @Destination(route = "a?b={b}") class A(val b: Int = 1) : NavDestination
+                @Destination(route = "c/{d}") class C(val d: Int) : NavDestination
+                """
+            )
+            messages shouldContain "'A' has a route and arguments with default values, but isn't a data class"
+            messages shouldNotContain "'C'"
+        }
+
         test("an unused route parameter is a warning") {
             warnings("@Destination(route = \"a/{id}\") data object A : NavDestination") shouldContain
                 "Nothing in 'A' receives the route parameter '{id}'"
@@ -205,10 +239,18 @@ class ValidationTest : FunSpec({
                 @Transition(type = TransitionType.Custom) @Destination data object A : NavDestination
                 @Transition(type = TransitionType.Custom, customTransition = NoProperty::class)
                 @Destination data object B : NavDestination
+                abstract class Abstract { val transition: NavTransition = NavTransition.Fade }
+                @Transition(type = TransitionType.Custom, customTransition = Abstract::class)
+                @Destination data object C : NavDestination
+                object Nullable { val transition: NavTransition? = null }
+                @Transition(type = TransitionType.Custom, customTransition = Nullable::class)
+                @Destination data object D : NavDestination
+                class Hidden private constructor() { val transition: NavTransition = NavTransition.Fade }
+                @Transition(type = TransitionType.Custom, customTransition = Hidden::class)
+                @Destination data object E : NavDestination
                 """
             )
-            messages shouldContain "Custom @Transition on 'A'"
-            messages shouldContain "Custom @Transition on 'B'"
+            listOf("A", "B", "C", "D", "E").forEach { messages shouldContain "Custom @Transition on '$it'" }
         }
     }
 

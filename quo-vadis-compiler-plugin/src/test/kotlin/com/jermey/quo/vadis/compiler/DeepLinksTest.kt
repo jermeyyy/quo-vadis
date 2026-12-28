@@ -5,6 +5,8 @@ import com.tschuchort.compiletesting.JvmCompilationResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
+private const val MANY = 30
+
 private const val APP = """
 package app
 
@@ -36,6 +38,15 @@ data class Types(
     @Argument(optional = true) val n: Int? = null
 ) : NavDestination
 
+@Destination(route = "book?page={page}")
+data class Book(
+    @Argument(optional = true) val page: Int = 1,
+    @Argument(optional = true) val title: String = "Page ${'$'}page",
+    @Argument(optional = true) private val secret: Int = 7
+) : NavDestination
+
+@Destination(route = "renamed/{id}") data class Renamed(@Argument(key = "id") val itemId: String) : NavDestination
+
 @Destination data object NoRoute : NavDestination
 """
 
@@ -65,6 +76,42 @@ class DeepLinksTest : FunSpec({
         app.open("app://search?q=shoes") shouldBe "Search(text=shoes, page=1, sort=Name, note=default)"
     }
 
+    test("defaults can depend on other arguments, and arguments can be private") {
+        app.open("app://book") shouldBe "Book(page=1, title=Page 1, secret=7)"
+        app.open("app://book?page=5") shouldBe "Book(page=5, title=Page 5, secret=7)"
+        app.open("app://book?page=5&title=T&secret=8") shouldBe "Book(page=5, title=T, secret=8)"
+    }
+
+    test("a destination can have many arguments with defaults") {
+        val names = (1..MANY).map { "a$it" }
+        val parameters = names.joinToString { "@Argument(optional = true) val $it: Int = 0" }
+        val many = compileSuccessfully(
+            """
+            package app
+            import com.jermey.quo.vadis.annotations.*
+            import com.jermey.quo.vadis.core.navigation.destination.NavDestination
+            @Destination(route = "many") data class Many($parameters) : NavDestination
+            """
+        )
+        many.open("app://many?a2=5&a$MANY=6") shouldBe
+            names.joinToString(prefix = "Many(", postfix = ")") {
+                "$it=" + when (it) {
+                    "a2" -> 5
+                    "a$MANY" -> 6
+                    else -> 0
+                }
+            }
+    }
+
+    test("invalid values of optional arguments count as absent") {
+        app.open("app://search?q=shoes&page=x") shouldBe "Search(text=shoes, page=1, sort=Name, note=default)"
+    }
+
+    test("path parameters can have another name than the property") {
+        app.open("app://renamed/4") shouldBe "Renamed(itemId=4)"
+        app.roundTrip("app://renamed/4") shouldBe "app://renamed/4"
+    }
+
     test("ignores values for parameters that are neither in the route nor annotated") {
         app.open("app://search?q=shoes&note=x") shouldBe "Search(text=shoes, page=1, sort=Name, note=default)"
     }
@@ -86,7 +133,9 @@ class DeepLinksTest : FunSpec({
             "home",
             "shop/{shop}/item/{id}",
             "search?q={query}&page={page}&sort={sort}",
-            "types/{l}/{f}/{d}/{b}/{e}"
+            "types/{l}/{f}/{d}/{b}/{e}",
+            "book?page={page}",
+            "renamed/{id}"
         )
     }
 })

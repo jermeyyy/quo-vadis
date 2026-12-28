@@ -27,7 +27,7 @@ class QuoVadisCompilerSupportPlugin : KotlinCompilerPluginSupportPlugin {
     private val KotlinCompilation<*>.isMain: Boolean
         get() = when (platformType) {
             KotlinPlatformType.common -> name == "commonMain"
-            KotlinPlatformType.androidJvm -> !name.contains("test", ignoreCase = true)
+            KotlinPlatformType.androidJvm -> !isAndroidTest(name)
             else -> name == KotlinCompilation.MAIN_COMPILATION_NAME
         }
 
@@ -86,3 +86,7 @@ class QuoVadisCompilerSupportPlugin : KotlinCompilerPluginSupportPlugin {
         const val COMPOSE_GRADLE_PLUGIN = "org.jetbrains.kotlin.plugin.compose"
     }
 }
+
+/** True for names such as `hostTest` and `debugUnitTest`, but not for a variant such as `latestRelease`. */
+internal fun isAndroidTest(compilationName: String): Boolean =
+    compilationName == "test" || compilationName.endsWith("Test") || compilationName.endsWith("TestFixtures")

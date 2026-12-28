@@ -19,6 +19,7 @@ import org.jetbrains.kotlin.ir.builders.irReturn
 import org.jetbrains.kotlin.ir.builders.irString
 import org.jetbrains.kotlin.ir.builders.irTrue
 import org.jetbrains.kotlin.ir.builders.irWhen
+import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
@@ -29,7 +30,7 @@ import org.jetbrains.kotlin.ir.types.starProjectedType
  *
  * It emits plain calls to `@Composable` functions. The Compose compiler plugin runs later and transforms them.
  */
-internal object ComposableBodies {
+internal class ComposableBodies(private val config: IrClass) {
 
     /** `return when { destination is A -> true; ...; else -> false }` */
     fun IrBlockBodyBuilder.writeHasScreen(screens: List<BoundFunction>, destination: IrValueParameter) {
@@ -64,10 +65,12 @@ internal object ComposableBodies {
             target.function.parameters.forEachIndexed { index, parameter ->
                 target.roleOf(parameter)?.let { role ->
                     val value = irGet(parameters[role.generatedName])
-                    arguments[index] = if (role == ParameterRole.DESTINATION) {
-                        irImplicitCast(value, target.target.symbol.starProjectedType)
-                    } else {
-                        value
+                    arguments[index] = when (role) {
+                        ParameterRole.DESTINATION ->
+                            irImplicitCast(value, target.target.symbol.starProjectedType)
+                        ParameterRole.NAVIGATOR ->
+                            callMember(config, "requireNavigator", parameters.receiver, value)
+                        else -> value
                     }
                 }
             }

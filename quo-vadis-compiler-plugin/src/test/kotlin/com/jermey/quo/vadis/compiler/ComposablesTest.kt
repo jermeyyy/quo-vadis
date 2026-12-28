@@ -1,8 +1,11 @@
 package com.jermey.quo.vadis.compiler
 
 import com.tschuchort.compiletesting.JvmCompilationResult
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import java.lang.reflect.InvocationTargetException
 
 /** Renders the module's screens and wrappers in a real composition, and records what they were called with. */
 private const val RENDERER = """
@@ -32,18 +35,23 @@ private inline fun <reified T> fake(): T =
     } as T
 
 object Renderer {
-    private fun render(content: @Composable () -> Unit): String {
+    private fun render(withNavigator: Boolean = true, content: @Composable () -> Unit): String {
         Log.calls.clear()
         val recomposer = Recomposer(kotlin.coroutines.EmptyCoroutineContext)
         val composition = Composition(NoOpApplier, recomposer)
         composition.setContent {
-            CompositionLocalProvider(LocalNavigator provides fake<Navigator>(), content = content)
+            val navigator = if (withNavigator) fake<Navigator>() else null
+            CompositionLocalProvider(LocalNavigator provides navigator, content = content)
         }
         composition.dispose()
         return Log.calls.joinToString()
     }
 
     fun screen(destination: NavDestination): String = render {
+        TestNavigationConfig.screenRegistry.Content(destination, null, null)
+    }
+
+    fun screenWithoutNavigator(destination: NavDestination): String = render(withNavigator = false) {
         TestNavigationConfig.screenRegistry.Content(destination, null, null)
     }
 
@@ -74,6 +82,9 @@ import com.jermey.quo.vadis.core.navigation.navigator.Navigator
 @Destination data object Home : NavDestination
 @Destination data class Detail(@Argument val id: String) : NavDestination
 @Destination data object Plain : NavDestination
+sealed class Box {
+    @Destination companion object : NavDestination
+}
 @Destination data object Unbound : NavDestination
 
 @Screen(Home::class)
@@ -98,8 +109,16 @@ internal fun DetailScreen(
 
 @Screen(Plain::class)
 @Composable
-fun PlainScreen() {
+fun PlainScreen(onSelect: (Int) -> Unit = {}, footer: @Composable () -> Unit = {}) {
+    onSelect(1)
+    footer()
     Log.calls += "Plain"
+}
+
+@Screen(Box.Companion::class)
+@Composable
+fun BoxScreen() {
+    Log.calls += "Box"
 }
 
 @Tabs(name = "main") object MainTabs : NavDestination
@@ -111,7 +130,14 @@ fun PlainScreen() {
 
 @TabsContainer(MainTabs::class)
 @Composable
-fun MainTabsWrapper(scope: TabsContainerScope, content: @Composable () -> Unit) {
+fun MainTabsWrapper(
+    onSelect: (Int) -> Unit = {},
+    onClose: () -> Unit = { Log.calls += "default onClose" },
+    scope: TabsContainerScope,
+    content: @Composable () -> Unit
+) {
+    onSelect(1)
+    onClose()
     Log.calls += "wrapper " + scope
     content()
 }
@@ -146,6 +172,18 @@ class ComposablesTest : FunSpec({
         app.render("screen", app.objectInstance("app.Plain")) shouldBe "Plain"
     }
 
+    test("only screens that ask for a navigator need one") {
+        app.render("screenWithoutNavigator", app.objectInstance("app.Plain")) shouldBe "Plain"
+        shouldThrow<InvocationTargetException> {
+            app.render("screenWithoutNavigator", app.objectInstance("app.Home"))
+        }.cause?.message shouldContain "inside a NavigationHost"
+    }
+
+    test("a companion object can be a destination") {
+        val box = app.classLoader.loadClass("app.Box").getField("Companion").get(null)
+        app.render("screen", box) shouldBe "Box"
+    }
+
     test("only destinations with a screen have content") {
         val screens = app.navigationConfig.screenRegistry
         fun hasContent(name: String) = screens.hasContent(
@@ -156,7 +194,7 @@ class ComposablesTest : FunSpec({
     }
 
     test("container wrappers receive their scope and content") {
-        app.render("tabs", "app.MainTabs") shouldBe "wrapper TabsContainerScope, content"
+        app.render("tabs", "app.MainTabs") shouldBe "default onClose, wrapper TabsContainerScope, content"
         app.render("panes", "app.Mail") shouldBe "wrapper PaneContainerScope, content"
     }
 

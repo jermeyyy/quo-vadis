@@ -52,8 +52,9 @@ follows the documentation where KSP doesn't:
 
 - Deep links with parameters, such as `detail/{id}`, resolve. The handler that KSP generates only resolves routes
   without parameters.
-- Routes with renamed query parameters (`search?q={query}`) and arguments with default values work in deep links. A
-  value that can't be parsed means that the link doesn't match, instead of an exception.
+- Routes with renamed query parameters (`search?q={query}`) and arguments with default values work in deep links. If a
+  required value is missing or can't be parsed, the link doesn't match, instead of an exception. In other arguments
+  such a value counts as absent, so they keep their default or are null.
 - `createUri` returns null if a destination can't provide a parameter of its route's path, for example a tab whose
   parent container has the argument. KSP leaves the placeholder in the URI.
 - `@PaneItem` classes that aren't objects get no root screen in their pane until the app navigates to them, and
@@ -72,6 +73,7 @@ Besides the rules in [ANNOTATIONS.md](ANNOTATIONS.md#validation--error-messages)
 
 - `@Screen`, `@TabsContainer` and `@PaneContainer` functions must be top-level, and not private.
 - Their parameters are matched by type. Parameters of other types need a default value.
+- Destinations that have a route and arguments with default values must be data classes.
 - `@Pane` containers need a `@PaneItem` with the primary role.
 
 ## Limits
@@ -82,6 +84,8 @@ Besides the rules in [ANNOTATIONS.md](ANNOTATIONS.md#validation--error-messages)
   Gradle plugin therefore compiles the whole module after a change. Modules that don't use the backend aren't affected.
 - **Main code of Kotlin Multiplatform modules only.** Annotated declarations in tests are ignored. Without the Quo
   Vadis Gradle plugin, the compiler plugin isn't supported.
+- **No URI encoding.** As with KSP, values in deep links aren't percent-encoded or decoded, so values with characters such
+  as `/`, `&` or `=` don't survive `createUri`.
 
 ## How it works
 

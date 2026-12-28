@@ -6,12 +6,12 @@ import com.jermey.quo.vadis.compiler.QuoVadisAnnotations
 import com.jermey.quo.vadis.compiler.model.NavigationModel
 import com.jermey.quo.vadis.compiler.model.TabItemModel
 import com.jermey.quo.vadis.compiler.model.TabsModel
+import com.jermey.quo.vadis.compiler.model.readArguments
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.ir.util.isObject
-import org.jetbrains.kotlin.ir.util.primaryConstructor
 
 /** Checks `@Tabs` and `@TabItem` classes. */
 internal class TabChecks(private val model: NavigationModel, private val problems: ProblemReporter) {
@@ -77,13 +77,16 @@ internal class TabChecks(private val model: NavigationModel, private val problem
                 "Add a @TabItem(parent = ${container.name}::class), or ignore this if other modules add them"
             )
         }
-        val parameters = container.primaryConstructor?.parameters.orEmpty()
-            .filterNot { container.isObject || it.hasAnnotation(QuoVadisAnnotations.ARGUMENT) }
-        if (parameters.isNotEmpty()) {
+        if (container.isObject) return
+        val arguments = container.readArguments()
+        // Destinations are checked by DestinationChecks.
+        if (!container.hasAnnotation(QuoVadisAnnotations.DESTINATION)) problems.checkArguments(container, arguments)
+        val missing = arguments.filterNot { it.isAnnotated }
+        if (missing.isNotEmpty()) {
             problems.error(
                 container,
                 "Constructor parameters of @Tabs '${container.name}' without @Argument: " +
-                    parameters.joinToString { it.name.asString() },
+                    missing.joinToString { it.parameterName },
                 "Add @Argument to them"
             )
         }

@@ -72,10 +72,15 @@ abstract class GeneratedNavigationConfig @InternalQuoVadisApi constructor() : Na
     @Composable
     protected abstract fun ScreenContent(
         destination: NavDestination,
-        navigator: Navigator,
+        navigator: Navigator?,
         sharedTransitionScope: SharedTransitionScope?,
         animatedVisibilityScope: AnimatedVisibilityScope?
     )
+
+    /** Returns [navigator] for a screen that has a navigator parameter. */
+    @InternalQuoVadisApi
+    protected fun requireNavigator(navigator: Navigator?): Navigator =
+        checkNotNull(navigator) { "Screens with a navigator parameter must be shown inside a NavigationHost" }
 
     /** Calls the `@TabsContainer` function registered for [key]. */
     @InternalQuoVadisApi
@@ -109,8 +114,7 @@ abstract class GeneratedNavigationConfig @InternalQuoVadisApi constructor() : Na
             animatedVisibilityScope: AnimatedVisibilityScope?
         ) {
             check(hasScreen(destination)) { "No screen registered for destination: $destination" }
-            val navigator = checkNotNull(LocalNavigator.current) { "Screens must be shown inside a NavigationHost" }
-            ScreenContent(destination, navigator, sharedTransitionScope, animatedVisibilityScope)
+            ScreenContent(destination, LocalNavigator.current, sharedTransitionScope, animatedVisibilityScope)
         }
 
         override fun hasContent(destination: NavDestination): Boolean = hasScreen(destination)
