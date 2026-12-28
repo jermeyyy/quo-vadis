@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `quo-vadis-core` contains the runtime base classes for the upcoming opt-in compiler plugin backend (`com.jermey.quo.vadis.core.codegen`). They are for generated code only and marked `@InternalQuoVadisApi`. KSP output does not change.
+
 ### Changed
 
 - **Dependency and toolchain upgrade**: Kotlin 2.4.21, Compose Multiplatform 1.12.2, AGP 9.5.2, Gradle 9.9.2, KSP 2.3.14, kotlinx-coroutines 1.11.0, kotlinx-serialization-json 1.13.0 (an `api` dependency of `quo-vadis-core`), AndroidX lifecycle 2.11.0, navigationevent 1.1.0, FlowMVI 3.2.1 and Koin 4.2.2 (both `api` dependencies of `quo-vadis-core-flow-mvi`), detekt 2.0.0-alpha.6, Dokka 2.3.0 and Kotest 6.2.7. Android `compileSdk` and `targetSdk` are now 37 (`minSdk` stays 24). No intended source-level API change; see Removed for the `iosX64` platform removal.

@@ -67,6 +67,9 @@ tabs and `@Tabs` arguments.
      falls back to `PopLatest`.
    - A `@PaneItem` that isn't a `data object` silently gets no root (KSP writes a TODO comment).
    - A pane without a primary role generates `PaneRole.SECONDARY`, which doesn't exist in core (`Supporting`).
+   - Deep link routes with a parameter never match in the generated handler. `buildRegex()` calls `Regex.escape(pattern)`,
+     which wraps the whole pattern in `\Q…\E`, and then looks for `\{param\}`, which isn't there. Confirmed on the JVM by
+     running the same code: `home/detail/{id}` doesn't match `home/detail/42`.
    The plugin follows the annotation contract. The KSP fixes are a separate task (B3).
 
 ### Spike results (task 1.1, 2026-12-28)
@@ -128,7 +131,7 @@ old branch large); replacing KSP in one step (compiler plugin APIs are unstable 
 | Task | Work | Files | Tier | Depends on |
 |---|---|---|---|---|
 | 1.1 Prove the risky parts | Throwaway spike on the target Kotlin: FIR-generated object, plugin order against Compose, incremental builds. Record results here | none kept | developer-pro (unknown compiler behaviour) | 0.1 |
-| 1.2 Runtime support in core | `GeneratedNavigationConfig`, `GeneratedDeepLinkRegistry`, tests | `quo-vadis-core/.../navigation/config/generated/` | developer | 0.1 |
+| 1.2 Runtime support in core | `GeneratedNavigationConfig`, `GeneratedDeepLinkRegistry`, tests | `quo-vadis-core/.../core/codegen/` | developer | 0.1 |
 | 1.3 Annotation retention | `BINARY` for the six annotations, changelog | `quo-vadis-annotations` | developer-lite | 0.1 |
 | 1.4 Plugin module and test harness | Module, registrar, options, kctfork harness with Compose, detekt, publishing metadata | `quo-vadis-compiler-plugin`, `settings.gradle.kts`, `libs.versions.toml` | developer | 1.1 |
 | 1.5 Declare generated objects | FIR extension for both objects | `compiler/fir` | developer-pro (KMP sessions) | 1.2, 1.4 |
@@ -148,7 +151,7 @@ old branch large); replacing KSP in one step (compiler plugin APIs are unstable 
 | Task | Work | Tier | Depends on |
 |---|---|---|---|
 | 3.1 Checks on one declaration | Sealed containers, `@TabItem` and `@Modal` combinations, arguments, custom transitions | developer | 1.5 |
-| 3.2 Checks across the module | Duplicate routes, missing or duplicate `@Screen`, default tab, cyclic or deep tabs, `apiModule` | developer | 2.1 |
+| 3.2 Checks across the module | Duplicate routes, missing or duplicate `@Screen`, `@Pane` without a primary pane (`PaneNode` requires one), default tab, cyclic or deep tabs, `apiModule` | developer | 2.1 |
 
 ### Phase 4: Integration (exit: demo runs on both backends)
 
@@ -170,7 +173,7 @@ old branch large); replacing KSP in one step (compiler plugin APIs are unstable 
 
 - **B1** Automatic multi-module config discovery.
 - **B2** Incremental compilation for the compiler backend.
-- **B3** Fix the KSP pane differences listed in finding 4.
+- **B3** Fix the KSP differences listed in finding 4 (deep link parameters first, then panes).
 
 ## Verification
 
@@ -190,4 +193,5 @@ modules. Phase 4 adds demo builds for all targets. iOS linking needs macOS, so i
 |---|---|---|
 | 0.1 | in progress (separate thread) | |
 | 1.1 | done | |
-| 1.2–5.2 | todo | |
+| 1.2 | done | QUOVA-11. Package is `core.codegen`, because the coverage filter skips `*.generated.*` |
+| 1.3–5.2 | todo | |

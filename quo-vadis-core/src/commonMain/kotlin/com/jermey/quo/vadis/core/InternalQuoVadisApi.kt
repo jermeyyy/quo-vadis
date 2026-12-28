@@ -13,6 +13,7 @@ package com.jermey.quo.vadis.core
 )
 @Target(
     AnnotationTarget.CLASS,
+    AnnotationTarget.CONSTRUCTOR,
     AnnotationTarget.FUNCTION,
     AnnotationTarget.PROPERTY
 )
