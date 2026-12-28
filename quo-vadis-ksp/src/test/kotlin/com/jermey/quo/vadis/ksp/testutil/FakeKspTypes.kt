@@ -1,5 +1,7 @@
 package com.jermey.quo.vadis.ksp.testutil
 
+import com.google.devtools.ksp.processing.CodeGenerator
+import com.google.devtools.ksp.processing.Dependencies
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.symbol.ClassKind
@@ -26,6 +28,9 @@ import com.google.devtools.ksp.symbol.Location
 import com.google.devtools.ksp.symbol.Modifier
 import com.google.devtools.ksp.symbol.NonExistLocation
 import com.google.devtools.ksp.symbol.Origin
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.OutputStream
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Proxy
 
@@ -265,7 +270,7 @@ class FakeKSFunctionDeclaration(
  * All method calls throw [UnsupportedOperationException] since
  * ParamInfo.type is not invoked during validation.
  */
-fun fakeKSType(qualifiedName: String? = null): KSType {
+fun fakeKSType(qualifiedName: String? = null, isNullable: Boolean = false): KSType {
     val declaration = qualifiedName?.let {
         FakeKSClassDeclaration(
             name = it.substringAfterLast('.'),
@@ -278,7 +283,7 @@ fun fakeKSType(qualifiedName: String? = null): KSType {
                 ?: throw UnsupportedOperationException(
                     "FakeKSType: declaration not available (no qualifiedName provided)"
                 )
-            "isMarkedNullable" -> false
+            "isMarkedNullable" -> isNullable
             "makeNotNullable" -> proxy
             "toString" -> "FakeKSType" + (qualifiedName?.let { "($it)" } ?: "")
             "hashCode" -> System.identityHashCode(proxy)
@@ -295,3 +300,36 @@ fun fakeKSType(qualifiedName: String? = null): KSType {
 
 private fun notImplemented(name: String): Nothing =
     throw UnsupportedOperationException("FakeKsp: $name not implemented")
+
+/** Fake [CodeGenerator] that keeps the generated files in memory, by file name. */
+class FakeCodeGenerator : CodeGenerator {
+    private val streams = mutableMapOf<String, ByteArrayOutputStream>()
+
+    /** Content of the generated file called [name]. */
+    fun fileContent(name: String): String = streams.getValue(name).toString(Charsets.UTF_8.name())
+
+    override val generatedFile: Collection<File> = emptyList()
+
+    override fun createNewFile(
+        dependencies: Dependencies,
+        packageName: String,
+        fileName: String,
+        extensionName: String,
+    ): OutputStream = ByteArrayOutputStream().also { streams[fileName] = it }
+
+    override fun createNewFileByPath(dependencies: Dependencies, path: String, extensionName: String): OutputStream =
+        notImplemented("createNewFileByPath")
+
+    override fun associate(sources: List<KSFile>, packageName: String, fileName: String, extensionName: String) =
+        notImplemented("associate")
+
+    override fun associateByPath(sources: List<KSFile>, path: String, extensionName: String) =
+        notImplemented("associateByPath")
+
+    override fun associateWithClasses(
+        classes: List<KSClassDeclaration>,
+        packageName: String,
+        fileName: String,
+        extensionName: String,
+    ) = notImplemented("associateWithClasses")
+}
