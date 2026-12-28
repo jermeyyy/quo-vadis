@@ -9,7 +9,7 @@ export const LIBRARY_VERSION = '0.5.2';
 /**
  * KSP version compatible with current library version
  */
-export const KSP_VERSION = '2.3.14';
+export const KSP_VERSION = '2.3.16';
 
 /**
  * Maven artifact coordinates

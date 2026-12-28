@@ -326,7 +326,7 @@ export default function Demo() {
         
         <h3>Prerequisites</h3>
         <ul>
-          <li>Kotlin 2.4+</li>
+          <li>Kotlin 2.5+</li>
           <li>Android Studio or IntelliJ IDEA</li>
           <li>For iOS: macOS with Xcode installed</li>
         </ul>
