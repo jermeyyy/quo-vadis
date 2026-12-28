@@ -1,0 +1,83 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    kotlin("jvm")
+    alias(libs.plugins.kover)
+    alias(libs.plugins.maven.publish)
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+// The test harness exposes the compiler's plugin API, which is experimental as a whole.
+tasks.compileTestKotlin {
+    compilerOptions.optIn.add("org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi")
+}
+
+dependencies {
+    compileOnly(libs.kotlin.compiler.embeddable)
+
+    testImplementation(projects.quoVadisAnnotations)
+    testImplementation(projects.quoVadisCore)
+    testImplementation(libs.kotlin.compiler.embeddable)
+    testImplementation(libs.kotlin.compose.compiler.plugin.embeddable)
+    testImplementation(libs.kctfork.core)
+    testImplementation(libs.kotest.framework.engine)
+    testImplementation(libs.kotest.assertions.core)
+    testImplementation(libs.kotest.runner.junit5)
+}
+
+kover {
+    currentProject {
+        instrumentation {
+            // The compiler runs inside the tests and reflects over its own fields, so it breaks when instrumented.
+            excludedClasses.add("org.jetbrains.kotlin.*")
+        }
+    }
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+mavenPublishing {
+    publishToMavenCentral()
+    signAllPublications()
+    
+    pom {
+        name.set("Quo Vadis Compiler Plugin")
+        description.set("Kotlin compiler plugin that generates Quo Vadis navigation configs")
+        url.set("https://github.com/jermeyyy/quo-vadis")
+        inceptionYear.set("2025")
+        
+        licenses {
+            license {
+                name.set("MIT License")
+                url.set("https://opensource.org/licenses/MIT")
+                distribution.set("repo")
+            }
+        }
+        
+        developers {
+            developer {
+                id.set("jermeyyy")
+                name.set("Karol Celebi")
+                url.set("https://github.com/jermeyyy")
+            }
+        }
+        
+        scm {
+            url.set("https://github.com/jermeyyy/quo-vadis")
+            connection.set("scm:git:git://github.com/jermeyyy/quo-vadis.git")
+            developerConnection.set("scm:git:ssh://git@github.com/jermeyyy/quo-vadis.git")
+        }
+    }
+}

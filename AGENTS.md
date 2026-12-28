@@ -7,7 +7,7 @@ https://jermeyyy.github.io/quo-vadis/. This repository (`NavPlayground`) holds t
 This file is the shared project context for every Claude Code agent.
 
 Authoritative docs: `docs/*.md` (ARCHITECTURE, ANNOTATIONS, NAVIGATOR, NAV-NODES, TREE-MUTATOR, TRANSITIONS,
-DSL-CONFIG, FLOWMVI-KOIN), `README.md`, `CHANGELOG.md` (Keep a Changelog), `CONTRIBUTING.md`, `PUBLISHING.md`.
+DSL-CONFIG, FLOWMVI-KOIN, COMPILER-PLUGIN), `README.md`, `CHANGELOG.md` (Keep a Changelog), `CONTRIBUTING.md`, `PUBLISHING.md`.
 Plans live in `plans/NN-<slug>.md` (see the `implementation-plan` skill).
 
 ## Module map
@@ -17,7 +17,8 @@ Plans live in `plans/NN-<slug>.md` (see the `implementation-plan` skill).
 | `quo-vadis-core` | The library: `Navigator`, NavNode tree, `TreeMutator`, registries, Compose rendering (`NavigationHost`), DSL config, predictive back, transitions, results | `com.jermey.quo.vadis.core` |
 | `quo-vadis-annotations` | KSP annotations: `@Stack`, `@Destination`, `@Argument`, `@Screen`, `@Tabs`/`@TabItem`, `@TabsContainer`, `@Pane`/`@PaneItem`, `@PaneContainer`, `@Modal`, `@Transition` | `com.jermey.quo.vadis.annotations` |
 | `quo-vadis-ksp` | Symbol processor (JVM): extractors → `ValidationEngine` → KotlinPoet generators (navigation config, deep-link handler, screen/container registries) | `com.jermey.quo.vadis.ksp` |
-| `quo-vadis-gradle-plugin` | Gradle plugin `io.github.jermeyyy.quo-vadis` that configures KSP. It's an **included build** (`pluginManagement { includeBuild(...) }`) with its own `gradlew` invocation for publishing | – |
+| `quo-vadis-compiler-plugin` | Kotlin compiler plugin (experimental, opt-in alternative to KSP): FIR declares the generated objects, IR reads the annotations, validates and fills the bodies. Runtime logic lives in core's `codegen` package. See `docs/COMPILER-PLUGIN.md` | `com.jermey.quo.vadis.compiler` |
+| `quo-vadis-gradle-plugin` | Gradle plugin `io.github.jermeyyy.quo-vadis` that sets up KSP or the compiler plugin. It's an **included build** (`pluginManagement { includeBuild(...) }`) with its own `gradlew` invocation for publishing | – |
 | `quo-vadis-core-flow-mvi` | Optional FlowMVI + Koin integration: `NavigationContainer`, `SharedNavigationContainer`, `rememberContainer`, `rememberSharedContainer` | `com.jermey.quo.vadis.flowmvi` |
 | `composeApp` | Demo app shared UI (KMP library, Android/iOS/Desktop). Showcases every pattern. Desktop entry `com.jermey.navplayground.Main_desktopKt` | `com.jermey.navplayground.demo` |
 | `androidApp` | Android host for the demo, applicationId `com.jermey.navplayground` | |
@@ -79,6 +80,9 @@ prefixes, optionally scoped: `feat(ksp): …`, `fix: …`, `docs:`, `refactor:`,
 | Core tests on JVM (fastest) | `./gradlew :quo-vadis-core:desktopTest` |
 | Core Android host tests | `./gradlew :quo-vadis-core:testAndroidHostTest` |
 | KSP processor tests | `./gradlew :quo-vadis-ksp:test` |
+| Compiler plugin tests | `./gradlew :quo-vadis-compiler-plugin:test` |
+| Gradle plugin tests | `./gradlew :quo-vadis-gradle-plugin:test` |
+| Demo with the compiler plugin | any demo command plus `-PquoVadis.backend=compiler` |
 | iOS compile (one module) | `./gradlew :quo-vadis-core:compileKotlinIosSimulatorArm64` |
 | iOS tests | `./gradlew :quo-vadis-core:iosSimulatorArm64Test` |
 | All tests, all targets | `./gradlew allTests` (per module) / `./gradlew check` (root, includes detekt) |

@@ -10,9 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `Navigator.setRootDestination(destination, transition)` replaces the whole navigation tree, for example after login or logout ([#37](https://github.com/jermeyyy/quo-vadis/issues/37)). It removes surrounding tabs and panes, and creates the container of a tab or pane destination. It has a default implementation, so custom `Navigator` implementations keep compiling. `navigateAndClearAll` is unchanged: it clears only the active stack, and its documentation now says so.
+- **Experimental compiler plugin backend**: the new `quo-vadis-compiler-plugin` generates the navigation configuration and deep link handler inside the Kotlin compiler, from the same annotations and with the same names as KSP. Opt in with `quoVadis { backend = QuoVadisBackend.COMPILER }` or the Gradle property `quoVadis.backend=compiler`; the KSP plugin is then not needed. KSP stays the default. See [docs/COMPILER-PLUGIN.md](docs/COMPILER-PLUGIN.md) for differences and limits.
+- `quo-vadis-core` contains the runtime base classes for the compiler plugin backend (`com.jermey.quo.vadis.core.codegen`). They are for generated code only.
 
 ### Changed
 
+- `@Destination`, `@Argument`, `@Screen`, `@Pane`, `@PaneItem` and `@Modal` now have `BINARY` retention instead of `SOURCE`, so tools can read them from other modules' compiled classes. This has no source impact.
 - **Dependency and toolchain upgrade**: Kotlin 2.5.0, Compose Multiplatform 1.13.0, AGP 9.5.3, Gradle 9.9.4, KSP 2.3.16, kotlinx-coroutines 1.11.0, kotlinx-serialization-json 1.13.0 (an `api` dependency of `quo-vadis-core`), AndroidX lifecycle 2.11.0, navigationevent 1.1.0, FlowMVI 3.4.0 and Koin 4.2.2 (both `api` dependencies of `quo-vadis-core-flow-mvi`), detekt 2.0.0-alpha.8, Dokka 2.3.1 and Kotest 6.3.0. Android `compileSdk` is now 37.2 and `targetSdk` 37 (`minSdk` stays 24). No intended source-level API change; see Removed for the `iosX64` platform removal.
 - **Minimum requirements for consumers**:
   - Kotlin 2.5+
@@ -29,6 +32,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Deep links with parameters (KSP)**: routes with a path parameter, such as `home/detail/{id}`, now match. Previously the generated handler never matched them.
+  - Query names that differ from the placeholder work: `search?q={query}` sets `query` to the value of `q`. Routes with a query part now match by their path.
+  - Missing or invalid values of parameters with a default keep that default, also for non-null types such as `page: Int = 1`. Previously the generated code for `?page={page}` with such a parameter did not compile.
+  - A missing or invalid required parameter means the link doesn't match. Previously the generated code threw an exception.
+  - If several routes match, literal segments win over parameters: `user/me` is preferred to `user/{id}`.
+  - `@Argument(key = "...")` with a key that differs from the property name, and `@Argument`s with a default value that aren't in the route, no longer fail the build.
+  - Route parameters without `@Argument` are converted to their type. Previously only `String` compiled.
+  - `createUri` leaves out query parameters that are null, uses enum names, and returns `null` instead of a URI with a literal `{placeholder}` if the destination doesn't own a path parameter of its route.
+- The KDoc of `@Destination` no longer describes a `paneRole` parameter, which doesn't exist.
 - **Gradle plugin and KSP task ordering**: the `io.github.jermeyyy.quo-vadis` plugin now makes the per-target KSP tasks (for example `kspKotlinDesktop`, `kspKotlinIos*`, `kspAndroidMain`) depend on `kspCommonMainKotlinMetadata`. Previously, Gradle 9.9 with KSP 2.3.14 rejected such builds with "Task ... uses this output of task ':...:kspCommonMainKotlinMetadata' without declaring an explicit or implicit dependency".
 
 ## [0.5.2] - 2026-03-31
@@ -494,6 +506,7 @@ This release introduces a complete architecture refactor from linear backstack t
 - **Tests**: Added tests for new functionality.
 
 ### Changed
+
 - **License**: Changed project license from LGPL-2.1 to MIT License.
 
 ### Documentation

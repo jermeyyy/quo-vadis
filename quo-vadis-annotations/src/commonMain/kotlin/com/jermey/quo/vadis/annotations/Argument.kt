@@ -52,6 +52,8 @@ package com.jermey.quo.vadis.annotations
  * ) : SearchDestination()
  * ```
  *
+ * Arguments that aren't in the route, like `referrer` above, are read from the query parameter with their key.
+ *
  * ## Supported Types
  *
  * | Type | Serialization | Notes |
@@ -86,9 +88,12 @@ package com.jermey.quo.vadis.annotations
  * // Deep link: myapp://search?q=kotlin&page=2
  * ```
  *
- * @property key Custom key for URL parameter mapping. Defaults to parameter name
- *   if empty. Use this when the URL parameter name differs from the Kotlin
- *   property name.
+ * Missing or invalid values of parameters with a default keep that default. If a required parameter is missing or
+ * invalid, the deep link doesn't match the destination.
+ *
+ * @property key Name of the `{placeholder}` in the route that provides this argument.
+ *   Defaults to the parameter name if empty. Use this when the placeholder differs
+ *   from the Kotlin property name.
  *
  * @property optional Whether this argument can be omitted in deep links.
  *   - If `true`: Parameter must have a default value in the data class
@@ -99,7 +104,7 @@ package com.jermey.quo.vadis.annotations
  * @see Screen
  */
 @Target(AnnotationTarget.VALUE_PARAMETER)
-@Retention(AnnotationRetention.SOURCE)
+@Retention(AnnotationRetention.BINARY)
 annotation class Argument(
     val key: String = "",
     val optional: Boolean = false

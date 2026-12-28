@@ -22,7 +22,7 @@ sealed class HomeDestination : NavDestination {
     ) : HomeDestination()
 
     // Query parameters
-    @Destination(route = "home/search")
+    @Destination(route = "home/search?query={query}&page={page}&sortAsc={sortAsc}")
     data class Search(
         @Argument val query: String,
         @Argument(optional = true) val page: Int = 1,
@@ -150,7 +150,7 @@ export default function DeepLinks() {
             <tr>
               <td>Query params</td>
               <td><code>"search?q={'{query}'}"</code></td>
-              <td>Query string parameters</td>
+              <td>Sets <code>query</code> to the value of <code>q</code></td>
             </tr>
             <tr>
               <td>Optional</td>
@@ -173,6 +173,10 @@ export default function DeepLinks() {
           from deep links and serialized for navigation state.
         </p>
         <CodeBlock code={argumentAnnotationCode} language="kotlin" />
+        <p>
+          Missing or invalid values of parameters with a default keep that default. If a required
+          parameter is missing or invalid, the link doesn't match the destination.
+        </p>
       </section>
 
       <section>

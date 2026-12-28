@@ -1,40 +1,31 @@
 package com.jermey.quo.vadis.gradle
 
-import com.google.devtools.ksp.gradle.KspAATask
-import com.google.devtools.ksp.gradle.KspExtension
 import com.jermey.quo.vadis.gradle.internal.toCamelCase
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.create
-import org.gradle.kotlin.dsl.withType
-import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 /**
- * Gradle plugin for Quo Vadis navigation library KSP configuration.
+ * Gradle plugin that generates the navigation code of a Kotlin Multiplatform module from Quo Vadis annotations.
  *
- * This plugin automatically:
- * - Adds the kspCommonMainMetadata dependency for quo-vadis-ksp
- * - Configures the KSP argument `quoVadis.modulePrefix` with a sensible default
- * - Registers the generated source directory
- * - Sets up proper task dependencies for KMP
- *
- * Note: This plugin requires both the KSP plugin and Kotlin Multiplatform plugin
- * to be applied before or alongside this plugin.
+ * The [backend][QuoVadisExtension.backend] decides how:
+ * - [QuoVadisBackend.KSP] (default) runs quo-vadis-ksp over `commonMain`, registers the generated sources and sets up
+ *   the task dependencies. It needs the KSP plugin.
+ * - [QuoVadisBackend.COMPILER] adds the Quo Vadis compiler plugin to the module's main compilations.
  *
  * Usage:
  * ```kotlin
  * plugins {
  *     alias(libs.plugins.kotlinMultiplatform)
- *     alias(libs.plugins.ksp)
+ *     alias(libs.plugins.ksp) // not needed for the compiler backend
  *     alias(libs.plugins.quoVadis)
  * }
  *
  * // Optional configuration:
  * quoVadis {
  *     modulePrefix = "customPrefix"
+ *     backend = QuoVadisBackend.COMPILER
  *     useLocalKsp = true // for development
  *     kspValidation = false // disable validation for debugging
  * }
@@ -52,72 +43,42 @@ class QuoVadisPlugin : Plugin<Project> {
         extension.apiModule.convention(false)
         extension.kspValidation.convention(true)
 
-        // Configure after both KMP and KSP plugins are applied
-        project.afterEvaluate {
-            // Check required plugins
-            if (!project.plugins.hasPlugin("com.google.devtools.ksp")) {
-                throw GradleException(
-                    "Quo Vadis plugin requires the KSP plugin. " +
-                        "Please apply 'com.google.devtools.ksp' plugin before 'io.github.jermeyyy.quo-vadis'."
-                )
-            }
-            if (!project.plugins.hasPlugin("org.jetbrains.kotlin.multiplatform")) {
-                throw GradleException(
-                    "Quo Vadis plugin requires the Kotlin Multiplatform plugin. " +
-                        "Please apply 'org.jetbrains.kotlin.multiplatform' plugin before 'io.github.jermeyyy.quo-vadis'."
-                )
-            }
+        extension.backend.convention(
+            project.providers.gradleProperty(BACKEND_PROPERTY).map(::parseBackend).orElse(QuoVadisBackend.KSP)
+        )
 
-            configureKsp(project, extension)
+        // The Kotlin plugin collects compiler plugins when it sets up its compilations, before afterEvaluate.
+        project.pluginManager.withPlugin(KMP_PLUGIN) {
+            project.pluginManager.apply(QuoVadisCompilerSupportPlugin::class.java)
+        }
+
+        project.afterEvaluate {
+            requirePlugin(project, KMP_PLUGIN, "Kotlin Multiplatform")
+            if (extension.backend.get() == QuoVadisBackend.KSP) {
+                requirePlugin(project, KSP_PLUGIN, "KSP")
+                KspBackend.configure(project, extension)
+            }
         }
     }
 
-    private fun configureKsp(project: Project, extension: QuoVadisExtension) {
-        // Add KSP dependency
-        val kspDependency = if (extension.useLocalKsp.get()) {
-            project.dependencies.project(mapOf("path" to ":quo-vadis-ksp"))
-        } else {
-            "io.github.jermeyyy:quo-vadis-ksp:${BuildConfig.VERSION}"
-        }
-        project.dependencies.add("kspCommonMainMetadata", kspDependency)
+    private fun parseBackend(value: String): QuoVadisBackend =
+        QuoVadisBackend.entries.find { it.name.equals(value, ignoreCase = true) }
+            ?: throw GradleException("Unknown $BACKEND_PROPERTY '$value'. Use 'ksp' or 'compiler'.")
 
-        // Configure KSP arguments
-        project.extensions.configure<KspExtension> {
-            arg("quoVadis.modulePrefix", extension.modulePrefix.get())
-            if (extension.apiModule.get()) {
-                arg("quoVadis.apiModule", "true")
-            }
-            if (!extension.kspValidation.get()) {
-                arg("quoVadis.kspValidation", "false")
-            }
-        }
-
-        // Configure generated source directory for commonMain
-        project.extensions.configure<KotlinMultiplatformExtension> {
-            sourceSets.getByName("commonMain") {
-                kotlin.srcDir("build/generated/ksp/metadata/commonMain/kotlin")
-            }
-        }
-
-        // Fix task dependencies - ensure KSP runs before compilation
-        project.tasks.withType<KotlinCompilationTask<*>>().configureEach {
-            if (!name.startsWith("ksp") && !name.contains("Test", ignoreCase = true)) {
-                dependsOn(KSP_COMMON_METADATA_TASK)
-            }
-        }
-
-        // Per-target KSP tasks (kspKotlinDesktop, kspKotlinIosArm64, kspAndroidMain, ...) read the commonMain
-        // sources, which include the generated directory registered above. Gradle rejects that as an implicit
-        // dependency unless they run after the metadata KSP task.
-        project.tasks.withType<KspAATask>().configureEach {
-            if (name != KSP_COMMON_METADATA_TASK && !name.contains("Test", ignoreCase = true)) {
-                dependsOn(KSP_COMMON_METADATA_TASK)
-            }
+    private fun requirePlugin(project: Project, id: String, description: String) {
+        if (!project.pluginManager.hasPlugin(id)) {
+            throw GradleException(
+                "Quo Vadis plugin requires the $description plugin. " +
+                    "Please apply '$id' plugin before 'io.github.jermeyyy.quo-vadis'."
+            )
         }
     }
 
     private companion object {
-        /** KSP task that runs quo-vadis-ksp over commonMain and writes the generated sources. */
-        const val KSP_COMMON_METADATA_TASK = "kspCommonMainKotlinMetadata"
+        const val KSP_PLUGIN = "com.google.devtools.ksp"
+        const val KMP_PLUGIN = "org.jetbrains.kotlin.multiplatform"
+
+        /** Gradle property with the default backend for all modules, `ksp` or `compiler`. */
+        const val BACKEND_PROPERTY = "quoVadis.backend"
     }
 }

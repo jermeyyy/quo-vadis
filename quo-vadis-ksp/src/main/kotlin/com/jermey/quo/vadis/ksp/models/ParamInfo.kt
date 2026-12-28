@@ -49,4 +49,7 @@ data class ParamInfo(
     val argumentKey: String = "",
     val isOptionalArgument: Boolean = false,
     val serializerType: SerializerType = SerializerType.STRING
-)
+) {
+    /** Name of this parameter in the `{placeholders}` of a route. */
+    val routeKey: String get() = argumentKey.ifEmpty { name }
+}

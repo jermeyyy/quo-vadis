@@ -34,7 +34,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
 
       - name: Run check (detekt + unit tests)
-        run: ./gradlew check detektReportMerge --continue --stacktrace
+        run: ./gradlew check detektReportMerge :quo-vadis-gradle-plugin:test --continue --stacktrace
+
+      - name: Run demo tests with the compiler backend
+        if: always()
+        run: ./gradlew :composeApp:desktopTest -PquoVadis.backend=compiler --stacktrace
 
       - name: Publish test results
         if: always() && github.event.pull_request.head.repo.full_name == github.repository
@@ -94,3 +98,8 @@ jobs:
 
       - name: Assemble Android & iOS debug targets
         run: ./gradlew assembleDebug linkDebugFrameworkIosArm64 --stacktrace
+
+      - name: Assemble the demo with the compiler backend
+        run: >-
+          ./gradlew :androidApp:assembleDebug :composeApp:linkDebugFrameworkIosArm64
+          -PquoVadis.backend=compiler --stacktrace

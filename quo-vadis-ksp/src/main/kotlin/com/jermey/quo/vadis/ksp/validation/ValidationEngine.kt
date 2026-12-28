@@ -230,17 +230,15 @@ class ValidationEngine(
 
     /**
      * Validates that route parameters have matching constructor parameters.
-     * Only @Argument-annotated params not in route are errors (they're intended for deep linking).
+     * Parameters are matched by their @Argument key, or by their name without one.
+     * Only @Argument-annotated params that need a value but aren't in the route are errors: a deep link could never
+     * provide them. Params with a default value or a nullable type can still be set by a query parameter.
      * Regular constructor params without @Argument can be passed programmatically.
      */
     private fun validateRouteParameters(destinations: List<DestinationInfo>) {
         destinations.forEach { destination ->
             if (destination.route != null) {
-                val constructorParamNames = destination.constructorParams.map { it.name }.toSet()
-                val argumentParamNames = destination.constructorParams
-                    .filter { it.isArgument }
-                    .map { it.name }
-                    .toSet()
+                val constructorParamNames = destination.constructorParams.map { it.routeKey }.toSet()
 
                 // Check route params have matching constructor params
                 destination.routeParams.forEach { routeParam ->
@@ -258,22 +256,25 @@ class ValidationEngine(
                     }
                 }
 
-                // Error about @Argument params not in route (only for params explicitly marked @Argument)
-                if (destination.isDataClass) {
-                    val routeParamSet = destination.routeParams.toSet()
-                    argumentParamNames
-                        .filter { it !in routeParamSet }
-                        .forEach { missingParam ->
-                            reportError(
-                                destination.classDeclaration,
-                                "@Argument param '$missingParam' in ${destination.className} " +
-                                        "is not in route pattern '${destination.route}'",
-                                "Add '{$missingParam}' to the route pattern or remove @Argument annotation"
-                            )
-                        }
-                }
+                if (destination.isDataClass) validateArgumentsInRoute(destination)
             }
         }
+    }
+
+    private fun validateArgumentsInRoute(destination: DestinationInfo) {
+        destination.constructorParams
+            .filter { it.isArgument && !it.hasDefault && !it.type.isMarkedNullable }
+            .filter { it.routeKey !in destination.routeParams }
+            .forEach { param ->
+                val key = param.routeKey
+                val subject = if (key == param.name) "param '$key'" else "key '$key' on '${param.name}'"
+                reportError(
+                    destination.classDeclaration,
+                    "@Argument $subject in ${destination.className} is not in route pattern '${destination.route}'",
+                    "Add '{$key}' to the route pattern, give the parameter a default value, " +
+                        "or remove @Argument annotation"
+                )
+            }
     }
 
     /**
@@ -296,7 +297,7 @@ class ValidationEngine(
 
             tab.tabs.filter { it.tabType == TabItemType.DESTINATION }.forEach { tabItem ->
                 val tabItemDestination = tabItem.destinationInfo ?: return@forEach
-                val constructorParamNames = tabItemDestination.constructorParams.map { it.name }.toSet()
+                val constructorParamNames = tabItemDestination.constructorParams.map { it.routeKey }.toSet()
 
                 tabItemDestination.routeParams.forEach { routeParam ->
                     if (routeParam in constructorParamNames) return@forEach
@@ -346,13 +347,11 @@ class ValidationEngine(
      * Checks:
      * - Optional argument must have a default value
      * - Path parameters cannot be marked as optional
-     * - Argument key must match route parameter if specified
      * - No duplicate argument keys within a destination
      */
     private fun validateArgumentAnnotations(destinations: List<DestinationInfo>) {
         destinations.forEach { destination ->
             val argumentParams = destination.constructorParams.filter { it.isArgument }
-            val routeParams = destination.routeParams.toSet()
             val pathParams = extractPathParams(destination.route)
             val seenKeys = mutableSetOf<String>()
 
@@ -386,19 +385,6 @@ class ValidationEngine(
                         "Path parameter '{$key}' in ${destination.className} cannot be optional",
                         "Move this parameter to query parameters (after '?') or remove @Argument(optional = true)"
                     )
-                }
-
-                // If route exists and key is specified, it should match a route param
-                if (destination.route != null && key.isNotEmpty() && key !in routeParams) {
-                    // Error if there are route params - argument key should match
-                    if (routeParams.isNotEmpty()) {
-                        reportError(
-                            destination.classDeclaration,
-                            "@Argument key '$key' on '${param.name}' in ${destination.className} " +
-                                    "is not found in route pattern '${destination.route}'",
-                            "Add '{$key}' to the route pattern, or change the argument key to match: $routeParams"
-                        )
-                    }
                 }
             }
         }
