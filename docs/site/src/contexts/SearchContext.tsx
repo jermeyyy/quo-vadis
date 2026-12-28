@@ -1,16 +1,16 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
+import type { SearchResult } from '@utils/searchIndex'
 
-interface SearchResult {
-  id: string
-  title: string
-  route: string
-  content: string
-}
+type SearchDocs = typeof import('@utils/searchIndex').searchDocs
+type SearchStatus = 'loading' | 'ready' | 'error'
+
+const MIN_QUERY_LENGTH = 2
 
 interface SearchContextType {
   query: string
   results: SearchResult[]
+  status: SearchStatus
   isOpen: boolean
   search: (q: string) => void
   openSearch: () => void
@@ -21,57 +21,26 @@ const SearchContext = createContext<SearchContextType | undefined>(undefined)
 
 export function SearchProvider({ children }: { children: ReactNode }) {
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<SearchResult[]>([])
+  const [searchDocs, setSearchDocs] = useState<SearchDocs | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
 
-  // Temporary mock data until we build the search index
-  const mockSearchData = [
-    {
-      id: 'home',
-      title: 'Home',
-      route: '/',
-      content: 'Quo Vadis is a type-safe, multiplatform navigation library for Compose Multiplatform'
-    },
-    {
-      id: 'getting-started',
-      title: 'Getting Started',
-      route: '/getting-started',
-      content: 'Learn how to install and configure Quo Vadis in your project'
-    },
-    {
-      id: 'features',
-      title: 'Features',
-      route: '/features',
-      content: 'Explore the annotation-based API and type-safe navigation features'
-    },
-    {
-      id: 'demo',
-      title: 'Demo',
-      route: '/demo',
-      content: 'See Quo Vadis in action with live examples'
-    }
-  ]
+  const results = useMemo(
+    () => (searchDocs && query.length >= MIN_QUERY_LENGTH ? searchDocs(query) : []),
+    [searchDocs, query]
+  )
+  const status: SearchStatus = searchDocs ? 'ready' : loadFailed ? 'error' : 'loading'
 
-  const search = (q: string) => {
-    setQuery(q)
-    if (q.length < 2) {
-      setResults([])
-      return
-    }
-
-    // Simple mock search - will be replaced with FlexSearch
-    const filtered = mockSearchData.filter(item =>
-      item.title.toLowerCase().includes(q.toLowerCase()) ||
-      item.content.toLowerCase().includes(q.toLowerCase())
-    )
-    setResults(filtered)
-  }
-
-  const openSearch = () => setIsOpen(true)
+  const openSearch = useCallback(() => {
+    setIsOpen(true)
+    // The index is large, so it is only downloaded once someone searches
+    import('@utils/searchIndex')
+      .then(module => setSearchDocs(() => module.searchDocs))
+      .catch(() => setLoadFailed(true))
+  }, [])
   const closeSearch = () => {
     setIsOpen(false)
     setQuery('')
-    setResults([])
   }
 
   // Keyboard shortcut (Cmd/Ctrl + K)
@@ -88,10 +57,10 @@ export function SearchProvider({ children }: { children: ReactNode }) {
 
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen])
+  }, [isOpen, openSearch])
 
   return (
-    <SearchContext.Provider value={{ query, results, isOpen, search, openSearch, closeSearch }}>
+    <SearchContext.Provider value={{ query, results, status, isOpen, search: setQuery, openSearch, closeSearch }}>
       {children}
     </SearchContext.Provider>
   )
