@@ -110,7 +110,7 @@ Marks a class or object as a navigation destination within a stack. Each destina
 | Simple | `"home"` | Static route segment |
 | Path parameter | `"article/{articleId}"` | Extracts `articleId` from URI |
 | Multiple params | `"user/{userId}/post/{postId}"` | Multiple path parameters |
-| Query params | `"search?query={q}&filter={f}"` | Query string parameters |
+| Query params | `"search?q={query}&filter={filter}"` | Query string parameters. `?q={query}` sets `query` to the value of `q` |
 | Not deep-linkable | (empty string) | Destination only reachable via code |
 
 ### Examples
@@ -134,7 +134,7 @@ data class UserPost(
 ) : HomeDestination()
 
 // Query parameters with optional values
-@Destination(route = "search/results")
+@Destination(route = "search/results?query={query}&page={page}&sortAsc={sortAsc}")
 data class Results(
     @Argument val query: String,
     @Argument(optional = true) val page: Int = 1,
@@ -158,7 +158,7 @@ Marks a constructor parameter as a navigation argument, enabling type-safe param
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `key` | `String` | `""` | Custom URL parameter key. Defaults to property name. |
+| `key` | `String` | `""` | Name of the `{placeholder}` in the route. Defaults to the property name. |
 | `optional` | `Boolean` | `false` | Whether the argument can be omitted in deep links. |
 
 ### Supported Types
@@ -196,7 +196,7 @@ data class Detail(
 ) : ProductsDestination()
 
 // Multiple optional typed parameters
-@Destination(route = "search/results")
+@Destination(route = "search/results?query={query}&page={page}&sortAsc={sortAsc}")
 data class Results(
     @Argument val query: String,
     @Argument(optional = true) val page: Int = 1,
@@ -206,7 +206,7 @@ data class Results(
 
 ### Deep Link Parameter Mapping
 
-Arguments map to URL parameters based on position:
+Arguments map to the route placeholders with their name, or with their `key`:
 
 ```kotlin
 @Destination(route = "user/{userId}/post/{postId}")
@@ -216,6 +216,15 @@ data class UserPost(
 )
 // Deep link: myapp://user/42/post/123
 ```
+
+- Only the path decides whether a route matches. If several routes match, literal segments win over parameters, so
+  `user/me` is preferred to `user/{userId}`.
+- `?q={query}` reads the placeholder `query` from the query parameter `q`.
+- An `@Argument` that isn't in the route is read from the query parameter with its key.
+- Missing or invalid values of parameters with a default keep that default.
+- If a required parameter is missing or invalid, the link doesn't match the destination.
+- `createUri` returns `null` for a destination that doesn't own every path parameter of its route, such as a tab that
+  inherits them from its container.
 
 ---
 
@@ -1223,8 +1232,8 @@ Quo Vadis validates annotation usage at compile time. When validation fails, the
 | Rule | Severity | Example Message |
 |------|----------|-----------------|
 | Must be data object/class | Error | `@Destination 'InvalidDest' must be a data object or data class in file 'Destinations.kt' (line 10). Fix: Use 'data object InvalidDest' or 'data class InvalidDest(...)'` |
-| Route param requires constructor param | Error | `Route param '{userId}' in @Destination on UserProfile has no matching constructor parameter in file 'UserProfile.kt' (line 8). Fix: Add a constructor parameter named 'userId' or remove '{userId}' from the route` |
-| @Argument param must be in route | Error | `@Argument param 'extraData' in UserProfile is not in route pattern 'user/{userId}' in file 'UserProfile.kt' (line 8). Fix: Add '{extraData}' to the route pattern or remove @Argument annotation` |
+| Route param requires constructor param | Warning | `Route param '{userId}' in @Destination on UserProfile has no matching constructor parameter. This is acceptable for child destinations inheriting route params from a parent container (e.g., @Tabs). ...` |
+| @Argument param without a default must be in route | Error | `@Argument param 'extraData' in UserProfile is not in route pattern 'user/{userId}' in file 'UserProfile.kt' (line 8). Fix: Add '{extraData}' to the route pattern, give the parameter a default value, or remove @Argument annotation` |
 | Duplicate routes | Error | `Duplicate route 'home/feed' - also used by: FeedScreen in file 'Feed.kt' (line 12). Fix: Use a unique route pattern for this destination` |
 | Must have @Screen binding | Error | `Missing @Screen binding for 'HomeDestination.Feed' in file 'HomeDestination.kt' (line 12). Fix: Add a @Composable function annotated with @Screen(HomeDestination.Feed::class)` |
 
@@ -1237,7 +1246,7 @@ Quo Vadis validates annotation usage at compile time. When validation fails, the
 | Optional requires default | Error | `@Argument(optional = true) on 'page' in SearchResults requires a default value in file 'Search.kt' (line 15). Fix: Add a default value: page: Int = defaultValue` |
 | Path param cannot be optional | Error | `Path parameter '{userId}' in UserProfile cannot be optional in file 'UserProfile.kt' (line 8). Fix: Move this parameter to query parameters (after '?') or remove @Argument(optional = true)` |
 | Duplicate argument keys | Error | `Duplicate argument key 'id' in ArticleDetail in file 'Article.kt' (line 20). Fix: Use unique keys for each @Argument parameter` |
-| Key not in route | Error | `@Argument key 'userId' on 'user' in Profile is not found in route pattern 'profile/{profileId}' in file 'Profile.kt' (line 10). Fix: Add '{userId}' to the route pattern, or change the argument key to match: [profileId]` |
+| Key of a param without a default must be in route | Error | `@Argument key 'userId' on 'user' in Profile is not in route pattern 'profile/{profileId}' in file 'Profile.kt' (line 10). Fix: Add '{userId}' to the route pattern, give the parameter a default value, or remove @Argument annotation` |
 
 ### @Screen Validation
 

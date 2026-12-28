@@ -25,14 +25,12 @@ package com.jermey.quo.vadis.annotations
  *
  * The [route] parameter enables deep linking support:
  * - Path parameters: `"profile/{userId}"` extracts `userId` from the URI
- * - Query parameters: `"search?query={q}"` extracts `q` from query string
+ * - Query parameters: `"search?q={query}"` sets `query` to the value of `q` in the query string
  * - Empty route means the destination is not deep-linkable
  *
  * ## Pane Navigation
  *
- * When inside a [@Pane] container, use [paneRole] to specify which pane
- * this destination belongs to. This enables transparent navigation where
- * `navigate(destination)` automatically routes to the correct pane's stack.
+ * Inside a [Pane] container, [PaneItem] marks the root destination of each pane:
  *
  * ```kotlin
  * @Pane(name = "messages")
@@ -44,10 +42,6 @@ package com.jermey.quo.vadis.annotations
  *     @PaneItem(role = PaneRole.SECONDARY)
  *     @Destination(route = "messages/empty")
  *     data object Empty : MessagesPane()
- *
- *     // Non-root destination that belongs to SECONDARY pane
- *     @Destination(route = "messages/detail/{id}", paneRole = PaneRole.SECONDARY)
- *     data class Detail(val id: String) : MessagesPane()
  * }
  * ```
  *
@@ -80,9 +74,15 @@ package com.jermey.quo.vadis.annotations
  *
  * ### Query Parameters
  * ```kotlin
- * @Destination(route = "search?query={q}&filter={f}")
- * data class Search(val q: String, val f: String? = null) : AppDestination()
+ * @Destination(route = "search?q={query}&filter={filter}")
+ * data class Search(val query: String, val filter: String? = null) : AppDestination()
  * ```
+ *
+ * ## Matching
+ *
+ * Only the path decides whether a route matches. If several routes match, literal segments win over parameters,
+ * so `user/me` is preferred to `user/{userId}`. A link doesn't match a route if a required parameter is missing or
+ * can't be converted to its type.
  *
  * ### Not Deep-Linkable
  * ```kotlin

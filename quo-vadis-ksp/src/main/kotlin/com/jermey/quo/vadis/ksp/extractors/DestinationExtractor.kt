@@ -174,11 +174,7 @@ class DestinationExtractor(
                 false
             }
             val paramType = param.type.resolve()
-            val serializerType = if (isArgument) {
-                determineSerializerType(paramType)
-            } else {
-                SerializerType.STRING
-            }
+            val serializerType = determineSerializerType(paramType)
 
             ParamInfo(
                 name = param.name?.asString() ?: "",
