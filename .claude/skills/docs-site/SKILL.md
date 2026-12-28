@@ -25,7 +25,8 @@ push to `main` that touches `docs/site/**` (see the `docs-deploy` skill). Produc
 
 ```
 src/
-├── App.tsx                 # <Routes> – every page needs a <Route>
+├── App.tsx                 # providers, router and layout
+├── AppRoutes.tsx           # <Routes> – every page needs a <Route>
 ├── data/
 │   ├── navigation.ts       # sidebar tree (navigationData: NavItem[]) – every page needs an entry
 │   ├── constants.ts        # LIBRARY_VERSION, KSP_VERSION, MAVEN_ARTIFACTS, GRADLE_PLUGIN_ID, REPOSITORY_URLS, getArtifactCoordinate()
@@ -36,6 +37,7 @@ src/
 ├── pages/
 │   ├── Home/ GettingStarted/ Demo/
 │   └── Features/<Page>/<Page>.tsx   # + Features.module.css shared by feature pages
+├── utils/searchIndex.ts    # FlexSearch over searchData.json, loaded when the search box first opens
 └── styles/                 # global.css, variables.css (design tokens – don't touch)
 ```
 
@@ -75,9 +77,13 @@ neighbouring page.
 ## Adding a page
 
 1. `src/pages/Features/<Name>/<Name>.tsx`: copy the structure of an existing feature page.
-2. Add the `<Route path="/features/<slug>" element={<Name />} />` in `App.tsx` (plus the import).
-3. Add `{ label: '…', path: '/features/<slug>' }` to `navigationData` in `data/navigation.ts`.
+2. Add the `<Route path="/features/<slug>" element={<Name />} />` in `AppRoutes.tsx` (plus the import).
+3. Add `{ label: '…', path: '/features/<slug>' }` to `navigationData` in `data/navigation.ts`. The search index covers
+   exactly the pages listed there.
 4. `npm run build` (regenerates the search index), then `npm run lint`.
+
+The index script renders each page and makes one entry per `h1`/`h2`/`h3`, linked by heading id. The build fails if two
+headings on a page end up with the same id: set an explicit, unique `id` on one of them.
 
 ## Content rules
 

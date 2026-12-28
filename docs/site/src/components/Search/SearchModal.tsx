@@ -4,9 +4,10 @@ import { useSearch } from '@/contexts/SearchContext'
 import styles from './SearchModal.module.css'
 
 export default function SearchModal() {
-  const { query, results, isOpen, search, closeSearch } = useSearch()
+  const { query, results, status, isOpen, search, closeSearch } = useSearch()
   const navigate = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
+  const selectedRef = useRef<HTMLButtonElement>(null)
   const [selectedIndex, setSelectedIndex] = useState(0)
 
   useEffect(() => {
@@ -18,6 +19,10 @@ export default function SearchModal() {
   useEffect(() => {
     setSelectedIndex(0)
   }, [results])
+
+  useEffect(() => {
+    selectedRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [selectedIndex])
 
   useEffect(() => {
     if (!isOpen) return
@@ -71,7 +76,13 @@ export default function SearchModal() {
           {query.length > 0 && query.length < 2 && (
             <div className={styles.hint}>Type at least 2 characters to search...</div>
           )}
-          {results.length === 0 && query.length >= 2 && (
+          {query.length >= 2 && status === 'loading' && (
+            <div className={styles.hint}>Loading search...</div>
+          )}
+          {query.length >= 2 && status === 'error' && (
+            <div className={styles.hint}>Search could not be loaded. Reload the page to try again.</div>
+          )}
+          {results.length === 0 && query.length >= 2 && status === 'ready' && (
             <div className={styles.noResults}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="12" cy="12" r="10" />
@@ -83,10 +94,11 @@ export default function SearchModal() {
           )}
           {results.map((result, index) => (
             <button
-              key={result.id}
+              key={result.route}
+              ref={index === selectedIndex ? selectedRef : undefined}
               className={`${styles.resultItem} ${index === selectedIndex ? styles.selected : ''}`}
               onClick={() => handleResultClick(result.route)}
-              onMouseEnter={() => setSelectedIndex(index)}
+              onMouseMove={() => setSelectedIndex(index)}
             >
               <div className={styles.resultIcon}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -97,7 +109,7 @@ export default function SearchModal() {
               <div className={styles.resultContent}>
                 <div className={styles.resultTitle}>{result.title}</div>
                 <div className={styles.resultText}>
-                  {result.content.slice(0, 150)}...
+                  {result.excerpt}
                 </div>
               </div>
               <div className={styles.resultAction}>

@@ -198,7 +198,7 @@ export default function AnnotationAPI() {
 
         <CodeBlock code={stackExample} language="kotlin" />
 
-        <h3>Properties</h3>
+        <h3 id="stack-properties">Properties</h3>
         <ul>
           <li><code>name: String</code> — Unique identifier for the stack</li>
           <li><code>startDestination: KClass&lt;*&gt;</code> — The initial destination when the stack is created</li>
@@ -235,7 +235,7 @@ export default function AnnotationAPI() {
 
         <CodeBlock code={argumentExample} language="kotlin" />
 
-        <h3>Properties</h3>
+        <h3 id="argument-properties">Properties</h3>
         <ul>
           <li><code>key: String</code> — Custom URL parameter key (defaults to property name)</li>
           <li><code>optional: Boolean</code> — Whether the argument can be omitted in deep links</li>
@@ -436,7 +436,7 @@ export default function AnnotationAPI() {
           the modal on top — the user composable controls all visual treatment.
         </p>
 
-        <h3>Properties</h3>
+        <h3 id="modal-properties">Properties</h3>
         <p>
           <code>@Modal</code> is a marker annotation with no parameters. It must appear 
           alongside <code>@Destination</code>, <code>@Tabs</code>, <code>@Stack</code>, 
