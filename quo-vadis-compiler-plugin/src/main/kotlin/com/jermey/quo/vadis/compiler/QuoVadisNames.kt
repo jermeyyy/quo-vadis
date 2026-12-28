@@ -17,16 +17,21 @@ internal class GeneratedNames(modulePrefix: String) {
 /** Library classes that generated code refers to. */
 internal object QuoVadisClassIds {
     private val CODEGEN = FqName("com.jermey.quo.vadis.core.codegen")
+    private val NAVIGATION = FqName("com.jermey.quo.vadis.core.navigation")
     private val SCOPE = FqName("com.jermey.quo.vadis.core.compose.scope")
 
     val GENERATED_NAVIGATION_CONFIG = classId(CODEGEN, "GeneratedNavigationConfig")
     val GENERATED_DEEP_LINK_REGISTRY = classId(CODEGEN, "GeneratedDeepLinkRegistry")
     val GENERATED_CONFIG_SPEC = classId(CODEGEN, "GeneratedConfigSpec")
     val GENERATED_ROUTES = classId(CODEGEN, "GeneratedRoutes")
+    val GENERATED_ROUTE_PARAMS = classId(CODEGEN, "GeneratedRouteParams")
 
     val DEEP_LINK_REGISTRY = classId(FqName("com.jermey.quo.vadis.core.registry"), "DeepLinkRegistry")
-    val NAV_DESTINATION =
-        classId(FqName("com.jermey.quo.vadis.core.navigation.destination"), "NavDestination")
+    val NAV_DESTINATION = classId(NAVIGATION.child("destination"), "NavDestination")
+    val NAVIGATOR = classId(NAVIGATION.child("navigator"), "Navigator")
+    val PANE_ROLE = classId(NAVIGATION.child("pane"), "PaneRole")
+    val PANE_BACK_BEHAVIOR = classId(NAVIGATION.child("pane"), "PaneBackBehavior")
+    val NAV_TRANSITION = classId(FqName("com.jermey.quo.vadis.core.compose.transition"), "NavTransition")
     val TABS_CONTAINER_SCOPE = classId(SCOPE, "TabsContainerScope")
     val PANE_CONTAINER_SCOPE = classId(SCOPE, "PaneContainerScope")
 
@@ -34,7 +39,27 @@ internal object QuoVadisClassIds {
     val SHARED_TRANSITION_SCOPE = classId(FqName("androidx.compose.animation"), "SharedTransitionScope")
     val ANIMATED_VISIBILITY_SCOPE = classId(FqName("androidx.compose.animation"), "AnimatedVisibilityScope")
 
+    private fun FqName.child(name: String) = child(Name.identifier(name))
+
     private fun classId(packageName: FqName, name: String) = ClassId(packageName, Name.identifier(name))
+}
+
+/** Annotations that describe a module's navigation. */
+internal object QuoVadisAnnotations {
+    val STACK = annotation("Stack")
+    val DESTINATION = annotation("Destination")
+    val ARGUMENT = annotation("Argument")
+    val TABS = annotation("Tabs")
+    val TAB_ITEM = annotation("TabItem")
+    val PANE = annotation("Pane")
+    val PANE_ITEM = annotation("PaneItem")
+    val MODAL = annotation("Modal")
+    val TRANSITION = annotation("Transition")
+    val SCREEN = annotation("Screen")
+    val TABS_CONTAINER = annotation("TabsContainer")
+    val PANE_CONTAINER = annotation("PaneContainer")
+
+    private fun annotation(name: String) = FqName("com.jermey.quo.vadis.annotations.$name")
 }
 
 /** Members of the base classes in `quo-vadis-core` that generated objects override. */

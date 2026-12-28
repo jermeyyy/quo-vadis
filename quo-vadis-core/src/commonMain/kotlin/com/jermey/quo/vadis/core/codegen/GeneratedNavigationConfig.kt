@@ -7,12 +7,14 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.runtime.Composable
 import com.jermey.quo.vadis.core.InternalQuoVadisApi
+import com.jermey.quo.vadis.core.compose.scope.LocalNavigator
 import com.jermey.quo.vadis.core.compose.scope.PaneContainerScope
 import com.jermey.quo.vadis.core.compose.scope.TabsContainerScope
 import com.jermey.quo.vadis.core.navigation.config.NavigationConfig
 import com.jermey.quo.vadis.core.navigation.destination.NavDestination
 import com.jermey.quo.vadis.core.navigation.internal.config.CompositeNavigationConfig
 import com.jermey.quo.vadis.core.navigation.node.NavNode
+import com.jermey.quo.vadis.core.navigation.navigator.Navigator
 import com.jermey.quo.vadis.core.registry.ContainerInfo
 import com.jermey.quo.vadis.core.registry.ContainerRegistry
 import com.jermey.quo.vadis.core.registry.DeepLinkRegistry
@@ -70,6 +72,7 @@ abstract class GeneratedNavigationConfig @InternalQuoVadisApi constructor() : Na
     @Composable
     protected abstract fun ScreenContent(
         destination: NavDestination,
+        navigator: Navigator,
         sharedTransitionScope: SharedTransitionScope?,
         animatedVisibilityScope: AnimatedVisibilityScope?
     )
@@ -106,7 +109,8 @@ abstract class GeneratedNavigationConfig @InternalQuoVadisApi constructor() : Na
             animatedVisibilityScope: AnimatedVisibilityScope?
         ) {
             check(hasScreen(destination)) { "No screen registered for destination: $destination" }
-            ScreenContent(destination, sharedTransitionScope, animatedVisibilityScope)
+            val navigator = checkNotNull(LocalNavigator.current) { "Screens must be shown inside a NavigationHost" }
+            ScreenContent(destination, navigator, sharedTransitionScope, animatedVisibilityScope)
         }
 
         override fun hasContent(destination: NavDestination): Boolean = hasScreen(destination)

@@ -113,8 +113,7 @@ class GeneratedConfigSpec internal constructor() {
 
     /** Routes [destination] to the pane with [role] when it is navigated to inside [scopeKey]. */
     fun paneRole(scopeKey: String, destination: KClass<out NavDestination>, role: PaneRole) {
-        // The first declaration wins: @PaneItem roles come before @Destination(paneRole).
-        paneRoles.getOrPut(ScopeKey(scopeKey)) { mutableMapOf() }.getOrPut(destination) { role }
+        paneRoles.getOrPut(ScopeKey(scopeKey)) { mutableMapOf() }[destination] = role
     }
 
     /** Sets the transition of [destination]. */

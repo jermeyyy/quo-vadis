@@ -70,6 +70,9 @@ tabs and `@Tabs` arguments.
    - Deep link routes with a parameter never match in the generated handler. `buildRegex()` calls `Regex.escape(pattern)`,
      which wraps the whole pattern in `\Q…\E`, and then looks for `\{param\}`, which isn't there. Confirmed on the JVM by
      running the same code: `home/detail/{id}` doesn't match `home/detail/42`.
+   - Query placeholders whose name differs from the parameter (`?q={query}`) and defaults of non-null arguments
+     (`page: Int = 1`) are documented on `@Argument`, but the KSP handler ignores both. A malformed number throws.
+   - The KDoc of `@Destination` documents a `paneRole` parameter that doesn't exist. KSP still tries to read it.
    The plugin follows the annotation contract. The KSP fixes are a separate task (B3).
 
 ### Spike results (task 1.1, 2026-12-28)
@@ -197,4 +200,5 @@ modules. Phase 4 adds demo builds for all targets. iOS linking needs macOS, so i
 | 1.3 | done | QUOVA-12 |
 | 1.4 | done | QUOVA-13 |
 | 1.5 | done | QUOVA-14 |
-| 2.1–5.2 | todo | |
+| 2.1–2.5 | done | QUOVA-15 to QUOVA-19 |
+| 3.1–5.2 | todo | |

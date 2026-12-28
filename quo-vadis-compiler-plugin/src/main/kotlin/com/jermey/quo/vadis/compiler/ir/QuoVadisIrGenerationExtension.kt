@@ -4,21 +4,18 @@ package com.jermey.quo.vadis.compiler.ir
 
 import com.jermey.quo.vadis.compiler.GeneratedMembers
 import com.jermey.quo.vadis.compiler.GeneratedNames
+import com.jermey.quo.vadis.compiler.ir.ComposableBodies.writeHasScreen
+import com.jermey.quo.vadis.compiler.ir.ComposableBodies.writeScreenContent
+import com.jermey.quo.vadis.compiler.ir.ComposableBodies.writeWrapper
+import com.jermey.quo.vadis.compiler.model.NavigationModel
+import com.jermey.quo.vadis.compiler.model.NavigationModelReader
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext
-import org.jetbrains.kotlin.backend.common.lower.DeclarationIrBuilder
-import org.jetbrains.kotlin.ir.builders.IrBlockBodyBuilder
-import org.jetbrains.kotlin.ir.builders.irBlockBody
-import org.jetbrains.kotlin.ir.builders.irFalse
-import org.jetbrains.kotlin.ir.builders.irGetObject
-import org.jetbrains.kotlin.ir.builders.irNull
 import org.jetbrains.kotlin.ir.builders.irReturn
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.util.classId
-import org.jetbrains.kotlin.ir.util.functions
-import org.jetbrains.kotlin.name.Name
 
 /** Fills in the bodies of the objects declared by the FIR part of the plugin. */
 internal class QuoVadisIrGenerationExtension(private val names: GeneratedNames) : IrGenerationExtension {
@@ -28,23 +25,29 @@ internal class QuoVadisIrGenerationExtension(private val names: GeneratedNames) 
         val config = classes.singleOrNull { it.classId == names.navigationConfig } ?: return
         val handler = classes.singleOrNull { it.classId == names.deepLinkHandler } ?: return
 
-        with(BodyWriter(pluginContext)) {
-            config.body(GeneratedMembers.CONFIGURE) {}
-            config.body(GeneratedMembers.DEEP_LINK_HANDLER) { +irReturn(irGetObject(handler.symbol)) }
-            config.body(GeneratedMembers.HAS_SCREEN) { +irReturn(irFalse()) }
-            config.body(GeneratedMembers.SCREEN_CONTENT) {}
-            config.body(GeneratedMembers.TABS_WRAPPER) {}
-            config.body(GeneratedMembers.PANE_WRAPPER) {}
-            handler.body(GeneratedMembers.CONFIGURE) {}
-            handler.body(GeneratedMembers.CREATE_DESTINATION) { +irReturn(irNull()) }
-            handler.body(GeneratedMembers.CREATE_PATH) { +irReturn(irNull()) }
-        }
+        val model = NavigationModelReader(moduleFragment).read()
+        val builder = GeneratedCodeBuilder(pluginContext)
+        builder.writeNavigationConfig(config, handler, model)
+        builder.writeDeepLinkHandler(handler, model)
     }
-}
 
-private class BodyWriter(private val context: IrPluginContext) {
-    fun IrClass.body(name: Name, block: IrBlockBodyBuilder.() -> Unit) {
-        val function = functions.single { it.name == name && !it.isFakeOverride }
-        function.body = DeclarationIrBuilder(context, function.symbol).irBlockBody(body = block)
+    private fun GeneratedCodeBuilder.writeNavigationConfig(config: IrClass, handler: IrClass, model: NavigationModel) {
+        val functions = model.functions
+        body(config, GeneratedMembers.CONFIGURE) { parameters ->
+            with(ConfigureBody(this@writeNavigationConfig, model)) { write(parameters["spec"]) }
+        }
+        body(config, GeneratedMembers.DEEP_LINK_HANDLER) { +irReturn(objectInstance(handler)) }
+        body(config, GeneratedMembers.HAS_SCREEN) { writeHasScreen(functions.screens, it["destination"]) }
+        body(config, GeneratedMembers.SCREEN_CONTENT) { writeScreenContent(functions.screens, it) }
+        body(config, GeneratedMembers.TABS_WRAPPER) { writeWrapper(functions.tabsWrappers, it) }
+        body(config, GeneratedMembers.PANE_WRAPPER) { writeWrapper(functions.paneWrappers, it) }
+    }
+
+    private fun GeneratedCodeBuilder.writeDeepLinkHandler(handler: IrClass, model: NavigationModel) {
+        with(DeepLinkBodies(this, handler, model.routes)) {
+            body(handler, GeneratedMembers.CONFIGURE) { writeConfigure(it["routes"]) }
+            body(handler, GeneratedMembers.CREATE_DESTINATION) { writeCreateDestination(it) }
+            body(handler, GeneratedMembers.CREATE_PATH) { writeCreatePath(it) }
+        }
     }
 }

@@ -14,28 +14,39 @@ import org.intellij.lang.annotations.Language
 internal const val TEST_PREFIX = "Test"
 
 /** Compiles [sources] with this plugin and the Compose compiler plugin, in the order that the Gradle plugin sets. */
-internal fun compile(@Language("kotlin") vararg sources: String): JvmCompilationResult =
+internal fun compile(
+    @Language("kotlin") vararg sources: String,
+    modulePrefix: String = TEST_PREFIX,
+    dependencies: List<JvmCompilationResult> = emptyList()
+): JvmCompilationResult =
     KotlinCompilation().apply {
         this.sources = sources.mapIndexed { index, source -> SourceFile.kotlin("Source$index.kt", source) }
         compilerPluginRegistrars = listOf(QuoVadisCompilerPluginRegistrar(), ComposePluginRegistrar())
         val options = QuoVadisCommandLineProcessor()
         commandLineProcessors = listOf(options)
         pluginOptions = listOf(
-            PluginOption(options.pluginId, QuoVadisCommandLineProcessor.OPTION_MODULE_PREFIX, TEST_PREFIX)
+            PluginOption(options.pluginId, QuoVadisCommandLineProcessor.OPTION_MODULE_PREFIX, modulePrefix)
         )
         inheritClassPath = true
+        classpaths = dependencies.map { it.outputDirectory }
         jvmTarget = "17"
         verbose = false
     }.compile()
 
 /** Compiles [sources] and fails the test with the compiler output if they don't compile. */
-internal fun compileSuccessfully(@Language("kotlin") vararg sources: String): JvmCompilationResult =
-    compile(*sources).also {
+internal fun compileSuccessfully(
+    @Language("kotlin") vararg sources: String,
+    modulePrefix: String = TEST_PREFIX,
+    dependencies: List<JvmCompilationResult> = emptyList()
+): JvmCompilationResult =
+    compile(sources = sources, modulePrefix, dependencies).also {
         withClue(it.messages) { it.exitCode shouldBe KotlinCompilation.ExitCode.OK }
     }
 
-internal val JvmCompilationResult.navigationConfig: GeneratedNavigationConfig
-    get() = generatedObject("${TEST_PREFIX}NavigationConfig")
+internal val JvmCompilationResult.navigationConfig: GeneratedNavigationConfig get() = navigationConfig(TEST_PREFIX)
+
+internal fun JvmCompilationResult.navigationConfig(modulePrefix: String): GeneratedNavigationConfig =
+    generatedObject("${modulePrefix}NavigationConfig")
 
 internal val JvmCompilationResult.deepLinkHandler: GeneratedDeepLinkRegistry
     get() = generatedObject("${TEST_PREFIX}DeepLinkHandler")

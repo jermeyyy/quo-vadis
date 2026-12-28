@@ -14,23 +14,35 @@ private data object Home : NavDestination
 
 private data class Item(val shop: String, val id: String, val tab: String?) : NavDestination
 
+private enum class Sort { Name, Price }
+
+private data class Search(val query: String, val page: Int?, val sort: Sort?) : NavDestination
+
 private data object Unrouted : NavDestination
 
 private object Links : GeneratedDeepLinkRegistry() {
     override fun configure(routes: GeneratedRoutes) {
         routes.add("home")
         routes.add("shop/{shop}/item/{id}?tab={tab}")
+        routes.add("search?q={query}&page={page}&sort={sort}")
     }
 
-    override fun createDestination(routeIndex: Int, params: Map<String, String>): NavDestination? = when (routeIndex) {
+    override fun createDestination(routeIndex: Int, params: GeneratedRouteParams): NavDestination? = when (routeIndex) {
         0 -> Home
-        1 -> Item(params.getValue("shop"), params.getValue("id"), params["tab"])
+        1 -> Item(params.required(params.string("shop")), params.required(params.string("id")), params.string("tab"))
+        2 -> Search(
+            params.required(params.string("query")),
+            params.int("page"),
+            params.enum("sort", Sort.entries.toTypedArray())
+        )
         else -> null
     }
 
     override fun createPath(destination: NavDestination): String? = when (destination) {
         Home -> "home"
-        is Item -> "shop/${destination.shop}/item/${destination.id}"
+        is Item -> fillRoute("shop/{shop}/item/{id}?tab={tab}", destination.shop, destination.id, destination.tab)
+        is Search ->
+            fillRoute("search?q={query}&page={page}&sort={sort}", destination.query, destination.page, destination.sort)
         else -> null
     }
 }
@@ -61,6 +73,21 @@ class GeneratedDeepLinkRegistryTest : FunSpec({
         Links.handleDeepLink("app://nope") shouldBe DeepLinkResult.NotMatched
     }
 
+    test("maps query names to placeholders and converts types") {
+        Links.resolve("app://search?q=shoes&page=2&sort=Price") shouldBe Search("shoes", 2, Sort.Price)
+        Links.resolve("app://search?q=shoes&page=x&sort=y") shouldBe Search("shoes", null, null)
+    }
+
+    test("rejects a link without a required parameter") {
+        Links.resolve("app://search?page=2").shouldBeNull()
+        Links.handleDeepLink("app://search") shouldBe DeepLinkResult.NotMatched
+    }
+
+    test("leaves query parameters without a value out of URIs") {
+        Links.createUri(Search("shoes", null, Sort.Name), "app") shouldBe "app://search?q=shoes&sort=Name"
+        Links.createUri(Item("a", "42", "reviews"), "app") shouldBe "app://shop/a/item/42?tab=reviews"
+    }
+
     test("creates URIs") {
         Links.createUri(Item("a", "42", null), "app") shouldBe "app://shop/a/item/42"
         Links.createUri(Unrouted, "app").shouldBeNull()
@@ -74,6 +101,10 @@ class GeneratedDeepLinkRegistryTest : FunSpec({
     }
 
     test("lists route patterns in declaration order") {
-        Links.getRegisteredPatterns() shouldBe listOf("home", "shop/{shop}/item/{id}?tab={tab}")
+        Links.getRegisteredPatterns() shouldBe listOf(
+            "home",
+            "shop/{shop}/item/{id}?tab={tab}",
+            "search?q={query}&page={page}&sort={sort}"
+        )
     }
 })

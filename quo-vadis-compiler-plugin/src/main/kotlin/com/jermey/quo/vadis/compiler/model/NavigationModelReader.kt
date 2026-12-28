@@ -1,0 +1,156 @@
+@file:OptIn(UnsafeDuringIrConstructionAPI::class)
+
+package com.jermey.quo.vadis.compiler.model
+
+import com.jermey.quo.vadis.compiler.QuoVadisAnnotations
+import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
+import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.util.hasAnnotation
+import org.jetbrains.kotlin.ir.util.primaryConstructor
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
+import org.jetbrains.kotlin.name.FqName
+
+/** Reads the [NavigationModel] of a module from its annotated classes and functions. */
+internal class NavigationModelReader(module: IrModuleFragment) {
+
+    private val classes = mutableListOf<IrClass>()
+    private val functions = mutableListOf<IrSimpleFunction>()
+
+    init {
+        module.acceptChildrenVoid(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+
+            override fun visitClass(declaration: IrClass) {
+                classes += declaration
+                super.visitClass(declaration)
+            }
+
+            override fun visitSimpleFunction(declaration: IrSimpleFunction) {
+                functions += declaration
+            }
+        })
+    }
+
+    fun read(): NavigationModel {
+        val stacks = classes.mapNotNull(::readStack)
+        return NavigationModel(
+            stacks = stacks,
+            tabs = readTabs(stacks.associateBy { it.container }),
+            panes = classes.mapNotNull(::readPanes),
+            destinations = classes.mapNotNull(::readDestination),
+            transitions = classes.mapNotNull(::readTransition),
+            modals = classes.mapNotNull(::readModal),
+            functions = FunctionsModel(
+                screens = boundFunctions(QuoVadisAnnotations.SCREEN, "destination"),
+                tabsWrappers = boundFunctions(QuoVadisAnnotations.TABS_CONTAINER, "tabClass"),
+                paneWrappers = boundFunctions(QuoVadisAnnotations.PANE_CONTAINER, "paneClass")
+            )
+        )
+    }
+
+    private fun readStack(container: IrClass): StackModel? {
+        val stack = container.argumentsOf(QuoVadisAnnotations.STACK) ?: return null
+        val start = stack.irClass("startDestination")
+        val destinations = destinationsOf(container).sortedByDescending { it.declaration == start }
+        return StackModel(container, container.scopeKey(stack), destinations)
+    }
+
+    /** `@TabItem`s can name a parent from another module, so the parents are found through their items as well. */
+    private fun readTabs(stacks: Map<IrClass, StackModel>): List<TabsModel> {
+        val itemsByParent = classes
+            .mapNotNull { item -> readTabItem(item, stacks) }
+            .groupBy({ it.first }, { it.second })
+        val containers = classes.filter { it.hasAnnotation(QuoVadisAnnotations.TABS) } + itemsByParent.keys
+        return containers.distinct().mapNotNull { container ->
+            container.argumentsOf(QuoVadisAnnotations.TABS)?.let { tabs ->
+                val items = itemsByParent[container].orEmpty().sortedByDescending { it.isDefault }
+                TabsModel(container, container.scopeKey(tabs), items)
+            }
+        }
+    }
+
+    private fun readTabItem(item: IrClass, stacks: Map<IrClass, StackModel>): Pair<IrClass, TabItemModel>? {
+        val arguments = item.argumentsOf(QuoVadisAnnotations.TAB_ITEM)
+        return arguments?.irClass("parent")?.let { parent ->
+            parent to TabItemModel(
+                item = item,
+                isDefault = arguments.boolean("isDefault") ?: false,
+                isDestination = item.hasAnnotation(QuoVadisAnnotations.DESTINATION),
+                stack = stacks[item]
+            )
+        }
+    }
+
+    private fun readPanes(container: IrClass): PanesModel? {
+        val pane = container.argumentsOf(QuoVadisAnnotations.PANE) ?: return null
+        val destinations = destinationsOf(container)
+        return PanesModel(
+            container = container,
+            scopeKey = container.scopeKey(pane),
+            backBehavior = pane.enumEntry("backBehavior") ?: DEFAULT_BACK_BEHAVIOR,
+            roots = destinations.mapNotNull { destination ->
+                destination.declaration.argumentsOf(QuoVadisAnnotations.PANE_ITEM)?.enumEntry("role")
+                    ?.let { PaneRootModel(destination, PANE_ROLES.getValue(it)) }
+            },
+            destinations = destinations
+        )
+    }
+
+    private fun readDestination(declaration: IrClass): DestinationModel? {
+        val destination = declaration.argumentsOf(QuoVadisAnnotations.DESTINATION) ?: return null
+        return DestinationModel(
+            declaration = declaration,
+            route = destination.string("route")?.takeIf { it.isNotBlank() },
+            arguments = declaration.primaryConstructor?.parameters.orEmpty().map { parameter ->
+                val argument = parameter.argumentsOf(QuoVadisAnnotations.ARGUMENT)
+                val key = argument?.string("key")?.takeIf { it.isNotEmpty() } ?: parameter.name.asString()
+                ArgumentModel(parameter, key, isAnnotated = argument != null)
+            }
+        )
+    }
+
+    private fun readTransition(destination: IrClass): TransitionModel? {
+        val transition = destination.argumentsOf(QuoVadisAnnotations.TRANSITION) ?: return null
+        val type = transition.enumEntry("type") ?: DEFAULT_TRANSITION
+        return if (type == CUSTOM_TRANSITION) {
+            TransitionModel(destination, preset = null, custom = transition.irClass("customTransition"))
+        } else {
+            TransitionModel(destination, preset = type, custom = null)
+        }
+    }
+
+    private fun readModal(declaration: IrClass): ModalModel? {
+        if (!declaration.hasAnnotation(QuoVadisAnnotations.MODAL)) return null
+        val container = CONTAINERS.firstNotNullOfOrNull(declaration::argumentsOf)
+            .takeUnless { declaration.hasAnnotation(QuoVadisAnnotations.DESTINATION) }
+        return ModalModel(declaration, container?.let(declaration::scopeKey))
+    }
+
+    private fun boundFunctions(annotation: FqName, argument: String): List<BoundFunction> =
+        functions.mapNotNull { function ->
+            function.argumentsOf(annotation)?.irClass(argument)?.let { BoundFunction(function, it) }
+        }
+
+    /** The direct subclasses of a container. Containers are sealed, so all of them are in this module. */
+    private fun destinationsOf(container: IrClass): List<DestinationModel> = classes
+        .filter { candidate -> candidate.superTypes.any { it.classOrNull == container.symbol } }
+        .mapNotNull(::readDestination)
+
+    private companion object {
+        const val DEFAULT_BACK_BEHAVIOR = "PopUntilScaffoldValueChange"
+        const val DEFAULT_TRANSITION = "SlideHorizontal"
+        const val CUSTOM_TRANSITION = "Custom"
+
+        /** Annotation roles to the core library's roles. */
+        val PANE_ROLES = mapOf("PRIMARY" to "Primary", "SECONDARY" to "Supporting", "EXTRA" to "Extra")
+        val CONTAINERS = listOf(QuoVadisAnnotations.TABS, QuoVadisAnnotations.STACK, QuoVadisAnnotations.PANE)
+    }
+}
+
+private fun IrClass.scopeKey(container: AnnotationArguments): String =
+    container.string("name")?.takeIf { it.isNotEmpty() } ?: name.asString()

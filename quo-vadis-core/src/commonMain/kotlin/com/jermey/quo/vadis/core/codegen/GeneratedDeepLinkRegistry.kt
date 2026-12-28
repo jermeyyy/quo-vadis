@@ -24,13 +24,20 @@ abstract class GeneratedDeepLinkRegistry @InternalQuoVadisApi constructor() : De
     @InternalQuoVadisApi
     protected abstract fun configure(routes: GeneratedRoutes)
 
-    /** Creates the destination of the route at [routeIndex] from its path and query parameters. */
+    /** Creates the destination of the route at [routeIndex] from the parameters of a URI. */
     @InternalQuoVadisApi
-    protected abstract fun createDestination(routeIndex: Int, params: Map<String, String>): NavDestination?
+    protected abstract fun createDestination(routeIndex: Int, params: GeneratedRouteParams): NavDestination?
 
     /** Returns the route of [destination] with its parameters filled in, or null if it has no route. */
     @InternalQuoVadisApi
     protected abstract fun createPath(destination: NavDestination): String?
+
+    /**
+     * Fills the placeholders of [pattern] with [values], in order of appearance. Query parameters without a value
+     * are left out.
+     */
+    @InternalQuoVadisApi
+    protected fun fillRoute(pattern: String, vararg values: Any?): String = GeneratedRoutes.fill(pattern, values)
 
     /** Resolves [uri] and reports whether it matched a route. */
     fun handleDeepLink(uri: String): DeepLinkResult =
@@ -40,11 +47,13 @@ abstract class GeneratedDeepLinkRegistry @InternalQuoVadisApi constructor() : De
 
     @OptIn(InternalQuoVadisApi::class)
     override fun resolve(deepLink: DeepLink): NavDestination? {
-        routes.forEachIndexed { index, route ->
-            val pathParams = route.match(deepLink.path)
-            if (pathParams != null) return createDestination(index, deepLink.queryParams + pathParams)
+        val index = routes.indexOfFirst { it.matches(deepLink.path) }
+        if (index < 0) return null
+        return try {
+            createDestination(index, GeneratedRouteParams(routes[index].params(deepLink)))
+        } catch (_: InvalidRouteParamsException) {
+            null
         }
-        return null
     }
 
     /** Does nothing: generated routes are fixed at compile time. */
@@ -69,7 +78,7 @@ abstract class GeneratedDeepLinkRegistry @InternalQuoVadisApi constructor() : De
     @OptIn(InternalQuoVadisApi::class)
     override fun canHandle(uri: String): Boolean {
         val path = DeepLink.parse(uri).path
-        return routes.any { it.match(path) != null }
+        return routes.any { it.matches(path) }
     }
 
     @OptIn(InternalQuoVadisApi::class)
@@ -89,21 +98,83 @@ class GeneratedRoutes internal constructor() {
 
     internal class Route(val pattern: String) {
 
-        // Query parameters are matched by name and may be absent, so only the path takes part in matching.
         private val path = pattern.substringBefore('?')
-        private val paramNames = PARAM.findAll(path).map { it.groupValues[1] }.toList()
+        private val pathPlaceholders = placeholders(path)
         private val regex = Regex(
-            path.split(PARAM).joinToString(separator = "([^/]+)") { literal ->
+            path.split(PLACEHOLDER).joinToString(separator = "([^/]+)") { literal ->
                 if (literal.isEmpty()) "" else Regex.escape(literal)
             }
         )
 
-        /** Returns the path parameters if [path] matches this route, or null. */
-        fun match(path: String): Map<String, String>? =
-            regex.matchEntire(path)?.let { paramNames.zip(it.groupValues.drop(1)).toMap() }
+        /** Query parameter names by placeholder: `?q={query}` maps `query` to `q`. */
+        private val queryNames = queryParts(pattern)
+            .mapNotNull { part -> placeholders(part).firstOrNull()?.let { it to part.substringBefore('=') } }
+
+        /** Only the path takes part in matching, because query parameters may be absent. */
+        fun matches(path: String): Boolean = regex.matches(path)
+
+        /** Returns the parameters of [deepLink], which must match this route. Path parameters win over the query. */
+        fun params(deepLink: DeepLink): Map<String, String> {
+            val query = deepLink.queryParams
+            val mapped = queryNames.mapNotNull { (placeholder, name) -> query[name]?.let { placeholder to it } }
+            val values = regex.matchEntire(deepLink.path)?.groupValues.orEmpty().drop(1)
+            return query + mapped + pathPlaceholders.zip(values)
+        }
     }
 
-    private companion object {
-        val PARAM = Regex("\\{([^}]+)\\}")
+    internal companion object {
+        private val PLACEHOLDER = Regex("\\{([^}]+)\\}")
+
+        private fun placeholders(text: String) = PLACEHOLDER.findAll(text).map { it.groupValues[1] }.toList()
+
+        private fun queryParts(pattern: String) =
+            pattern.substringAfter('?', missingDelimiterValue = "").split('&').filter { it.isNotEmpty() }
+
+        fun fill(pattern: String, values: Array<out Any?>): String {
+            val remaining = values.iterator()
+            fun fillPart(part: String): String? {
+                val partValues = placeholders(part).map { if (remaining.hasNext()) remaining.next() else null }
+                if (null in partValues) return null
+                val next = partValues.iterator()
+                return PLACEHOLDER.replace(part) { next.next().toRouteValue() }
+            }
+            val path = requireNotNull(fillPart(pattern.substringBefore('?'))) { "Missing path parameter in $pattern" }
+            val query = queryParts(pattern).mapNotNull(::fillPart)
+            return if (query.isEmpty()) path else path + query.joinToString(separator = "&", prefix = "?")
+        }
+
+        private fun Any?.toRouteValue() = if (this is Enum<*>) name else toString()
     }
 }
+
+/** Reads typed parameters of a matched route for generated code. Getters return null for missing or invalid values. */
+@InternalQuoVadisApi
+class GeneratedRouteParams internal constructor(private val values: Map<String, String>) {
+
+    /** Returns the parameter [key]. */
+    fun string(key: String): String? = values[key]
+
+    /** Returns the parameter [key] as an [Int]. */
+    fun int(key: String): Int? = values[key]?.toIntOrNull()
+
+    /** Returns the parameter [key] as a [Long]. */
+    fun long(key: String): Long? = values[key]?.toLongOrNull()
+
+    /** Returns the parameter [key] as a [Float]. */
+    fun float(key: String): Float? = values[key]?.toFloatOrNull()
+
+    /** Returns the parameter [key] as a [Double]. */
+    fun double(key: String): Double? = values[key]?.toDoubleOrNull()
+
+    /** Returns the parameter [key] as a [Boolean], ignoring case. */
+    fun boolean(key: String): Boolean? = values[key]?.lowercase()?.toBooleanStrictOrNull()
+
+    /** Returns the entry of [entries] whose name is the parameter [key]. */
+    fun <T : Enum<T>> enum(key: String, entries: Array<T>): T? = entries.firstOrNull { it.name == values[key] }
+
+    /** Returns [value], or rejects the deep link if it is null. */
+    fun <T : Any> required(value: T?): T = value ?: throw InvalidRouteParamsException()
+}
+
+/** Signals that a URI matches a route but lacks a valid value for a required parameter. */
+private class InvalidRouteParamsException : IllegalArgumentException("Missing or invalid route parameter")

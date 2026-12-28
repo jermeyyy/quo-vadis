@@ -140,6 +140,7 @@ private class GeneratedMemberTypes(private val session: FirSession) {
             unit,
             listOf(
                 "destination" to destination,
+                "navigator" to QuoVadisClassIds.NAVIGATOR.constructClassLikeType(),
                 "sharedTransitionScope" to
                     QuoVadisClassIds.SHARED_TRANSITION_SCOPE.constructClassLikeType(isMarkedNullable = true),
                 "animatedVisibilityScope" to
@@ -160,7 +161,7 @@ private class GeneratedMemberTypes(private val session: FirSession) {
             nullableDestination,
             listOf(
                 "routeIndex" to session.builtinTypes.intType.coneType,
-                "params" to StandardClassIds.Map.constructClassLikeType(arrayOf(string, string))
+                "params" to QuoVadisClassIds.GENERATED_ROUTE_PARAMS.constructClassLikeType()
             )
         ),
         GeneratedMembers.CREATE_PATH to GeneratedFunction(

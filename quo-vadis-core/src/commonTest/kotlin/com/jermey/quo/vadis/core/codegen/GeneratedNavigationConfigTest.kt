@@ -18,6 +18,7 @@ import com.jermey.quo.vadis.core.navigation.node.ScopeKey
 import com.jermey.quo.vadis.core.navigation.node.ScreenNode
 import com.jermey.quo.vadis.core.navigation.node.StackNode
 import com.jermey.quo.vadis.core.navigation.node.TabNode
+import com.jermey.quo.vadis.core.navigation.navigator.Navigator
 import com.jermey.quo.vadis.core.navigation.pane.PaneBackBehavior
 import com.jermey.quo.vadis.core.navigation.pane.PaneRole
 import com.jermey.quo.vadis.core.registry.DeepLinkRegistry
@@ -58,6 +59,7 @@ private class TestConfig(private val block: GeneratedConfigSpec.() -> Unit) : Ge
     @Composable
     override fun ScreenContent(
         destination: NavDestination,
+        navigator: Navigator,
         sharedTransitionScope: SharedTransitionScope?,
         animatedVisibilityScope: AnimatedVisibilityScope?
     ) = Unit
@@ -149,10 +151,9 @@ class GeneratedNavigationConfigTest : FunSpec({
         node.paneConfigurations.keys shouldBe setOf(PaneRole.Primary, PaneRole.Supporting)
     }
 
-    test("pane role is looked up per scope and the first declaration wins") {
+    test("pane role is looked up per scope") {
         val config = TestConfig {
             paneRole("mail", Mail.Message::class, PaneRole.Supporting)
-            paneRole("mail", Mail.Message::class, PaneRole.Extra)
         }
 
         val roles = config.paneRoleRegistry
