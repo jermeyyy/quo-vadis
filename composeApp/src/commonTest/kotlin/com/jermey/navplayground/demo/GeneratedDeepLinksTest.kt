@@ -68,6 +68,15 @@ class GeneratedDeepLinksTest {
     }
 
     @Test
+    fun specialCharactersAreEncoded() {
+        assertRoundTrip("app://explore/detail/a%2Fb%20%C5%BC", ExploreTab.Detail(itemId = "a/b ż"))
+        assertRoundTrip(
+            "app://search/detail/50%25?highlight=a%26b%3Dc%2Bd&related=true",
+            SearchDestination.Detail(itemId = "50%", highlightTerm = "a&b=c+d")
+        )
+    }
+
+    @Test
     fun inheritedPathParametersHaveNoUri() {
         assertEquals(ContainerDemoDestination.Info, links.resolve("app://container-demo/7/info"))
         assertNull(links.createUri(ContainerDemoDestination.Info, "app"))

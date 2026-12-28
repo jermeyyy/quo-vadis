@@ -57,7 +57,7 @@ class DeepLinkHandlerGeneratorTest : FunSpec({
         val code = generate("search?q={query}", param("text", key = "query"))
 
         code shouldContain """text = params["query"] ?: return@AppRoutePattern null"""
-        code shouldContain "q=\${destination.text}"
+        code shouldContain "q=\${encodeRouteValue(destination.text)}"
     }
 
     test("a nullable parameter without a default receives null") {
@@ -72,7 +72,15 @@ class DeepLinkHandlerGeneratorTest : FunSpec({
         val code = generate("search/{sort}", param("sort", SerializerType.ENUM))
 
         code shouldContain "enumValues<Sort>().firstOrNull { it.name == name }"
-        code shouldContain "\${destination.sort.name}"
+        code shouldContain "\${encodeRouteValue(destination.sort)}"
+    }
+
+    test("path values are decoded after matching") {
+        generate("search/{id}", param("id")) shouldContain "matchResult.groupValues.drop(1).map(::decodeRouteValue)"
+    }
+
+    test("the handler opts in to the internal API that it calls") {
+        generate("search/{id}", param("id")) shouldContain "@file:OptIn(InternalQuoVadisApi::class)"
     }
 
     test("a nullable path parameter without a value has no URI") {

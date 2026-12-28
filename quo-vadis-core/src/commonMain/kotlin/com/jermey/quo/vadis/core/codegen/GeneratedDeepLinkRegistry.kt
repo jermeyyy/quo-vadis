@@ -37,8 +37,8 @@ abstract class GeneratedDeepLinkRegistry @InternalQuoVadisApi constructor() : De
     protected abstract fun createPath(destination: NavDestination): String?
 
     /**
-     * Fills the placeholders of [pattern] with [values], in order of appearance. Query parameters without a value
-     * are left out. Returns null if a value for the path is missing.
+     * Fills the placeholders of [pattern] with the percent-encoded [values], in order of appearance. Query
+     * parameters without a value are left out. Returns null if a value for the path is missing.
      */
     @InternalQuoVadisApi
     protected fun fillRoute(pattern: String, vararg values: Any?): String? = GeneratedRoutes.fill(pattern, values)
@@ -126,7 +126,7 @@ class GeneratedRoutes internal constructor() {
         fun params(deepLink: DeepLink): Map<String, String> {
             val query = deepLink.queryParams
             val mapped = queryNames.mapNotNull { (placeholder, name) -> query[name]?.let { placeholder to it } }
-            val values = regex.matchEntire(deepLink.path)?.groupValues.orEmpty().drop(1)
+            val values = regex.matchEntire(deepLink.path)?.groupValues.orEmpty().drop(1).map(::decodeRouteValue)
             return query + mapped + pathPlaceholders.zip(values)
         }
     }
@@ -145,14 +145,12 @@ class GeneratedRoutes internal constructor() {
                 val partValues = placeholders(part).map { if (remaining.hasNext()) remaining.next() else null }
                 if (null in partValues) return null
                 val next = partValues.iterator()
-                return PLACEHOLDER.replace(part) { next.next().toRouteValue() }
+                return PLACEHOLDER.replace(part) { encodeRouteValue(next.next()) }
             }
             val path = fillPart(pattern.substringBefore('?')) ?: return null
             val query = queryParts(pattern).mapNotNull(::fillPart)
             return if (query.isEmpty()) path else path + query.joinToString(separator = "&", prefix = "?")
         }
-
-        private fun Any?.toRouteValue() = if (this is Enum<*>) name else toString()
     }
 }
 

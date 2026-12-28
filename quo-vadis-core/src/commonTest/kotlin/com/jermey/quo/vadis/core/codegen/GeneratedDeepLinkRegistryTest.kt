@@ -133,6 +133,17 @@ class GeneratedDeepLinkRegistryTest : FunSpec({
         Links.createUri(Unrouted, "app").shouldBeNull()
     }
 
+    test("encodes values in URIs") {
+        Links.createUri(Item("a/b", "50%", "x&y=z"), "app") shouldBe "app://shop/a%2Fb/item/50%25?tab=x%26y%3Dz"
+    }
+
+    test("values with special characters survive a round trip") {
+        val special = "a/b?c&d=e%2F #+ż \uD83D\uDE80"
+        listOf(Item(special, special, special), Search(special, 1, null)).forEach { destination ->
+            Links.resolve(checkNotNull(Links.createUri(destination, "app"))) shouldBe destination
+        }
+    }
+
     test("creates no URI without all path parameters") {
         Links.resolve("app://shop/a/info") shouldBe Child
         Links.createUri(Child, "app").shouldBeNull()

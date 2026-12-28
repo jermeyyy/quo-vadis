@@ -128,6 +128,14 @@ class DeepLinksTest : FunSpec({
         app.deepLinkHandler.createUri(app.objectInstance("app.NoRoute") as NavDestination, "app") shouldBe null
     }
 
+    test("decodes values, and encodes them in URIs") {
+        app.open("app://shop/a%2Fb/item/42") shouldBe "Item(shop=a/b, id=42)"
+        app.roundTrip("app://shop/a%2Fb/item/42") shouldBe "app://shop/a%2Fb/item/42"
+        app.open("app://search?q=a%26b%3D50%25%20c") shouldBe "Search(text=a&b=50% c, page=1, sort=Name, note=default)"
+        app.roundTrip("app://search?q=a%26b%3D50%25%20c&page=1&sort=Name") shouldBe
+            "app://search?q=a%26b%3D50%25%20c&page=1&sort=Name"
+    }
+
     test("lists the routes in source order") {
         app.deepLinkHandler.getRegisteredPatterns() shouldBe listOf(
             "home",

@@ -4,6 +4,7 @@ import com.jermey.quo.vadis.core.InternalQuoVadisApi
 import com.jermey.quo.vadis.core.navigation.navigator.Navigator
 import com.jermey.quo.vadis.core.navigation.destination.DeepLink
 import com.jermey.quo.vadis.core.navigation.destination.NavDestination
+import com.jermey.quo.vadis.core.navigation.destination.percentDecode
 import com.jermey.quo.vadis.core.registry.DeepLinkRegistry
 
 /**
@@ -92,7 +93,7 @@ class RuntimeDeepLinkRegistry : DeepLinkRegistry {
             val matchResult = registration.regex.matchEntire(path)
             if (matchResult != null) {
                 val pathParams = registration.paramNames.zip(
-                    matchResult.groupValues.drop(1)
+                    matchResult.groupValues.drop(1).map(::percentDecode)
                 ).toMap()
                 val allParams = deepLink.queryParams + pathParams
                 return registration.factory?.invoke(allParams)
@@ -124,7 +125,7 @@ class RuntimeDeepLinkRegistry : DeepLinkRegistry {
             val matchResult = registration.regex.matchEntire(path)
             if (matchResult != null) {
                 val pathParams = registration.paramNames.zip(
-                    matchResult.groupValues.drop(1)
+                    matchResult.groupValues.drop(1).map(::percentDecode)
                 ).toMap()
                 val allParams = deepLink.queryParams + pathParams
                 registration.action(navigator, allParams)
