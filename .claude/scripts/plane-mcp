@@ -1,0 +1,35 @@
+#!/bin/sh
+# Starts the Plane MCP server with the current user's own API key.
+# The key comes from PLANE_API_KEY or ~/.config/quo-vadis/plane-api-key, the server address from PLANE_BASE_URL or
+# ~/.config/quo-vadis/plane-base-url. This repo is public: neither is ever stored in it.
+set -eu
+PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin"
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/quo-vadis"
+setup_doc=".claude/skills/plane-tasks/SETUP.md"
+if [ -z "${PLANE_API_KEY:-}" ] && [ -r "$config_dir/plane-api-key" ]; then
+  PLANE_API_KEY=$(tr -d '[:space:]' < "$config_dir/plane-api-key")
+fi
+if [ -z "${PLANE_BASE_URL:-}" ] && [ -r "$config_dir/plane-base-url" ]; then
+  PLANE_BASE_URL=$(tr -d '[:space:]' < "$config_dir/plane-base-url")
+fi
+# In a cloud session the environment's network secret sets the real X-API-Key header, so the server only needs a
+# non-empty value to start.
+if [ -z "${PLANE_API_KEY:-}" ] && [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
+  PLANE_API_KEY=set-by-network-secret
+fi
+if [ -z "${PLANE_API_KEY:-}" ]; then
+  echo "Plane API key missing. See $setup_doc." >&2
+  exit 1
+fi
+if [ -z "${PLANE_BASE_URL:-}" ]; then
+  echo "Plane server address missing. See $setup_doc." >&2
+  exit 1
+fi
+if ! command -v uvx >/dev/null 2>&1; then
+  echo "uvx not found. Install uv (brew install uv)." >&2
+  exit 1
+fi
+export PLANE_API_KEY PLANE_BASE_URL PATH
+export PLANE_WORKSPACE_SLUG=quo-vadis
+export LOG_PAYLOADS=false
+exec uvx plane-mcp-server@0.3.7 stdio
