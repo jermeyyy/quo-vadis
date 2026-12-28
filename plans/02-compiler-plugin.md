@@ -204,7 +204,7 @@ modules. Phase 4 adds demo builds for all targets. iOS linking needs macOS, so i
 | 3.1, 3.2 | done | QUOVA-20, QUOVA-21 |
 | 4.1 | done | QUOVA-22 |
 | 4.2 | done | QUOVA-23. `GeneratedNavigationTest` in `composeApp` runs on both backends |
-| 4.3 | done | QUOVA-24. Android APK, Desktop and iOS compile; linking the iOS framework is left to CI |
+| 4.3 | done | QUOVA-24. The demo runs on Desktop, the Android emulator and the iOS Simulator |
 | 4.4 | done | QUOVA-25 |
 | 5.1 | done | QUOVA-26. `docs/COMPILER-PLUGIN.md` |
 | 5.2 | done | QUOVA-27. The publish workflow already covers all root modules |

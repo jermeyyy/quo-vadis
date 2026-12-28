@@ -1,3 +1,5 @@
+@file:OptIn(UnsafeDuringIrConstructionAPI::class)
+
 package com.jermey.quo.vadis.compiler.validation
 
 import com.jermey.quo.vadis.compiler.QuoVadisAnnotations
@@ -5,6 +7,7 @@ import com.jermey.quo.vadis.compiler.model.NavigationModel
 import com.jermey.quo.vadis.compiler.model.TabItemModel
 import com.jermey.quo.vadis.compiler.model.TabsModel
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.ir.util.isObject
