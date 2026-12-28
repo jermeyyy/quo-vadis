@@ -32,5 +32,5 @@ package com.jermey.quo.vadis.annotations
  * @see Destination
  */
 @Target(AnnotationTarget.CLASS)
-@Retention(AnnotationRetention.SOURCE)
+@Retention(AnnotationRetention.BINARY)
 annotation class Modal

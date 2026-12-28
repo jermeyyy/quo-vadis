@@ -9,6 +9,12 @@ import {
   manualKspConfiguration,
 } from '@data/codeExamples'
 
+const compilerBackendCode = `import com.jermey.quo.vadis.gradle.QuoVadisBackend
+
+quoVadis {
+    backend = QuoVadisBackend.COMPILER
+}`
+
 const desktopDispatcherCode = `kotlin {
     sourceSets {
         desktopMain.dependencies {
@@ -51,6 +57,16 @@ export default function GettingStarted() {
           If you need more control over the build configuration, you can set up KSP manually.
         </p>
         <CodeBlock code={manualKspConfiguration} language="kotlin" title="build.gradle.kts" />
+
+        <h3 id="compiler-plugin">Experimental: compiler plugin instead of KSP</h3>
+        <p>
+          Quo Vadis can generate the same code inside the Kotlin compiler, without the KSP plugin. It is opt-in,
+          supports only the Kotlin version of the Quo Vadis release, and turns off incremental Kotlin/JVM compilation
+          in the modules that use it. It needs the Gradle plugin from Option 1. If you configured KSP manually, first
+          remove the <code>ksp</code> block, the <code>kspCommonMainMetadata</code> dependency, the generated source
+          directory and the task dependencies. IDEs may mark the generated objects as unresolved, although the build works.
+        </p>
+        <CodeBlock code={compilerBackendCode} language="kotlin" title="build.gradle.kts" />
 
         <h3 id="desktop-dispatcher">Desktop (JVM) main dispatcher</h3>
         <p>

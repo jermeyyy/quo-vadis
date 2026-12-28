@@ -104,7 +104,7 @@ package com.jermey.quo.vadis.annotations
  * @see Screen
  */
 @Target(AnnotationTarget.VALUE_PARAMETER)
-@Retention(AnnotationRetention.SOURCE)
+@Retention(AnnotationRetention.BINARY)
 annotation class Argument(
     val key: String = "",
     val optional: Boolean = false

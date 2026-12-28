@@ -1,6 +1,6 @@
 ---
 name: publish-local
-description: Publish the Quo Vadis libraries (core, annotations, ksp, core-flow-mvi) and the Gradle plugin to Maven Local (~/.m2) to test them in another project before a release. Invoke as /publish-local [version-suffix].
+description: Publish the Quo Vadis libraries (core, annotations, ksp, compiler-plugin, core-flow-mvi) and the Gradle plugin to Maven Local (~/.m2) to test them in another project before a release. Invoke as /publish-local [version-suffix].
 argument-hint: "[optional VERSION_NAME override, e.g. 0.6.0-SNAPSHOT]"
 disable-model-invocation: true
 ---
@@ -18,7 +18,8 @@ the script only when the user asks for it and no worker is running).
 2. Libraries:
    ```sh
    .claude/scripts/gradlew-serial :quo-vadis-annotations:publishToMavenLocal :quo-vadis-core:publishToMavenLocal \
-     :quo-vadis-core-flow-mvi:publishToMavenLocal :quo-vadis-ksp:publishToMavenLocal --no-configuration-cache [-PVERSION_NAME=…]
+     :quo-vadis-core-flow-mvi:publishToMavenLocal :quo-vadis-ksp:publishToMavenLocal \
+     :quo-vadis-compiler-plugin:publishToMavenLocal --no-configuration-cache [-PVERSION_NAME=…]
    ```
 3. Gradle plugin (included build, own wrapper invocation). It has **no** `gradle.properties` of its own, so without
    `-PVERSION_NAME` it publishes as `0.0.1-SNAPSHOT` (CI writes the file before publishing). **Always** pass the version:
@@ -27,7 +28,7 @@ the script only when the user asks for it and no worker is running).
    (cd quo-vadis-gradle-plugin && ../gradlew publishToMavenLocal --no-configuration-cache -PVERSION_NAME="$V")
    ```
 4. Verify: `ls ~/.m2/repository/io/github/jermeyyy/` lists `quo-vadis-core`, `quo-vadis-annotations`,
-   `quo-vadis-ksp`, `quo-vadis-core-flow-mvi` and the plugin artifacts with the expected version directory.
+   `quo-vadis-ksp`, `quo-vadis-compiler-plugin`, `quo-vadis-core-flow-mvi` and the plugin artifacts with the expected version directory.
 5. Tell the user how to consume it: add `mavenLocal()` first in `repositories` (plugins: in
    `pluginManagement.repositories`), use version `<version>`, and remove `mavenLocal()` again after testing.
 

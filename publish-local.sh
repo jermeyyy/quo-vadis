@@ -9,11 +9,11 @@ echo "========================================"
 
 # Clean build
 echo "📦 Cleaning previous builds..."
-./gradlew :quo-vadis-core:clean :quo-vadis-annotations:clean :quo-vadis-ksp:clean
+./gradlew :quo-vadis-core:clean :quo-vadis-annotations:clean :quo-vadis-ksp:clean :quo-vadis-compiler-plugin:clean
 
 # Publish libraries to Maven Local
 echo "📤 Publishing libraries to Maven Local..."
-./gradlew :quo-vadis-core:publishToMavenLocal :quo-vadis-annotations:publishToMavenLocal :quo-vadis-ksp:publishToMavenLocal
+./gradlew :quo-vadis-core:publishToMavenLocal :quo-vadis-annotations:publishToMavenLocal :quo-vadis-ksp:publishToMavenLocal :quo-vadis-compiler-plugin:publishToMavenLocal
 
 if [ $? -ne 0 ]; then
     echo ""

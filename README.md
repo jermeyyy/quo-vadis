@@ -22,9 +22,10 @@ Quo Vadis provides a powerful navigation solution with:
 1. **`quo-vadis-core`** - The navigation library (reusable, no external dependencies)
 2. **`quo-vadis-annotations`** - KSP annotations (`@Stack`, `@Destination`, `@Screen`, `@Tabs`, `@Pane`)
 3. **`quo-vadis-ksp`** - Code generator for zero-boilerplate navigation
-4. **`quo-vadis-gradle-plugin`** - Gradle plugin for simplified KSP configuration
-5. **`quo-vadis-core-flow-mvi`** - Optional FlowMVI integration
-6. **`composeApp`** - Demo application showcasing all navigation patterns
+4. **`quo-vadis-compiler-plugin`** - Experimental alternative to KSP that generates the same code inside the Kotlin compiler
+5. **`quo-vadis-gradle-plugin`** - Gradle plugin that sets up code generation
+6. **`quo-vadis-core-flow-mvi`** - Optional FlowMVI integration
+7. **`composeApp`** - Demo application showcasing all navigation patterns
 
 ## ✨ Key Features
 
@@ -61,7 +62,9 @@ NavPlayground/
 │   └── src/commonMain/          # @Stack, @Destination, @Screen, @Tabs, @Pane, etc.
 ├── quo-vadis-ksp/               # KSP code generator
 │   └── src/main/                # Processor implementation
-├── quo-vadis-gradle-plugin/     # Gradle plugin for KSP configuration
+├── quo-vadis-compiler-plugin/   # Kotlin compiler plugin (experimental alternative to KSP)
+│   └── src/main/                # Plugin implementation
+├── quo-vadis-gradle-plugin/     # Gradle plugin that sets up code generation
 │   └── src/main/                # Plugin implementation
 ├── quo-vadis-core-flow-mvi/     # FlowMVI integration (optional)
 │   └── src/commonMain/          # NavigationContainer, SharedNavigationContainer
@@ -124,6 +127,10 @@ The plugin automatically:
 - Sets up the module prefix for generated class names
 - Registers generated source directories
 - Configures proper task dependencies for KMP
+
+To generate the code with the experimental compiler plugin instead of KSP, set
+`backend = QuoVadisBackend.COMPILER` and leave out the KSP plugin. See [docs/COMPILER-PLUGIN.md](docs/COMPILER-PLUGIN.md)
+for the differences and limits.
 
 #### Option 2: Manual Configuration
 
@@ -631,7 +638,11 @@ quoVadis {
     // Example: "feature-one" → "FeatureOne" → "FeatureOneNavigationConfig"
     modulePrefix = "CustomPrefix"
     
-    // Use local KSP processor (for library development)
+    // What generates the code: QuoVadisBackend.KSP (default) or QuoVadisBackend.COMPILER (experimental)
+    // Default: the quoVadis.backend Gradle property ("ksp" or "compiler"), or KSP without it
+    backend = QuoVadisBackend.KSP
+
+    // Use the local KSP processor or compiler plugin (for library development)
     // Default: false (uses Maven Central artifact)
     useLocalKsp = true
 }
@@ -639,7 +650,7 @@ quoVadis {
 
 ### Generated Classes
 
-The KSP processor generates these classes based on your module prefix:
+Both backends generate these classes based on your module prefix:
 
 | Generated Class | Purpose |
 |----------------|---------|
