@@ -56,18 +56,33 @@ tabs and `@Tabs` arguments.
 
 1. **Annotation retention.** `@Destination`, `@Screen`, `@Pane`, `@PaneItem`, `@Modal` and `@Argument` have `SOURCE`
    retention, so they are invisible to a module that consumes them. Cross-module `@TabItem` needs them: move to `BINARY`.
-2. **Incremental compilation.** On an incremental JVM build the compiler may see only the changed files, so a config
-   generated from them could silently lose destinations. Until that is solved, incremental compilation is turned off for
-   Kotlin JVM tasks in modules that use this backend. Proven or disproven in task 1.1.
-3. **IDE.** IntelliJ and Android Studio load only bundled compiler plugins by default
-   (`kotlin.k2.only.bundled.compiler.plugins.enabled`), so the generated objects can show as unresolved although the
-   build passes. The old docs promised better IDE support. This must be documented honestly.
+2. **Incremental compilation loses destinations.** Confirmed in the spike below. Incremental compilation is turned off
+   for Kotlin JVM tasks in modules that use this backend, until B2 finds something better.
+3. **IDE.** Running third-party compiler plugins in the IDE needs a registry option, and from 2026.3 special manifest
+   attributes ([Kotlin Slack](https://slack-chats.kotlinlang.org/t/34271519/has-there-been-any-movement-towards-some-kind-of-ide-compile)).
+   Without them the generated objects can show as unresolved although the build passes. The old docs promised better IDE
+   support. Task 5.1 checks the current state and documents it.
 4. **Existing KSP differences** the parity tests will meet:
    - `@Pane` declares `PopUntilScaffoldValueChange` as its default `backBehavior`, but KSP omits it and the builder then
      falls back to `PopLatest`.
    - A `@PaneItem` that isn't a `data object` silently gets no root (KSP writes a TODO comment).
    - A pane without a primary role generates `PaneRole.SECONDARY`, which doesn't exist in core (`Supporting`).
    The plugin follows the annotation contract. The KSP fixes are a separate task (B3).
+
+### Spike results (task 1.1, 2026-12-28)
+
+Throwaway KMP project: Kotlin 2.5.0, Compose runtime 1.13.0, Gradle 9.3.1. The plugin declares one object in FIR and
+fills a `@Composable` dispatch function in IR.
+
+| Question | Result |
+|---|---|
+| Is the generated object usable from `commonMain` and `jvmMain`? | Yes, when declared only in the session without `dependsOn` dependencies |
+| Can IR emit plain calls to `@Composable` functions? | Yes, with `-Xcompiler-plugin-order=<ours>>androidx.compose.compiler.plugins.kotlin`. Screens ran and `remember` worked |
+| And after Compose? | No. The backend crashes: "No argument for parameter ... `$composer`" |
+| Incremental JVM build after editing a `commonMain` file | Correct: new and changed screens were present |
+| Incremental JVM build after editing only a `jvmMain` file | **Wrong: build passes, config is empty.** It stays empty on the next build too |
+| Same edits with `incremental = false` | Correct |
+| Kotlin/Native (iOS) | Not tested yet: the toolchain host `download.jetbrains.com` is blocked in the cloud environment |
 
 ## Technical approach
 
@@ -165,13 +180,14 @@ modules. Phase 4 adds demo builds for all targets. iOS linking needs macOS, so i
 ## Risks
 
 - Compiler APIs change with each Kotlin release → small FIR/IR surface, logic in core, one supported Kotlin version.
-- Incremental builds drop destinations → finding 2, with a functional test that edits one file and rebuilds.
+- Incremental builds drop destinations → finding 2, with a functional test that edits a platform file and rebuilds.
 - Another plugin conflicts with ours (Koin's compiler plugin is in the demo) → covered by 4.3.
-- Generated objects collide across KMP source sets → covered by 1.1 and 1.5.
+- Generated objects collide across KMP source sets → solved in the 1.1 spike, tested in 1.5.
 
 ## Status
 
 | Task | Status | Plane |
 |---|---|---|
 | 0.1 | in progress (separate thread) | |
-| 1.1–5.2 | todo | |
+| 1.1 | JVM done, Native open | |
+| 1.2–5.2 | todo | |
