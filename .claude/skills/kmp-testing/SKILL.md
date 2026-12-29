@@ -53,4 +53,6 @@ Copy the shape of the closest existing spec: `navigation/core/TreeMutator{Push,P
 - Core spec: `.claude/scripts/gradlew-serial :quo-vadis-core:desktopTest --tests "<fqcn>"`
 - KSP spec: `.claude/scripts/gradlew-serial :quo-vadis-ksp:test --tests "<fqcn>"`
 - iOS: `.claude/scripts/gradlew-serial :quo-vadis-core:iosSimulatorArm64Test`
+  (runs every spec; `--tests` has no effect there). Kotest specs run on iOS only in modules that apply the `ksp` and
+  `kotest` Gradle plugins, which generate the entry point. Without them the task finds no tests.
 - Coverage: `.claude/scripts/gradlew-serial koverHtmlReport` → `build/reports/kover/html/index.html`

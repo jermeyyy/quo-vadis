@@ -134,10 +134,6 @@ tasks.withType<Test>().configureEach {
     useJUnitPlatform()
 }
 
-tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().configureEach {
-    failOnNoDiscoveredTests = false
-}
-
 mavenPublishing {
     publishToMavenCentral()
     signAllPublications()

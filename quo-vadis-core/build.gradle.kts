@@ -6,6 +6,9 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.dokka)
+    // KSP is only used by the Kotest plugin, which generates the entry point that runs the specs on iOS
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.kotest)
     alias(libs.plugins.kover)
     alias(libs.plugins.maven.publish)
 }
@@ -127,8 +130,23 @@ tasks.withType<Test>().configureEach {
     useJUnitPlatform()
 }
 
+// The Kotest plugin turns off Gradle's own failOnNoDiscoveredTests check for native test tasks, so count the
+// reported tests here. Without this, an iOS run that finds no specs passes.
 tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().configureEach {
-    failOnNoDiscoveredTests = false
+    val taskPath = path
+    val resultsDir = reports.junitXml.outputLocation
+    doFirst {
+        resultsDir.get().asFile.deleteRecursively()
+    }
+    doLast {
+        val testCount = resultsDir.get().asFile.walkTopDown()
+            .filter { it.extension == "xml" }
+            .sumOf { Regex("<testcase[ >]").findAll(it.readText()).count() }
+        if (testCount == 0) {
+            throw GradleException("$taskPath ran no tests. Check that the Kotest and KSP plugins are applied.")
+        }
+        logger.lifecycle("$taskPath ran $testCount tests")
+    }
 }
 
 kover {

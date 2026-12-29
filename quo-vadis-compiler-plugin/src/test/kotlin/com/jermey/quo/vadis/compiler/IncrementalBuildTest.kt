@@ -1,5 +1,8 @@
+@file:OptIn(InternalQuoVadisApi::class)
+
 package com.jermey.quo.vadis.compiler
 
+import com.jermey.quo.vadis.core.InternalQuoVadisApi
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.spec.tempdir
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -134,6 +137,29 @@ class IncrementalBuildTest : FunSpec({
             project.build()
         }.shouldBeEmpty()
         project.shouldHaveRoutes("common", "desktop")
+    }
+
+    test("configs that appear or disappear in a dependency are picked up") {
+        val project = project(incrementalCommonSources = true)
+        fun dependencies() = project.withConfig { config -> config.dependencies.map { it::class.simpleName } }
+        project.build()
+        dependencies().shouldBeEmpty()
+
+        project.api(
+            """
+            package com.jermey.quo.vadis.generated
+
+            import com.jermey.quo.vadis.core.navigation.config.NavigationConfig
+
+            object ApiNavigationConfig : NavigationConfig by NavigationConfig.Empty
+            """
+        )
+        project.build()
+        dependencies() shouldBe listOf("ApiNavigationConfig")
+
+        project.api("package api\nfun api() = 1")
+        project.build()
+        dependencies().shouldBeEmpty()
     }
 
     listOf(false, true).forEach { incrementalCommonSources ->

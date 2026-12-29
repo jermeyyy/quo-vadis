@@ -2,6 +2,7 @@
 
 package com.jermey.quo.vadis.compiler
 
+import com.jermey.quo.vadis.compiler.fir.DependencyConfigs
 import com.jermey.quo.vadis.compiler.fir.GeneratedObjectsFirExtension
 import com.jermey.quo.vadis.compiler.ir.IncrementalInputs
 import com.jermey.quo.vadis.compiler.ir.QuoVadisIrGenerationExtension
@@ -25,20 +26,25 @@ class QuoVadisCompilerPluginRegistrar : CompilerPluginRegistrar() {
 
     override fun ExtensionStorage.registerExtensions(configuration: CompilerConfiguration) {
         val names = GeneratedNames(configuration.get(QuoVadisCommandLineProcessor.MODULE_PREFIX).orEmpty())
-        FirExtensionRegistrarAdapter.registerExtension(QuoVadisFirExtensionRegistrar(names))
+        val dependencyConfigs = DependencyConfigs()
+        FirExtensionRegistrarAdapter.registerExtension(QuoVadisFirExtensionRegistrar(names, dependencyConfigs))
         IrGenerationExtension.registerExtension(
             QuoVadisIrGenerationExtension(
                 names = names,
                 isApiModule = configuration.get(QuoVadisCommandLineProcessor.API_MODULE) ?: false,
                 isValidationEnabled = configuration.get(QuoVadisCommandLineProcessor.VALIDATION) ?: true,
-                incrementalInputs = IncrementalInputs(configuration)
+                incrementalInputs = IncrementalInputs(configuration),
+                dependencyConfigs = dependencyConfigs
             )
         )
     }
 }
 
-private class QuoVadisFirExtensionRegistrar(private val names: GeneratedNames) : FirExtensionRegistrar() {
+private class QuoVadisFirExtensionRegistrar(
+    private val names: GeneratedNames,
+    private val dependencyConfigs: DependencyConfigs
+) : FirExtensionRegistrar() {
     override fun ExtensionRegistrarContext.configurePlugin() {
-        +GeneratedObjectsFirExtension.factory(names)
+        +GeneratedObjectsFirExtension.factory(names, dependencyConfigs)
     }
 }
