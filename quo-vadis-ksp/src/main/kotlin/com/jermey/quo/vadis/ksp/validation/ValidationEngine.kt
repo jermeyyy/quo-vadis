@@ -8,6 +8,7 @@ import com.google.devtools.ksp.symbol.KSNode
 import com.google.devtools.ksp.symbol.Modifier
 import com.jermey.quo.vadis.ksp.models.DestinationInfo
 import com.jermey.quo.vadis.ksp.models.PaneInfo
+import com.jermey.quo.vadis.ksp.models.PaneRole
 import com.jermey.quo.vadis.ksp.models.ScreenInfo
 import com.jermey.quo.vadis.ksp.models.StackInfo
 import com.jermey.quo.vadis.ksp.models.TabInfo
@@ -35,6 +36,7 @@ import com.jermey.quo.vadis.ksp.models.TabItemType
  * - Invalid start destination references
  * - Invalid initial tab references
  * - Empty containers (no destinations)
+ * - Pane containers without a primary pane
  *
  * ### 2. Route Validations
  * - Route parameter mismatches (route param without constructor param)
@@ -103,6 +105,7 @@ class ValidationEngine(
         // Structural validations
         validateContainerStartDestinations(stacks)
         validateEmptyContainers(stacks, tabs, panes)
+        validatePrimaryPane(panes)
         validateDefaultTab(tabs)
 
         // Route validations
@@ -193,6 +196,21 @@ class ValidationEngine(
                 "Add at least one class annotated with @PaneItem targeting this @Pane"
             )
         }
+    }
+
+    /**
+     * Validates that each `@Pane` container has a primary pane, because `PaneNode` can't be created without one.
+     * Containers without any pane are reported by [validateEmptyContainers].
+     */
+    private fun validatePrimaryPane(panes: List<PaneInfo>) {
+        panes.filter { pane -> pane.panes.isNotEmpty() && pane.panes.none { it.role == PaneRole.PRIMARY } }
+            .forEach { pane ->
+                reportError(
+                    pane.classDeclaration,
+                    "@Pane '${pane.className}' has no primary pane",
+                    "Add @PaneItem(role = PaneRole.PRIMARY) to one of its destinations"
+                )
+            }
     }
 
     /**

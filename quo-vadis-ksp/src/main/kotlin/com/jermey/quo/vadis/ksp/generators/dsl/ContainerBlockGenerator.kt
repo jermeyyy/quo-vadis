@@ -247,15 +247,6 @@ class ContainerBlockGenerator(
             builder.addStatement("backBehavior = PaneBackBehavior.%L", pane.backBehavior.name)
         }
 
-        // Add initial pane if we have panes
-        val primaryPane = pane.panes.find { it.role == PaneRole.PRIMARY }
-        if (primaryPane == null && pane.panes.isNotEmpty()) {
-            val firstPane = pane.panes.first()
-            if (firstPane.role != PaneRole.PRIMARY) {
-                builder.addStatement("initialPane = PaneRole.%L", firstPane.role.name)
-            }
-        }
-
         // Generate pane entries
         pane.panes.forEach { paneItem ->
             builder.add(generatePaneEntry(paneItem))
@@ -269,7 +260,8 @@ class ContainerBlockGenerator(
     /**
      * Generates a pane entry (primary, secondary, extra).
      *
-     * Uses object reference for data objects, otherwise uses reified type.
+     * An object becomes the root of its pane. A class needs arguments, so its pane starts empty until the app
+     * navigates to the class. This matches the compiler plugin.
      *
      * @param paneItem The pane item info
      * @return CodeBlock for the pane entry
@@ -282,20 +274,14 @@ class ContainerBlockGenerator(
         }
 
         val destClass = paneItem.destination.classDeclaration.toClassName()
-        val isObject = paneItem.destination.isDataObject
 
         return CodeBlock.builder()
             .beginControlFlow(roleName)
             .apply {
-                if (isObject) {
-                    // For data objects, use the object reference
+                if (paneItem.destination.isObject) {
                     addStatement("root(%T)", destClass)
                 } else {
-                    // For data classes, we can't instantiate without parameters
-                    // This is a limitation - panes typically need data objects as roots
-                    // Add a comment to help the user understand the issue
-                    addStatement("// TODO: %T is a data class, not an object. Pane roots must be data objects.", destClass)
-                    addStatement("// root(%T)", destClass)
+                    addStatement("// Starts empty: %L isn't an object", paneItem.destination.className)
                 }
             }
             .endControlFlow()

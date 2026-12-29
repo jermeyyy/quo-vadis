@@ -48,6 +48,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `@Argument(key = "...")` with a key that differs from the property name, and `@Argument`s with a default value that aren't in the route, no longer fail the build.
   - Route parameters without `@Argument` are converted to their type. Previously only `String` compiled.
   - `createUri` leaves out query parameters that are null, uses enum names, and returns `null` instead of a URI with a literal `{placeholder}` if the destination doesn't own a path parameter of its route.
+- **Panes (KSP)**:
+  - A `@PaneItem` on a plain `object` is now the root of its pane, as on a `data object`. Previously the pane started empty. The pane of a class still starts empty until the app navigates to it, which is now documented.
+  - A `@Pane` without a `PaneRole.PRIMARY` item is now a KSP error that says how to fix it. Previously the generated code didn't compile.
 - The KDoc of `@Destination` no longer describes a `paneRole` parameter, which doesn't exist.
 - **Gradle plugin and KSP task ordering**: the `io.github.jermeyyy.quo-vadis` plugin now makes the per-target KSP tasks (for example `kspKotlinDesktop`, `kspKotlinIos*`, `kspAndroidMain`) depend on `kspCommonMainKotlinMetadata`. Previously, Gradle 9.9 with KSP 2.3.14 rejected such builds with "Task ... uses this output of task ':...:kspCommonMainKotlinMetadata' without declaring an explicit or implicit dependency".
 

@@ -48,10 +48,7 @@ The other options of the `quoVadis` block work with both backends:
 ## Differences from KSP
 
 The generated configurations contain the same containers, scopes, screens, transitions and modals, and deep links follow
-the same [rules](ANNOTATIONS.md#deep-link-parameter-mapping). One thing differs:
-
-- `@PaneItem` classes that aren't objects get no root screen in their pane until the app navigates to them, and
-  `PaneRole.SECONDARY` is supported.
+the same [rules](ANNOTATIONS.md#deep-link-parameter-mapping).
 
 ## Errors
 
@@ -68,7 +65,6 @@ Besides the rules in [ANNOTATIONS.md](ANNOTATIONS.md#validation--error-messages)
 - Their parameters are matched by type. Parameters of other types need a default value.
 - Destinations that have a route and arguments with default values must be data classes. At most
   four of these arguments can be private or used by other default values.
-- `@Pane` containers need a `@PaneItem` with the primary role.
 
 ## Limits
 
