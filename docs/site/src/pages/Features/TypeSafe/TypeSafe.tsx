@@ -229,7 +229,7 @@ export default function TypeSafe() {
       <section>
         <h2 id="pane-navigation">Pane Navigation</h2>
         <p>
-          For adaptive layouts on tablets and large screens, cast the Navigator to <code>PaneNavigator</code> 
+          For adaptive layouts on tablets and large screens, cast the Navigator to <code>PaneNavigator</code>{' '}
           to access pane-specific operations:
         </p>
         <CodeBlock code={paneNavigationCode} language="kotlin" />
