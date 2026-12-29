@@ -632,7 +632,7 @@
   {
     "title": "Type-Safe Navigation › Pane Navigation",
     "route": "/features/type-safe#pane-navigation",
-    "content": "For adaptive layouts on tablets and large screens, cast the Navigator to PaneNavigatorto access pane-specific operations: kotlin // Cast to PaneNavigator for pane operations val paneNavigator = navigator.asPaneNavigator() // Navigate within a specific pane paneNavigator?.navigateToPane( MessagesPane.ConversationDetail(conversationId), role = PaneRole.Supporting ) // Check pane availability if (paneNavigator?.isPaneAvailable(PaneRole.Extra) == true) { // Show extra content }"
+    "content": "For adaptive layouts on tablets and large screens, cast the Navigator to PaneNavigator to access pane-specific operations: kotlin // Cast to PaneNavigator for pane operations val paneNavigator = navigator.asPaneNavigator() // Navigate within a specific pane paneNavigator?.navigateToPane( MessagesPane.ConversationDetail(conversationId), role = PaneRole.Supporting ) // Check pane availability if (paneNavigator?.isPaneAvailable(PaneRole.Extra) == true) { // Show extra content }"
   },
   {
     "title": "Type-Safe Navigation › State Observation in Compose",
@@ -892,7 +892,7 @@
   {
     "title": "Transitions & Animations › Custom Transitions",
     "route": "/features/transitions#custom",
-    "content": "Create custom transitions using either the DSL builder or by constructingNavTransition directly. Compose's animation combinators (like +) allow combining multiple effects. kotlin // Using TransitionBuilder DSL val myTransition = customTransition { enter = fadeIn() + expandHorizontally() exit = fadeOut() + shrinkHorizontally() popEnter = fadeIn() + expandHorizontally(expandFrom = Alignment.End) popExit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.End) } // Using NavTransition directly val scaleAndFade = NavTransition( enter = scaleIn(initialScale = 0.8f) + fadeIn(), exit = scaleOut(targetScale = 1.2f) + fadeOut(), popEnter = scaleIn(initialScale = 1.2f) + fadeIn(), popExit = scaleOut(targetScale = 0.8f) + fadeOut() ) Custom transitions give you complete control over timing, easing, and animation composition for unique navigation effects."
+    "content": "Create custom transitions using either the DSL builder or by constructing NavTransition directly. Compose's animation combinators (like +) allow combining multiple effects. kotlin // Using TransitionBuilder DSL val myTransition = customTransition { enter = fadeIn() + expandHorizontally() exit = fadeOut() + shrinkHorizontally() popEnter = fadeIn() + expandHorizontally(expandFrom = Alignment.End) popExit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.End) } // Using NavTransition directly val scaleAndFade = NavTransition( enter = scaleIn(initialScale = 0.8f) + fadeIn(), exit = scaleOut(targetScale = 1.2f) + fadeOut(), popEnter = scaleIn(initialScale = 1.2f) + fadeIn(), popExit = scaleOut(targetScale = 0.8f) + fadeOut() ) Custom transitions give you complete control over timing, easing, and animation composition for unique navigation effects."
   },
   {
     "title": "Transitions & Animations › DSL-based Registration",
@@ -902,7 +902,7 @@
   {
     "title": "Transitions & Animations › Context-Specific Behavior",
     "route": "/features/transitions#context-behavior",
-    "content": "Different navigation contexts use different default transitions optimized for their use case: Context Default Transition Notes Stack navigation SlideHorizontal Hierarchical push/pop Tab switching Fade Parallel content switching Pane transitions Fade Based on adaptive mode These defaults can be overridden per-destination using the @Transitionannotation or programmatically via the DSL."
+    "content": "Different navigation contexts use different default transitions optimized for their use case: Context Default Transition Notes Stack navigation SlideHorizontal Hierarchical push/pop Tab switching Fade Parallel content switching Pane transitions Fade Based on adaptive mode These defaults can be overridden per-destination using the @Transition annotation or programmatically via the DSL."
   },
   {
     "title": "Transitions & Animations › Shared Element Transitions",
@@ -987,7 +987,7 @@
   {
     "title": "Tabbed Navigation › @Tabs + @TabItem Annotations",
     "route": "/features/tabbed-navigation#tabs-annotation",
-    "content": "Define your tab structure using @Tabs on a sealed class and @TabItemon each tab destination. The KSP processor generates all configuration code automatically. kotlin @Tabs(name = \"mainTabs\") class MainTabs : NavDestination { companion object : NavDestination } // Flat tab (single screen, no back stack) @TabItem(parent = MainTabs::class, isDefault = true) @Destination(route = \"main/home\") @Transition(type = TransitionType.Fade) data object HomeTab : NavDestination // Stack tab (nested navigation with back stack) @TabItem(parent = MainTabs::class) @Stack(name = \"exploreStack\", startDestination = ExploreTab.Feed::class) @Transition(type = TransitionType.Fade) sealed class ExploreTab : NavDestination { @Destination(route = \"explore/feed\") data object Feed : ExploreTab() @Destination(route = \"explore/detail/{id}\") data class Detail(@Argument val id: String) : ExploreTab() } @TabItem(parent = MainTabs::class) @Destination(route = \"main/profile\") @Transition(type = TransitionType.Fade) data object ProfileTab : NavDestination // Stack tab in a feature module (cross-module registration) // In feature1 module: @TabItem(parent = MainTabs::class) @Stack(name = \"settingsStack\", startDestination = SettingsTab.Main::class) sealed class SettingsTab : NavDestination { @Destination(route = \"settings/main\") data object Main : SettingsTab() } Notice how SettingsTab is both a tab item and contains its own nested stack with multiple destinations. This enables deep navigation within individual tabs."
+    "content": "Define your tab structure using @Tabs on a sealed class and @TabItem on each tab destination. The KSP processor generates all configuration code automatically. kotlin @Tabs(name = \"mainTabs\") class MainTabs : NavDestination { companion object : NavDestination } // Flat tab (single screen, no back stack) @TabItem(parent = MainTabs::class, isDefault = true) @Destination(route = \"main/home\") @Transition(type = TransitionType.Fade) data object HomeTab : NavDestination // Stack tab (nested navigation with back stack) @TabItem(parent = MainTabs::class) @Stack(name = \"exploreStack\", startDestination = ExploreTab.Feed::class) @Transition(type = TransitionType.Fade) sealed class ExploreTab : NavDestination { @Destination(route = \"explore/feed\") data object Feed : ExploreTab() @Destination(route = \"explore/detail/{id}\") data class Detail(@Argument val id: String) : ExploreTab() } @TabItem(parent = MainTabs::class) @Destination(route = \"main/profile\") @Transition(type = TransitionType.Fade) data object ProfileTab : NavDestination // Stack tab in a feature module (cross-module registration) // In feature1 module: @TabItem(parent = MainTabs::class) @Stack(name = \"settingsStack\", startDestination = SettingsTab.Main::class) sealed class SettingsTab : NavDestination { @Destination(route = \"settings/main\") data object Main : SettingsTab() } Notice how SettingsTab is both a tab item and contains its own nested stack with multiple destinations. This enables deep navigation within individual tabs."
   },
   {
     "title": "Tabbed Navigation › @Tabs Properties",
@@ -1032,7 +1032,7 @@
   {
     "title": "Tabbed Navigation › Cross-Module Tabs",
     "route": "/features/tabbed-navigation#cross-module-tabs",
-    "content": "Feature modules can register as tabs independently using @TabItem(parent = SharedTabs::class). The shared @Tabs class lives in a common API module, and each feature module declares itself as a tab item pointing back to it. One tab should be markedisDefault = true to set the initial tab. kotlin // Shared API module (navigation-api) @Tabs(name = \"mainTabs\") class MainTabs : NavDestination { companion object : NavDestination } // App module @TabItem(parent = MainTabs::class, isDefault = true) @Destination(route = \"main/home\") data object HomeTab : NavDestination // Feature module (feature1) @TabItem(parent = MainTabs::class) @Stack(name = \"featureStack\", startDestination = FeatureDestination.Main::class) sealed class FeatureDestination : NavDestination { @Destination(route = \"feature/main\") data object Main : FeatureDestination() }"
+    "content": "Feature modules can register as tabs independently using @TabItem(parent = SharedTabs::class). The shared @Tabs class lives in a common API module, and each feature module declares itself as a tab item pointing back to it. One tab should be marked isDefault = true to set the initial tab. kotlin // Shared API module (navigation-api) @Tabs(name = \"mainTabs\") class MainTabs : NavDestination { companion object : NavDestination } // App module @TabItem(parent = MainTabs::class, isDefault = true) @Destination(route = \"main/home\") data object HomeTab : NavDestination // Feature module (feature1) @TabItem(parent = MainTabs::class) @Stack(name = \"featureStack\", startDestination = FeatureDestination.Main::class) sealed class FeatureDestination : NavDestination { @Destination(route = \"feature/main\") data object Main : FeatureDestination() }"
   },
   {
     "title": "Tabbed Navigation › Shared State with SharedNavigationContainer",
@@ -1097,7 +1097,7 @@
   {
     "title": "Pane Layouts › Annotation-Based Definition",
     "route": "/features/pane-layouts#annotation-definition",
-    "content": "Define your pane structure using @Pane on a sealed class and @PaneItemon each pane destination. The KSP processor generates all configuration code automatically. kotlin @Pane(name = \"messagesPane\", backBehavior = PaneBackBehavior.PopUntilContentChange) sealed class MessagesPane : NavDestination { @PaneItem(role = PaneRole.PRIMARY) @Destination(route = \"messages/conversations\") data object ConversationList : MessagesPane() @PaneItem(role = PaneRole.SECONDARY) @Destination(route = \"messages/conversation/{conversationId}\") data class ConversationDetail( @Argument val conversationId: String ) : MessagesPane() }"
+    "content": "Define your pane structure using @Pane on a sealed class and @PaneItem on each pane destination. The KSP processor generates all configuration code automatically. kotlin @Pane(name = \"messagesPane\", backBehavior = PaneBackBehavior.PopUntilContentChange) sealed class MessagesPane : NavDestination { @PaneItem(role = PaneRole.PRIMARY) @Destination(route = \"messages/conversations\") data object ConversationList : MessagesPane() @PaneItem(role = PaneRole.SECONDARY) @Destination(route = \"messages/conversation/{conversationId}\") data class ConversationDetail( @Argument val conversationId: String ) : MessagesPane() }"
   },
   {
     "title": "Pane Layouts › Annotation-Based Definition › @Pane Properties",
@@ -1157,7 +1157,7 @@
   {
     "title": "Pane Layouts › Best Practices",
     "route": "/features/pane-layouts#best-practices",
-    "content": "Always provide empty state placeholders - When the Supporting pane has no content, show a helpful placeholder instead of blank space. Choose appropriate back behavior - Use PopUntilContentChangefor fine-grained back navigation, PopUntilScaffoldValueChange for layout-changing navigation. Test on multiple screen sizes - Ensure your pane layout works well on phones (single pane), tablets (dual pane), and desktop (potentially three panes). Consider foldables - Foldable devices may switch between expanded and compact modes during use. Test fold/unfold scenarios. Keep Primary pane always visible when expanded - The Primary pane serves as an anchor. Use alwaysVisible() in DSL configuration. Handle orientation changes gracefully - The navigation state persists across configuration changes; only the visual layout adapts."
+    "content": "Always provide empty state placeholders - When the Supporting pane has no content, show a helpful placeholder instead of blank space. Choose appropriate back behavior - Use PopUntilContentChange for fine-grained back navigation, PopUntilScaffoldValueChange for layout-changing navigation. Test on multiple screen sizes - Ensure your pane layout works well on phones (single pane), tablets (dual pane), and desktop (potentially three panes). Consider foldables - Foldable devices may switch between expanded and compact modes during use. Test fold/unfold scenarios. Keep Primary pane always visible when expanded - The Primary pane serves as an anchor. Use alwaysVisible() in DSL configuration. Handle orientation changes gracefully - The navigation state persists across configuration changes; only the visual layout adapts."
   },
   {
     "title": "Pane Layouts › Next Steps",
@@ -1262,7 +1262,7 @@
   {
     "title": "FlowMVI & Koin › Core Concepts › MVI Contract",
     "route": "/features/di-integration/core-concepts#mvi-contract",
-    "content": "FlowMVI uses three main components: State (what UI displays),Intent (user actions), and Action (side effects like toasts). kotlin // State - What the UI displays sealed interface ProfileState : MVIState { data object Loading : ProfileState data class Content(val user: UserData) : ProfileState data class Error(val message: String) : ProfileState } // Intent - What the user wants to do sealed interface ProfileIntent : MVIIntent { data object LoadProfile : ProfileIntent data object NavigateToSettings : ProfileIntent data object NavigateBack : ProfileIntent } // Action - Side effects (toasts, etc.) sealed interface ProfileAction : MVIAction { data class ShowToast(val message: String) : ProfileAction }"
+    "content": "FlowMVI uses three main components: State (what UI displays), Intent (user actions), and Action (side effects like toasts). kotlin // State - What the UI displays sealed interface ProfileState : MVIState { data object Loading : ProfileState data class Content(val user: UserData) : ProfileState data class Error(val message: String) : ProfileState } // Intent - What the user wants to do sealed interface ProfileIntent : MVIIntent { data object LoadProfile : ProfileIntent data object NavigateToSettings : ProfileIntent data object NavigateBack : ProfileIntent } // Action - Side effects (toasts, etc.) sealed interface ProfileAction : MVIAction { data class ShowToast(val message: String) : ProfileAction }"
   },
   {
     "title": "FlowMVI & Koin › Core Concepts › Koin Module Setup",
@@ -1657,7 +1657,7 @@
   {
     "title": "Demo › Running the Demo › Clone and Run",
     "route": "/demo#clone-and-run",
-    "content": "bash # Clone the repository git clone https://github.com/jermeyyy/quo-vadis.git cd quo-vadis # Run on Android ./gradlew :composeApp:installDebug # Run on iOS (macOS only) open iosApp/iosApp.xcodeproj # Run on Desktop ./gradlew :composeApp:run 💡 Tip: The demo application source code is fully documented and serves as a comprehensive example of best practices. Check the composeApp/src/commonMain/kotlin/com/jermey/navplayground/demo/directory for implementation details."
+    "content": "bash # Clone the repository git clone https://github.com/jermeyyy/quo-vadis.git cd quo-vadis # Run on Android ./gradlew :composeApp:installDebug # Run on iOS (macOS only) open iosApp/iosApp.xcodeproj # Run on Desktop ./gradlew :composeApp:run 💡 Tip: The demo application source code is fully documented and serves as a comprehensive example of best practices. Check the composeApp/src/commonMain/kotlin/com/jermey/navplayground/demo/ directory for implementation details."
   },
   {
     "title": "Demo › Code Examples from Demo",

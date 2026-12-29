@@ -336,8 +336,8 @@ export default function Demo() {
 
         <div className={styles.note}>
           <p><strong>💡 Tip:</strong> The demo application source code is fully documented and serves as a 
-            comprehensive example of best practices. Check the 
-            <code> composeApp/src/commonMain/kotlin/com/jermey/navplayground/demo/</code> 
+            comprehensive example of best practices. Check the{' '}
+            <code>composeApp/src/commonMain/kotlin/com/jermey/navplayground/demo/</code>{' '}
             directory for implementation details.
           </p>
         </div>

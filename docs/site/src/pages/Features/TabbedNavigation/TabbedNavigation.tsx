@@ -157,7 +157,7 @@ export default function TabbedNavigation() {
       <section>
         <h2 id="tabs-annotation">@Tabs + @TabItem Annotations</h2>
         <p>
-          Define your tab structure using <code>@Tabs</code> on a sealed class and <code>@TabItem</code> 
+          Define your tab structure using <code>@Tabs</code> on a sealed class and <code>@TabItem</code>{' '}
           on each tab destination. The KSP processor generates all configuration code automatically.
         </p>
         <CodeBlock code={tabsAnnotationWithNestedStack} language="kotlin" />
@@ -321,7 +321,7 @@ export default function TabbedNavigation() {
           Feature modules can register as tabs independently using{' '}
           <code>@TabItem(parent = SharedTabs::class)</code>. The shared{' '}
           <code>@Tabs</code> class lives in a common API module, and each feature module
-          declares itself as a tab item pointing back to it. One tab should be marked
+          declares itself as a tab item pointing back to it. One tab should be marked{' '}
           <code>isDefault = true</code> to set the initial tab.
         </p>
         <CodeBlock code={crossModuleTabsExample} language="kotlin" />
