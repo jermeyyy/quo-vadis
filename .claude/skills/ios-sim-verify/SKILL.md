@@ -29,6 +29,8 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug 
 
 - The app bundle ends up in `build/ios-derived/Build/Products/Debug-iphonesimulator/NavPlayground.app`.
 - When the build fails, search the output for `error:` and for the first Kotlin `e:` line from the Gradle build phase.
+- With several simulator runtimes installed, `name=iPhone 17 Pro` can fail ("Unable to find a device": it resolves to
+  the latest runtime). Use `-destination 'platform=iOS Simulator,id=<UDID>'` instead.
 - Code signing isn't needed for the simulator. Don't change the team or signing settings.
 
 ## 3. Install, launch, observe
@@ -44,8 +46,10 @@ xcrun simctl terminate booted "$BUNDLE"
 ```
 
 - Logs: `xcrun simctl spawn booted log show --last 5m --predicate 'process == "NavPlayground"' --style compact | tail -100`
-- `simctl` can't drive taps or swipe-back gestures. For interactive flows (especially the iOS edge-swipe back), ask
-  the user for a manual test (through the architect's HITL tool) and give exact steps and expected results.
+- A background `simctl spawn <udid> log stream` can be killed when an Appium session starts. Read logs afterwards with
+  `log show`, as above.
+- `simctl` can't drive taps or gestures. For interactive flows, including the edge-swipe back, use the `appium-e2e`
+  skill. How an animation looks still needs a manual test by the user: give exact steps and expected results.
 
 ## Reporting
 

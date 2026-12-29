@@ -45,7 +45,7 @@ Single spec: `.claude/scripts/gradlew-serial :quo-vadis-core:desktopTest --tests
 - Test reports: `<module>/build/reports/tests/<task>/index.html`. XML in `<module>/build/test-results/<task>/`.
 - Use `--console=plain -q` to keep output short. When a build fails, look for the first `e: file://…` line or
   `FAILED`.
-- For on-device checks, see `android-app-verify` and `ios-sim-verify`.
+- For on-device flow checks, see `appium-e2e`. For device logs and builds, see `android-app-verify` and `ios-sim-verify`.
 
 ## Reporting
 

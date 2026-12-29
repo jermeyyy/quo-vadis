@@ -74,6 +74,7 @@ You may be one of several workers editing this repository **at the same time**.
 1. Read the brief and any referenced plan section. Locate the target files and the closest existing pattern.
 2. Load the relevant skill:
    - `quo-vadis-internals` for tree, navigator, renderer, registry, KSP or annotation work
+   - `kmp-feature-mvi` for demo screens, destinations and MVI containers
    - `kmp-testing` for tests
    - `jetpack-compose-performance` for recomposition/animation-sensitive renderer code
    - `android-app-verify` / `ios-sim-verify` when the brief asks you to check the demo on a device

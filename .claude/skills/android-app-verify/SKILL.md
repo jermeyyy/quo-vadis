@@ -5,6 +5,9 @@ description: On-device verification of the NavPlayground demo app (Quo Vadis) on
 
 # Verify the demo app on Android (and Desktop)
 
+For flow checks and regressions, use the Appium suite first (`appium-e2e` skill). This skill is for what it doesn't cover:
+logs, process death, foldable layouts, screen recordings, quick exploration and Desktop.
+
 The `android` CLI is faster and more agent-friendly than raw `adb`. Load the `android-cli` skill for the full command
 reference. App facts: applicationId **`com.jermey.navplayground`**, launcher activity
 **`com.jermey.navplayground.MainActivity`** (module `androidApp`, shared UI in `composeApp`), debug APK
@@ -43,7 +46,8 @@ android screen capture -o build/verification/<step>.png
 android screen capture --annotate -o build/verification/<step>-annotated.png   # numbered boxes when layout is insufficient
 ```
 
-Assert on `text` / `content-desc` / `state` from `layout`. Compose nodes have no resource ids.
+Assert on `text` / `content-desc` / `state` from `layout`. Controls with a tag from `DemoTestTags.kt` also expose it
+as their resource id; dialogs and sheets don't.
 
 ## 4. Interact (selectors = comma-separated key=value; case-insensitive substring unless /regex/)
 
