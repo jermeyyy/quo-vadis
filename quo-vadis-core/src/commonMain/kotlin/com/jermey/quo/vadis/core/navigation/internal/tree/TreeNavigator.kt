@@ -609,9 +609,9 @@ class TreeNavigator(
     }
 
     /**
-     * Navigate to a destination and clear the entire backstack.
+     * Navigate to a destination and clear the entire active stack.
      *
-     * @param destination The destination to set as the new root
+     * @param destination The destination to set as the only entry of the active stack
      */
     override fun navigateAndClearAll(destination: NavDestination) {
         val newState = TreeMutator.clearAndPush(_state.value, destination) { generateKey() }

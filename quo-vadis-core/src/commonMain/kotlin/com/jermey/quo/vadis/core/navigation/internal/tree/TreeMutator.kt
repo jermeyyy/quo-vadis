@@ -18,8 +18,10 @@ import com.jermey.quo.vadis.core.navigation.internal.tree.result.TreeOperationRe
 import com.jermey.quo.vadis.core.navigation.internal.tree.util.KeyGenerator
 import com.jermey.quo.vadis.core.navigation.node.NavNode
 import com.jermey.quo.vadis.core.navigation.node.NodeKey
+import com.jermey.quo.vadis.core.navigation.node.StackNode
 import com.jermey.quo.vadis.core.navigation.pane.PaneConfiguration
 import com.jermey.quo.vadis.core.navigation.pane.PaneRole
+import com.jermey.quo.vadis.core.registry.ContainerRegistry
 import com.jermey.quo.vadis.core.registry.PaneRoleRegistry
 import com.jermey.quo.vadis.core.registry.ScopeRegistry
 
@@ -161,6 +163,17 @@ object TreeMutator {
         destination: NavDestination,
         generateKey: NavKeyGenerator = KeyGenerator.Default::generate
     ): NavNode = PushOperations.replaceCurrent(root, destination, generateKey)
+
+    /**
+     * Create a new root stack that holds only the given destination.
+     *
+     * @see PushOperations.createRoot
+     */
+    fun createRoot(
+        destination: NavDestination,
+        containerRegistry: ContainerRegistry = ContainerRegistry.Empty,
+        generateKey: NavKeyGenerator = KeyGenerator.Default::generate
+    ): StackNode = PushOperations.createRoot(destination, containerRegistry, generateKey)
 
     // =========================================================================
     // POP OPERATIONS (delegate to PopOperations)

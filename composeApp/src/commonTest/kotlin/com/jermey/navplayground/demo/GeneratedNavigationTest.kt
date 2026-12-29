@@ -8,14 +8,17 @@ import com.jermey.navplayground.navigation.HomeTab
 import com.jermey.navplayground.navigation.MainTabs
 import com.jermey.navplayground.navigation.MessagesPane
 import com.jermey.navplayground.navigation.NavigationMenuDestination
+import com.jermey.navplayground.navigation.ProfileTab
 import com.jermey.navplayground.navigation.StateDrivenDemoDestination
 import com.jermey.quo.vadis.core.navigation.destination.NavDestination
+import com.jermey.quo.vadis.core.navigation.internal.tree.TreeNavigator
 import com.jermey.quo.vadis.core.navigation.node.NavNode
 import com.jermey.quo.vadis.core.navigation.node.PaneNode
 import com.jermey.quo.vadis.core.navigation.node.ScreenNode
 import com.jermey.quo.vadis.core.navigation.node.StackNode
 import com.jermey.quo.vadis.core.navigation.node.TabNode
 import com.jermey.quo.vadis.core.navigation.pane.PaneRole
+import kotlinx.coroutines.Dispatchers
 import kotlin.reflect.KClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -110,5 +113,22 @@ class GeneratedNavigationTest {
         assertEquals(HomeTab, links.resolve("app://main/home"))
         assertEquals("app://explore/detail/42", links.createUri(ExploreTab.Detail(itemId = "42")))
         assertTrue("messages/conversation/{conversationId}" in links.getRegisteredPatterns())
+    }
+
+    @Test
+    fun setRootDestinationReplacesTheTreeAndBuildsContainers() {
+        val navigator = TreeNavigator(config, build(MainTabs::class), Dispatchers.Unconfined)
+        fun rootContent(): NavNode = assertIs<StackNode>(navigator.state.value).children.single()
+
+        navigator.setRootDestination(AuthFlowDestination.Login)
+        assertEquals(AuthFlowDestination.Login, assertIs<ScreenNode>(rootContent()).destination)
+
+        navigator.setRootDestination(ProfileTab)
+        val tabs = assertIs<TabNode>(rootContent())
+        assertEquals(ProfileTab, startOf(tabs))
+        assertTrue(config.containerRegistry.hasTabsContainer(assertNotNull(tabs.wrapperKey)))
+
+        navigator.setRootDestination(MessagesPane.ConversationList)
+        assertEquals(MessagesPane.ConversationList, startOf(assertIs<PaneNode>(rootContent())))
     }
 }

@@ -584,6 +584,7 @@ export const navigatorInterfaceCode = `interface Navigator {
     fun navigateAndClearTo(destination: NavDestination, clearRoute: String?, inclusive: Boolean)
     fun navigateAndReplace(destination: NavDestination, transition: NavigationTransition?)
     fun navigateAndClearAll(destination: NavDestination)
+    fun setRootDestination(destination: NavDestination, transition: NavigationTransition? = null)
     
     // Deep linking
     fun handleDeepLink(deepLink: DeepLink)
@@ -689,8 +690,11 @@ navigator.navigateAndReplace(
     transition = NavigationTransitions.Fade
 )
 
-// Clear entire backstack
-navigator.navigateAndClearAll(AuthDestination.Login)`;
+// Clear the active stack (surrounding tabs stay)
+navigator.navigateAndClearAll(ProcessDestination.Start)
+
+// Replace the whole tree, for example after logout
+navigator.setRootDestination(AuthDestination.Login)`;
 
 /**
  * TreeMutator operations - advanced tree manipulation examples

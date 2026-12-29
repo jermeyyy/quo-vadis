@@ -157,7 +157,8 @@ internal class DslContainerRegistry(
     ): ContainerInfo? {
         return when (builder) {
             is ContainerBuilder.Stack -> null // Stacks don't create ContainerInfo
-            is ContainerBuilder.Tabs -> createTabContainerInfo(builder, containerClass, 0)
+            is ContainerBuilder.Tabs ->
+                createTabContainerInfo(builder, containerClass, findTabIndex(builder, containerClass))
             is ContainerBuilder.Panes -> createPaneContainerInfo(builder, containerClass)
         }
     }
