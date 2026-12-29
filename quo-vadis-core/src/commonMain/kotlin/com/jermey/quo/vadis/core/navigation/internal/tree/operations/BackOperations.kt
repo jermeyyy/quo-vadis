@@ -11,6 +11,7 @@ import com.jermey.quo.vadis.core.navigation.node.TabNode
 import com.jermey.quo.vadis.core.navigation.node.activeLeaf
 import com.jermey.quo.vadis.core.navigation.node.activeStack
 import com.jermey.quo.vadis.core.navigation.node.findByKey
+import com.jermey.quo.vadis.core.navigation.pane.PaneRole
 import com.jermey.quo.vadis.core.navigation.internal.tree.operations.PaneOperations.popWithPaneBehavior
 import com.jermey.quo.vadis.core.navigation.internal.tree.operations.PopOperations.pop
 import com.jermey.quo.vadis.core.navigation.internal.tree.operations.TreeNodeOperations.removeNode
@@ -259,10 +260,18 @@ object BackOperations {
         // In compact mode, use pane behavior (switch panes, pop within panes)
         return when (val result = popWithPaneBehavior(root)) {
             is PopResult.Popped -> BackResult.Handled(result.newState)
-            // Pane handling exhausted - pop entire PaneNode. For RequiresScaffoldChange, the primary pane is at its
-            // root, so leaving the panes is the only scaffold change left.
-            is PopResult.CannotPop, is PopResult.PaneEmpty, is PopResult.RequiresScaffoldChange ->
+            is PopResult.CannotPop, is PopResult.PaneEmpty -> {
+                // Pane handling exhausted - pop entire PaneNode
                 popEntirePaneNode(root, paneNode)
+            }
+
+            is PopResult.RequiresScaffoldChange -> if (paneNode.activePaneRole == PaneRole.Primary) {
+                // The primary pane is at its root, so leaving the panes is the only scaffold change left
+                popEntirePaneNode(root, paneNode)
+            } else {
+                // The result is from panes nested in another pane of paneNode: popPaneAdaptive shows the primary pane
+                BackResult.CannotHandle
+            }
         }
     }
 
