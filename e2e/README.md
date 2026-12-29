@@ -24,6 +24,9 @@ that navigation, back handling and back gestures work in the running app. Dev-on
   ("Unable to find a device"). Build with `-destination 'platform=iOS Simulator,id=<UDID>'`
   (`xcrun simctl list devices available`) and run with `IOS_UDID=<UDID> IOS_PLATFORM_VERSION=<runtime>`.
 
+To test the demo with the compiler plugin instead of KSP, add `-PquoVadis.backend=compiler` to the Gradle command, and
+`QUO_VADIS_BACKEND=compiler` to the end of the `xcodebuild` command.
+
 The suite installs the app that is already built, so rebuild it after every Kotlin change. It replaces a demo app that is
 already on the device and clears its data for every spec.
 

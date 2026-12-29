@@ -83,7 +83,7 @@ prefixes, optionally scoped: `feat(ksp): …`, `fix: …`, `docs:`, `refactor:`,
 | KSP processor tests | `./gradlew :quo-vadis-ksp:test` |
 | Compiler plugin tests | `./gradlew :quo-vadis-compiler-plugin:test` |
 | Gradle plugin tests | `./gradlew :quo-vadis-gradle-plugin:test` |
-| Demo with the compiler plugin | any demo command plus `-PquoVadis.backend=compiler` |
+| Demo with the compiler plugin | any Gradle demo command plus `-PquoVadis.backend=compiler`; for `xcodebuild`, add `QUO_VADIS_BACKEND=compiler` |
 | iOS compile (one module) | `./gradlew :quo-vadis-core:compileKotlinIosSimulatorArm64` |
 | iOS tests | `./gradlew :quo-vadis-core:iosSimulatorArm64Test` |
 | All tests, all targets | `./gradlew allTests` (per module) / `./gradlew check` (root, includes detekt) |
