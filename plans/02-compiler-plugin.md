@@ -176,7 +176,7 @@ old branch large); replacing KSP in one step (compiler plugin APIs are unstable 
 
 - **B1** Automatic multi-module config discovery.
 - **B2** Incremental compilation for the compiler backend.
-- **B3** Fix the KSP differences listed in finding 4 (deep link parameters first, then panes).
+- **B3** Fix the KSP differences listed in finding 4: deep links done, panes in review (QUOVA-30).
 
 ## Verification
 
