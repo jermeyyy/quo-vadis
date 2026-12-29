@@ -52,6 +52,8 @@ private class TestConfig(private val block: GeneratedConfigSpec.() -> Unit) : Ge
         spec.block()
     }
 
+    override fun addDependencies(dependencies: GeneratedDependencies) = Unit
+
     override fun deepLinkHandler() = DeepLinkRegistry.Empty
 
     override fun hasScreen(destination: NavDestination) = destination is HomeStack

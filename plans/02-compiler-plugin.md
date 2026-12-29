@@ -24,8 +24,8 @@ Assumed, not yet confirmed:
 ## Out of scope
 
 - Removing or deprecating KSP.
-- Automatic multi-module discovery (`@NavigationRoot`, `navigationConfig<T>()`) from the old branch. Modules are still
-  combined with `+`. Backlog.
+- Automatic multi-module discovery (`@NavigationRoot`, `navigationConfig<T>()`) from the old branch. Done later in
+  another way, see "Multi-module discovery".
 - Mixing both backends in one module. It is a build error.
 - JS and Wasm targets.
 
@@ -114,6 +114,18 @@ Not done: an index of destinations from earlier builds, so that annotated files 
 platform-only edits incremental by default, but the index can become stale. The Gradle plugin also doesn't turn on
 Kotlin's option for common sources, because that is the app's decision.
 
+### Multi-module discovery (B1, 2026-12-29)
+
+Karol chose `withDependencies()` for both backends, with `+` kept. Each generated config lists the configs that the
+compiler sees in the package `com.jermey.quo.vadis.generated`, and `withDependencies()` walks from module to module.
+
+- **Why not only from the app, as `@NavigationRoot` did:** for a module behind an `implementation` dependency, the
+  compiler sees the config on iOS but not on the JVM. The module between them sees it on both.
+- **Listing the package** works through FIR's `symbolNamesProvider`. The IR plugin API only finds classes by name.
+- **Incremental builds:** a new config in a dependency affects no file, so Kotlin wouldn't call the plugin. The Gradle
+  plugin registers the names of the configs in the module's libraries as a task input. Kotlin rebuilds the module when
+  that input changes, and only then.
+
 ## Technical approach
 
 ```
@@ -198,7 +210,7 @@ old branch large); replacing KSP in one step (compiler plugin APIs are unstable 
 
 ### Backlog
 
-- **B1** Automatic multi-module config discovery.
+- **B1** Automatic multi-module config discovery. Done (QUOVA-28), see "Multi-module discovery".
 - **B2** Incremental compilation for the compiler backend. Done, see "Incremental compilation" above.
 - **B3** Fix the KSP differences listed in finding 4 (deep link parameters first, then panes).
 

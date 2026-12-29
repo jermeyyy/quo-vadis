@@ -46,8 +46,13 @@ internal object QuoVadisDeclarationKey : GeneratedDeclarationKey() {
  */
 internal class GeneratedObjectsFirExtension(
     session: FirSession,
-    names: GeneratedNames
+    names: GeneratedNames,
+    dependencyConfigs: DependencyConfigs
 ) : FirDeclarationGenerationExtension(session) {
+
+    init {
+        dependencyConfigs.sessions += session
+    }
 
     private val types = GeneratedMemberTypes(session)
     private val objects = mapOf(
@@ -101,8 +106,11 @@ internal class GeneratedObjectsFirExtension(
     }
 
     companion object {
-        fun factory(names: GeneratedNames): (FirSession) -> GeneratedObjectsFirExtension =
-            { session -> GeneratedObjectsFirExtension(session, names) }
+        fun factory(
+            names: GeneratedNames,
+            dependencyConfigs: DependencyConfigs
+        ): (FirSession) -> GeneratedObjectsFirExtension =
+            { session -> GeneratedObjectsFirExtension(session, names, dependencyConfigs) }
     }
 }
 
@@ -127,6 +135,10 @@ private class GeneratedMemberTypes(private val session: FirSession) {
         GeneratedMembers.CONFIGURE to GeneratedFunction(
             unit,
             listOf("spec" to QuoVadisClassIds.GENERATED_CONFIG_SPEC.constructClassLikeType())
+        ),
+        GeneratedMembers.ADD_DEPENDENCIES to GeneratedFunction(
+            unit,
+            listOf("dependencies" to QuoVadisClassIds.GENERATED_DEPENDENCIES.constructClassLikeType())
         ),
         GeneratedMembers.DEEP_LINK_HANDLER to GeneratedFunction(
             QuoVadisClassIds.DEEP_LINK_REGISTRY.constructClassLikeType(),

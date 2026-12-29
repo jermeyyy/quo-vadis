@@ -58,8 +58,8 @@ import kotlin.reflect.KClass
  * @param secondary The overlay config (higher priority)
  */
 class CompositeNavigationConfig(
-    private val primary: NavigationConfig,
-    private val secondary: NavigationConfig
+    internal val primary: NavigationConfig,
+    internal val secondary: NavigationConfig
 ) : NavigationConfig {
 
     init {

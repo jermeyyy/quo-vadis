@@ -55,9 +55,20 @@ abstract class GeneratedNavigationConfig @InternalQuoVadisApi constructor() : Na
 
     override val paneRoleRegistry: PaneRoleRegistry get() = spec.paneRoleRegistry
 
+    @InternalQuoVadisApi
+    override val dependencies: List<NavigationConfig>
+        get() = GeneratedDependencies().also(::addDependencies).configs
+
     /** Describes the containers, scopes, transitions and modals of this module. Called once, on first use. */
     @InternalQuoVadisApi
     protected abstract fun configure(spec: GeneratedConfigSpec)
+
+    /**
+     * Adds the generated configs of the modules that this module depends on. Not part of [configure], so that they are
+     * only loaded when [dependencies] is used.
+     */
+    @InternalQuoVadisApi
+    protected abstract fun addDependencies(dependencies: GeneratedDependencies)
 
     /** Returns the deep link handler generated for this module. */
     @InternalQuoVadisApi
@@ -138,5 +149,17 @@ abstract class GeneratedNavigationConfig @InternalQuoVadisApi constructor() : Na
         override fun hasTabsContainer(tabNodeKey: String): Boolean = tabNodeKey in spec.tabsWrapperKeys
 
         override fun hasPaneContainer(paneNodeKey: String): Boolean = paneNodeKey in spec.paneWrapperKeys
+    }
+}
+
+/** Receives the generated configs of the modules that a module depends on. */
+@InternalQuoVadisApi
+class GeneratedDependencies internal constructor() {
+
+    internal val configs = mutableListOf<NavigationConfig>()
+
+    /** Adds the config of a module. */
+    fun add(config: NavigationConfig) {
+        configs += config
     }
 }

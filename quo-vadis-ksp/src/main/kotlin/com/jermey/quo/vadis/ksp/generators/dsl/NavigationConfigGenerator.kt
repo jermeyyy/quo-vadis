@@ -37,6 +37,7 @@ import com.squareup.kotlinpoet.UNIT
 import com.squareup.kotlinpoet.WildcardTypeName
 import com.squareup.kotlinpoet.asTypeName
 import com.squareup.kotlinpoet.ksp.toClassName
+import com.squareup.kotlinpoet.joinToCode
 
 /**
  * Main generator for the unified `GeneratedNavigationConfig.kt` file.
@@ -133,6 +134,7 @@ class NavigationConfigGenerator(
      * @property modals List of modal info from @Modal annotations
      * @property wrappers List of wrapper info from @TabsContainer/@PaneContainer annotations
      * @property destinations List of all destination info from @Destination annotations
+     * @property dependencyConfigs Generated configs of the modules that this module depends on
      */
     data class NavigationData(
         val screens: List<ScreenInfo>,
@@ -142,7 +144,8 @@ class NavigationConfigGenerator(
         val transitions: List<TransitionInfo>,
         val modals: List<ModalInfo>,
         val wrappers: List<ContainerInfoModel>,
-        val destinations: List<DestinationInfo>
+        val destinations: List<DestinationInfo>,
+        val dependencyConfigs: List<ClassName> = emptyList()
     ) {
         /**
          * Creates an empty NavigationData instance.
@@ -313,6 +316,7 @@ class NavigationConfigGenerator(
             .addProperties(buildDelegationProperties())
             .addProperty(buildDeepLinkRegistryProperty(hasRoutes))
             .addProperty(buildPaneRoleRegistryProperty(paneRoleData))
+            .addProperty(buildDependenciesProperty(data.dependencyConfigs))
             .addFunction(buildSetNodeResolverFunction())
             .addFunction(buildBuildNavNodeFunction())
             .addFunction(buildPlusFunction())
@@ -620,6 +624,23 @@ class NavigationConfigGenerator(
         return PropertySpec.builder(name, propertyType)
             .addModifiers(KModifier.OVERRIDE)
             .initializer("baseConfig.$name")
+            .build()
+    }
+
+    /**
+     * Builds the `dependencies` property, which `withDependencies()` reads. It has a getter instead of an initializer,
+     * so that the other configs are only loaded when it is used.
+     */
+    internal fun buildDependenciesProperty(configs: List<ClassName>): PropertySpec {
+        val internalApi = ClassName("com.jermey.quo.vadis.core", "InternalQuoVadisApi")
+        val type = ClassName("kotlin.collections", "List").parameterizedBy(QuoVadisClassNames.NAVIGATION_CONFIG)
+        val getter = FunSpec.getterBuilder()
+            .addStatement("return listOf(%L)", configs.map { CodeBlock.of("%T", it) }.joinToCode())
+            .build()
+        return PropertySpec.builder("dependencies", type)
+            .addModifiers(KModifier.OVERRIDE)
+            .addAnnotation(internalApi)
+            .getter(getter)
             .build()
     }
 

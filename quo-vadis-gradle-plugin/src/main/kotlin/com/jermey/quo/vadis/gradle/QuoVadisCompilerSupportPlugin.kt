@@ -1,5 +1,6 @@
 package com.jermey.quo.vadis.gradle
 
+import com.jermey.quo.vadis.gradle.internal.findGeneratedConfigs
 import org.gradle.api.Project
 import org.gradle.api.provider.Provider
 import org.gradle.kotlin.dsl.getByType
@@ -8,6 +9,7 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinCompilerPluginSupportPlugin
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.SubpluginArtifact
 import org.jetbrains.kotlin.gradle.plugin.SubpluginOption
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 /**
  * Adds the Quo Vadis compiler plugin to the Kotlin compilations of modules that use [QuoVadisBackend.COMPILER].
@@ -37,6 +39,7 @@ class QuoVadisCompilerSupportPlugin : KotlinCompilerPluginSupportPlugin {
             if (project.pluginManager.hasPlugin(COMPOSE_GRADLE_PLUGIN)) {
                 compilerOptions.freeCompilerArgs.add("-Xcompiler-plugin-order=$PLUGIN_ID>$COMPOSE_PLUGIN_ID")
             }
+            if (this is KotlinCompile) rebuildWhenDependencyConfigsChange(this)
         }
         if (extension.useLocalKsp.get()) useLocalCompilerPlugin(project)
         return project.provider {
@@ -46,6 +49,14 @@ class QuoVadisCompilerSupportPlugin : KotlinCompilerPluginSupportPlugin {
                 SubpluginOption("validation", extension.kspValidation.get().toString())
             )
         }
+    }
+
+    /**
+     * The generated config lists the configs of other modules. An incremental build that only finds a new or removed
+     * config doesn't call the compiler plugin, but Kotlin rebuilds the module when another input has changed.
+     */
+    private fun rebuildWhenDependencyConfigsChange(task: KotlinCompile) {
+        task.inputs.property("quoVadis.dependencyConfigs", task.libraries.elements.map(::findGeneratedConfigs))
     }
 
     private fun useLocalCompilerPlugin(project: Project) {

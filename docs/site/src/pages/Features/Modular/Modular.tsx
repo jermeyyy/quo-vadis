@@ -34,9 +34,8 @@ quoVadis {
 const combiningConfigsCode = `// app/src/commonMain/kotlin/DI.kt
 val navigationModule = module {
     single<NavigationConfig> {
-        AppNavigationConfig +      // App module screens
-            Feature1NavigationConfig +  // Feature 1 module
-            Feature2NavigationConfig    // Feature 2 module
+        // The app's config and the configs of all modules it depends on
+        AppNavigationConfig.withDependencies()
     }
     
     single<Navigator> {
@@ -45,6 +44,9 @@ val navigationModule = module {
         TreeNavigator(config = config, initialState = initialState)
     }
 }`
+
+const manualConfigsCode = `val ordered = Feature2NavigationConfig + Feature1NavigationConfig + AppNavigationConfig
+val extended = AppNavigationConfig.withDependencies() + dynamicConfig`
 
 const navigationConfigInterface = `interface NavigationConfig {
     val screenRegistry: ScreenRegistry
@@ -167,15 +169,24 @@ export default function Modular() {
       <section>
         <h2 id="combining-configs">Combining Configurations</h2>
         <p>
-          Use the <code>+</code> operator to combine NavigationConfig instances from 
-          multiple modules. This is typically done in your app module's dependency 
-          injection setup:
+          Call <code>withDependencies()</code> on the config of your app module. It adds the
+          configs of all modules that the app depends on, directly or through other modules.
+          This is typically done in your app module's dependency injection setup:
         </p>
         <CodeBlock code={combiningConfigsCode} language="kotlin" />
         <p>
-          <strong>Priority rule:</strong> The right-hand config takes priority for 
-          duplicate registrations. This allows feature modules to override app-level 
-          defaults when needed.
+          <strong>Priority rule:</strong> Every module comes after the modules it depends on, and
+          later configs take priority for duplicate registrations. The app comes last, so it can
+          override the defaults of its features.
+        </p>
+        <p>
+          To choose the order yourself, or to add a hand-written config, use
+          the <code>+</code> operator. The right-hand config takes priority:
+        </p>
+        <CodeBlock code={manualConfigsCode} language="kotlin" />
+        <p>
+          With KSP, <code>withDependencies()</code> only finds dependencies of <code>commonMain</code>.
+          Add modules that only a platform source set depends on with <code>+</code>.
         </p>
       </section>
 
