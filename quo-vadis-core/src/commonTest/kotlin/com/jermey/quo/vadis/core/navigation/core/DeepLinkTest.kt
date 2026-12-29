@@ -84,6 +84,35 @@ class DeepLinkTest : FunSpec({
         deepLink.queryParams["sort"] shouldBe "date"
     }
 
+    test("parse decodes query names and values") {
+        DeepLink.parse("app://search?q=john%20doe&a%26b=1%2F2%3D%25").queryParams shouldBe
+            mapOf("q" to "john doe", "a&b" to "1/2=%")
+    }
+
+    test("parse decodes UTF-8 sequences in either hex case") {
+        DeepLink.parse("app://search?q=za%C5%BC%c3%b3%C5%82%C4%87%20%F0%9F%9A%80").queryParams["q"] shouldBe
+            "zażółć \uD83D\uDE80"
+    }
+
+    test("parse keeps percent signs that don't start an escape sequence") {
+        DeepLink.parse("app://sale?off=50%&code=%zz%2").queryParams shouldBe mapOf("off" to "50%", "code" to "%zz%2")
+    }
+
+    test("parse keeps equals signs in query values") {
+        DeepLink.parse("app://open?token=YWJj==").queryParams["token"] shouldBe "YWJj=="
+    }
+
+    test("parse keeps the path encoded, so that an encoded slash doesn't separate segments") {
+        DeepLink.parse("app://file/a%2Fb").path shouldBe "file/a%2Fb"
+    }
+
+    test("uri encodes query names and values") {
+        val deepLink = DeepLink(scheme = "app", path = "file/a%2Fb", queryParams = mapOf("a&b" to "ż 1+1=2 a-b._~"))
+
+        deepLink.uri shouldBe "app://file/a%2Fb?a%26b=%C5%BC%201%2B1%3D2%20a-b._~"
+        DeepLink.parse(deepLink.uri) shouldBe deepLink
+    }
+
     test("parse handles leading slash in path") {
         val deepLink = DeepLink.parse("app:///profile/123")
         deepLink.path shouldBe "profile/123" // Leading slashes trimmed

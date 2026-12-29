@@ -177,6 +177,11 @@ export default function DeepLinks() {
           Missing or invalid values of parameters with a default keep that default. If a required
           parameter is missing or invalid, the link doesn't match the destination.
         </p>
+        <p>
+          Values are percent-encoded in URIs and decoded for your destination, so{' '}
+          <code>app://products/detail/a%2Fb%20c</code> sets <code>id</code> to <code>a/b c</code>.
+          Write a space as <code>%20</code>, because <code>+</code> stays a plus sign.
+        </p>
       </section>
 
       <section>
@@ -196,7 +201,7 @@ export default function DeepLinks() {
             <tr>
               <td><code>String</code></td>
               <td>Direct</td>
-              <td>No conversion</td>
+              <td>Percent-encoded in URIs, like all values</td>
             </tr>
             <tr>
               <td><code>Int</code>, <code>Long</code>, <code>Float</code>, <code>Double</code></td>

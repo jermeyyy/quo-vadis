@@ -742,12 +742,12 @@
   {
     "title": "Deep Links › @Argument for Deep Links",
     "route": "/features/deep-links#argument-annotation",
-    "content": "The @Argument annotation configures how parameters are extracted from deep links and serialized for navigation state. kotlin @Destination(route = \"products/detail/{id}\") data class Detail( @Argument val id: String, // Required, maps to {id} @Argument(key = \"ref\") val referrer: String? = null, // Custom key @Argument(optional = true) val showReviews: Boolean = false // Optional ) : ProductsDestination() // Deep link: app://products/detail/123?ref=home&showReviews=true Missing or invalid values of parameters with a default keep that default. If a required parameter is missing or invalid, the link doesn't match the destination."
+    "content": "The @Argument annotation configures how parameters are extracted from deep links and serialized for navigation state. kotlin @Destination(route = \"products/detail/{id}\") data class Detail( @Argument val id: String, // Required, maps to {id} @Argument(key = \"ref\") val referrer: String? = null, // Custom key @Argument(optional = true) val showReviews: Boolean = false // Optional ) : ProductsDestination() // Deep link: app://products/detail/123?ref=home&showReviews=true Missing or invalid values of parameters with a default keep that default. If a required parameter is missing or invalid, the link doesn't match the destination. Values are percent-encoded in URIs and decoded for your destination, so app://products/detail/a%2Fb%20c sets id to a/b c. Write a space as %20, because + stays a plus sign."
   },
   {
     "title": "Deep Links › Supported Argument Types",
     "route": "/features/deep-links#supported-argument-types",
-    "content": "Quo Vadis automatically handles serialization and deserialization for common types: Type Serialization Notes String Direct No conversion Int, Long, Float, Double .toString() / .toXxx() Numeric conversion Boolean \"true\" / \"false\" Case-insensitive Enum<T> .name / enumValueOf() Enum name @Serializable JSON kotlinx.serialization List<T>, Set<T> JSON Where T is serializable"
+    "content": "Quo Vadis automatically handles serialization and deserialization for common types: Type Serialization Notes String Direct Percent-encoded in URIs, like all values Int, Long, Float, Double .toString() / .toXxx() Numeric conversion Boolean \"true\" / \"false\" Case-insensitive Enum<T> .name / enumValueOf() Enum name @Serializable JSON kotlinx.serialization List<T>, Set<T> JSON Where T is serializable"
   },
   {
     "title": "Deep Links › Handling Deep Links",

@@ -599,6 +599,21 @@ val deepLink = DeepLink.parse("app://search/results?query=kotlin&page=2")
 navigator.handleDeepLink(deepLink)
 ```
 
+### Special characters in values
+
+Parameter values in URIs are percent-encoded as UTF-8. Destinations and `register` factories receive decoded values, and
+`createUri` encodes them, so values with `/`, `&`, `=`, `%` or spaces survive a round trip:
+
+```kotlin
+navigator.handleDeepLink("app://promo/50%25%20off")   // params["code"] == "50% off"
+```
+
+- Encode values if you build a URI yourself, but don't encode the values of a destination: they would be encoded twice.
+- `+` stays a plus sign. Write a space as `%20`.
+- A `%` that doesn't start an escape sequence is kept, as in `50%`.
+- `DeepLink.path` stays encoded, because a decoded `/` would look like a separator. `DeepLink.queryParams` is decoded.
+- Literal parts of a route are compared as they are written, without encoding or decoding.
+
 ### getDeepLinkRegistry(): DeepLinkRegistry
 
 Access the registry for runtime pattern registration:

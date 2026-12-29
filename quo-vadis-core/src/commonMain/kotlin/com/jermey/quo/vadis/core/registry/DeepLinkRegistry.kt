@@ -15,6 +15,8 @@ interface DeepLinkRegistry {
     /**
      * Resolve a deep link URI to a destination.
      *
+     * Percent-encoded parameter values are decoded.
+     *
      * @param uri The full URI string (e.g., "app://profile/123?ref=email")
      * @return The destination if matched, null otherwise
      */
@@ -32,7 +34,7 @@ interface DeepLinkRegistry {
      * Register a runtime deep link pattern with a destination factory.
      *
      * @param pattern Route pattern (e.g., "profile/{userId}")
-     * @param factory Factory function that creates a destination from extracted parameters
+     * @param factory Factory function that creates a destination from extracted, decoded parameters
      */
     fun register(
         pattern: String,
@@ -43,7 +45,7 @@ interface DeepLinkRegistry {
      * Register a runtime deep link pattern with navigation action.
      *
      * @param pattern Route pattern (e.g., "profile/{userId}")
-     * @param action Action to execute with navigator and extracted parameters
+     * @param action Action to execute with navigator and extracted, decoded parameters
      */
     fun registerAction(
         pattern: String,
@@ -61,6 +63,8 @@ interface DeepLinkRegistry {
 
     /**
      * Create a deep link URI from a destination.
+     *
+     * Parameter values are percent-encoded, so that [resolve] returns an equal destination.
      *
      * @param destination The destination to create a URI for
      * @param scheme The URI scheme (default: "app")

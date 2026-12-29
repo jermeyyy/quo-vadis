@@ -1,6 +1,7 @@
 package com.jermey.quo.vadis.core.navigation.core
 
 import com.jermey.quo.vadis.core.InternalQuoVadisApi
+import com.jermey.quo.vadis.core.navigation.FakeNavigator
 import com.jermey.quo.vadis.core.registry.internal.CompositeDeepLinkRegistry
 import com.jermey.quo.vadis.core.registry.internal.RuntimeDeepLinkRegistry
 import com.jermey.quo.vadis.core.navigation.destination.DeepLink
@@ -61,6 +62,22 @@ class RuntimeDeepLinkRegistryTest : FunSpec({
         (destination is TestDestination).shouldBeTrue()
         (destination as TestDestination).id shouldBe "123"
         destination.ref shouldBe "email"
+    }
+
+    test("resolve decodes path and query values once") {
+        val registry = RuntimeDeepLinkRegistry()
+        registry.register("profile/{id}") { params -> TestDestination(id = params["id"]!!, ref = params["ref"]) }
+
+        registry.resolve("app://profile/a%2Fb%2520c?ref=x%26y%2520z") shouldBe TestDestination("a/b%20c", "x&y%20z")
+    }
+
+    test("actions receive decoded values") {
+        val registry = RuntimeDeepLinkRegistry()
+        var received = emptyMap<String, String>()
+        registry.registerAction("search/{term}") { _, params -> received = params }
+
+        registry.handle("app://search/john%20doe?tag=a%26b", FakeNavigator()).shouldBeTrue()
+        received shouldBe mapOf("term" to "john doe", "tag" to "a&b")
     }
 
     test("resolve returns null for unmatched patterns") {

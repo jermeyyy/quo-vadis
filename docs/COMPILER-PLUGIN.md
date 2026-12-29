@@ -78,8 +78,6 @@ Besides the rules in [ANNOTATIONS.md](ANNOTATIONS.md#validation--error-messages)
   Gradle plugin therefore compiles the whole module after a change. Modules that don't use the backend aren't affected.
 - **Main code of Kotlin Multiplatform modules only.** Annotated declarations in tests are ignored. Without the Quo
   Vadis Gradle plugin, the compiler plugin isn't supported.
-- **No URI encoding.** As with KSP, values in deep links aren't percent-encoded or decoded, so values with characters such
-  as `/`, `&` or `=` don't survive `createUri`.
 
 ## How it works
 
