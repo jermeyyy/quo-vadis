@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Navigator.setRootDestination(destination, transition)` replaces the whole navigation tree, for example after login or logout ([#37](https://github.com/jermeyyy/quo-vadis/issues/37)). It removes surrounding tabs and panes, and creates the container of a tab or pane destination. It has a default implementation, so custom `Navigator` implementations keep compiling. `navigateAndClearAll` is unchanged: it clears only the active stack, and its documentation now says so.
 - **Experimental compiler plugin backend**: the new `quo-vadis-compiler-plugin` generates the navigation configuration and deep link handler inside the Kotlin compiler, from the same annotations and with the same names as KSP. Opt in with `quoVadis { backend = QuoVadisBackend.COMPILER }` or the Gradle property `quoVadis.backend=compiler`; the KSP plugin is then not needed. KSP stays the default. See [docs/COMPILER-PLUGIN.md](docs/COMPILER-PLUGIN.md) for differences and limits.
 - `quo-vadis-core` contains the runtime base classes for the compiler plugin backend (`com.jermey.quo.vadis.core.codegen`). They are for generated code only.
 
@@ -38,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Navigating to a tab container itself, for example `navigate(MainTabs)`, now opens its default tab (`isDefault = true` or `initialTab`). Previously it always opened the first tab.
 - **Deep links with parameters (KSP)**: routes with a path parameter, such as `home/detail/{id}`, now match. Previously the generated handler never matched them.
   - Query names that differ from the placeholder work: `search?q={query}` sets `query` to the value of `q`. Routes with a query part now match by their path.
   - Missing or invalid values of parameters with a default keep that default, also for non-null types such as `page: Int = 1`. Previously the generated code for `?page={page}` with such a parameter did not compile.

@@ -18,6 +18,8 @@ import com.jermey.quo.vadis.core.navigation.node.activePathToLeaf
 import com.jermey.quo.vadis.core.navigation.node.activeStack
 import com.jermey.quo.vadis.core.navigation.node.findByKey
 import com.jermey.quo.vadis.core.navigation.pane.PaneRole
+import com.jermey.quo.vadis.core.registry.ContainerInfo
+import com.jermey.quo.vadis.core.registry.ContainerRegistry
 import com.jermey.quo.vadis.core.registry.PaneRoleRegistry
 import com.jermey.quo.vadis.core.registry.ScopeRegistry
 import kotlin.random.Random
@@ -231,6 +233,32 @@ object PushOperations {
 
         val newStack = targetStack.copy(children = listOf(newScreen))
         return replaceNode(root, targetStack.key, newStack).getOrElse(root)
+    }
+
+    /**
+     * Create a new root stack that holds only the given destination.
+     *
+     * If [containerRegistry] has a tab or pane container for the destination, the stack
+     * holds that container. Otherwise it holds a single screen.
+     *
+     * @param destination The destination to set as the root
+     * @param containerRegistry Registry that provides the container for the destination, if any
+     * @param generateKey Function to generate unique keys for new nodes
+     * @return A root StackNode (no parent) with a new key and one child
+     */
+    fun createRoot(
+        destination: NavDestination,
+        containerRegistry: ContainerRegistry = ContainerRegistry.Empty,
+        generateKey: NavKeyGenerator = keyGenerator
+    ): StackNode {
+        val rootKey = generateKey()
+        val childKey = generateKey()
+        val child = when (val info = containerRegistry.getContainerInfo(destination)) {
+            is ContainerInfo.TabContainer -> info.builder(childKey, rootKey, info.initialTabIndex, destination)
+            is ContainerInfo.PaneContainer -> info.builder(childKey, rootKey, destination)
+            null -> ScreenNode(key = childKey, parentKey = rootKey, destination = destination)
+        }
+        return StackNode(key = rootKey, parentKey = null, children = listOf(child))
     }
 
     /**

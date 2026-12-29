@@ -5,6 +5,7 @@ import com.jermey.quo.vadis.core.InternalQuoVadisApi
 import com.jermey.quo.vadis.core.navigation.config.NavigationConfig
 import com.jermey.quo.vadis.core.navigation.destination.DeepLink
 import com.jermey.quo.vadis.core.navigation.destination.NavDestination
+import com.jermey.quo.vadis.core.navigation.internal.tree.TreeMutator
 import com.jermey.quo.vadis.core.navigation.node.NavNode
 import com.jermey.quo.vadis.core.navigation.transition.NavigationTransition
 import com.jermey.quo.vadis.core.registry.DeepLinkRegistry
@@ -173,9 +174,45 @@ interface Navigator : BackPressHandler {
     /**
      * Navigate to a destination and clear the entire active stack.
      *
-     * @param destination The destination to set as the new root
+     * Only the deepest active stack is cleared. Containers around it stay: inside a tab,
+     * the tab container and the other tabs are kept. The destination is always added as a
+     * plain screen, so a tab or pane container is not created for it.
+     *
+     * To replace the whole navigation tree, use [setRootDestination].
+     *
+     * @param destination The destination to set as the only entry of the active stack
      */
     fun navigateAndClearAll(destination: NavDestination)
+
+    /**
+     * Replace the whole navigation tree with a new root destination.
+     *
+     * Every screen, tab and pane container in the current tree is removed and destroyed, and
+     * pending results of the removed screens are cancelled. Use it to switch between
+     * separate parts of an app, for example after login or logout:
+     *
+     * ```kotlin
+     * // Log out from inside a tab: the tabs are gone, only Login is left
+     * navigator.setRootDestination(AuthDestination.Login)
+     *
+     * // Log in: MainTabs becomes the root, with fresh tabs
+     * navigator.setRootDestination(MainTabs)
+     * ```
+     *
+     * A destination that belongs to a tab or pane container gets that container, as with
+     * [navigate]. For a tab destination, the container opens on the tab that holds it.
+     *
+     * The change animates as forward navigation. To clear only the active stack and
+     * keep the containers around it, use [navigateAndClearAll].
+     *
+     * @param destination The destination to set as the new root
+     * @param transition Optional transition animation (defaults to destination's transition)
+     */
+    @OptIn(InternalQuoVadisApi::class)
+    fun setRootDestination(destination: NavDestination, transition: NavigationTransition? = null) {
+        val newRoot = TreeMutator.createRoot(destination, config.containerRegistry)
+        updateState(newRoot, transition ?: destination.transition)
+    }
 
     // =========================================================================
     // DEEP LINK & GRAPH REGISTRATION

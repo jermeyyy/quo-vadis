@@ -454,6 +454,7 @@ interface Navigator {
     // Advanced navigation
     fun navigateAndClearTo(destination: NavDestination)
     fun navigateAndReplace(destination: NavDestination)
+    fun setRootDestination(destination: NavDestination)
     
     // Pane navigation
     fun navigateToPane(role: PaneRole, destination: NavDestination)

@@ -35,8 +35,8 @@ StackNode (root)
 
 `Navigator` is the public interface. It exposes `state: StateFlow<NavNode>`, `currentDestination`,
 `previousDestination`, `canNavigateBack` and `config: NavigationConfig`, and provides `navigate`, `navigateBack`,
-`navigateAndClearTo`, `navigateAndReplace`, `navigateAndClearAll`, `handleDeepLink`, `getDeepLinkRegistry` and
-`updateState`. `PaneNavigator` adds pane operations and `BackPressHandler` handles back dispatch.
+`navigateAndClearTo`, `navigateAndReplace`, `navigateAndClearAll` (active stack only), `setRootDestination` (whole
+tree), `handleDeepLink`, `getDeepLinkRegistry` and `updateState`. `PaneNavigator` adds pane operations and `BackPressHandler` handles back dispatch.
 `TreeNavigator(config, initialState)` (`navigation/internal/tree/TreeNavigator.kt`) is the implementation. It works
 together with `TreeDiffCalculator` + `LifecycleNotifier` (which nodes appeared or disappeared → lifecycle calls),
 `TransitionManager`/`TransitionController` and `ScreenKeyCollector`. In the demo the navigator is created in

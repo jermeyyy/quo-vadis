@@ -203,11 +203,24 @@ fun clearAndPush(
 **Use Case - Return to Home:**
 
 ```kotlin
-// Clear everything and show home
+// Clear the active stack and show home
 val newTree = TreeMutator.clearAndPush(
     root = currentTree,
     destination = HomeDestination
 )
+```
+
+### `createRoot()`
+
+Create a new root stack that holds only the given destination. `Navigator.setRootDestination()` uses it to replace the
+whole tree. With a `ContainerRegistry`, a destination that belongs to a tab or pane container gets that container.
+
+```kotlin
+fun createRoot(
+    destination: NavDestination,
+    containerRegistry: ContainerRegistry = ContainerRegistry.Empty,
+    generateKey: NavKeyGenerator = KeyGenerator.Default::generate
+): StackNode
 ```
 
 ### `clearStackAndPush()`

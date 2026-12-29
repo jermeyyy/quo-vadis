@@ -186,6 +186,11 @@ class FakeNavigator(
         initializeWithDestination(destination)
     }
 
+    override fun setRootDestination(destination: NavDestination, transition: NavigationTransition?) {
+        navigationCalls.add(NavigationCall.SetRootDestination(destination, transition))
+        super.setRootDestination(destination, transition)
+    }
+
     override fun handleDeepLink(deepLink: DeepLink) {
         navigationCalls.add(NavigationCall.HandleDeepLink(deepLink))
         // Default implementation does nothing in tests
@@ -356,6 +361,11 @@ sealed class NavigationCall {
     ) : NavigationCall()
 
     data class NavigateAndClearAll(val destination: NavDestination) : NavigationCall()
+
+    data class SetRootDestination(
+        val destination: NavDestination,
+        val transition: NavigationTransition?
+    ) : NavigationCall()
 
     data class HandleDeepLink(val deepLink: DeepLink) : NavigationCall()
 

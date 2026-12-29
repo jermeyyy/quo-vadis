@@ -57,6 +57,7 @@ interface Navigator : BackPressHandler {
     fun navigateAndClearTo(destination: NavDestination, clearRoute: String?, inclusive: Boolean)
     fun navigateAndReplace(destination: NavDestination, transition: NavigationTransition?)
     fun navigateAndClearAll(destination: NavDestination)
+    fun setRootDestination(destination: NavDestination, transition: NavigationTransition? = null)
     fun handleDeepLink(uri: String): Boolean
     fun handleDeepLink(deepLink: DeepLink)
     fun getDeepLinkRegistry(): DeepLinkRegistry
@@ -375,15 +376,37 @@ navigator.navigateAndReplace(ProcessDestination.Step2)
 
 #### navigateAndClearAll(destination)
 
-Reset navigation to a single destination (clear entire backstack):
+Clear the active stack and show a single destination in it:
 
 ```kotlin
-// After logout - reset to login
-navigator.navigateAndClearAll(AuthDestination.Login)
-
-// After onboarding - reset to main
-navigator.navigateAndClearAll(MainTabs.HomeTab)
+// Restart a wizard that runs in the current stack
+navigator.navigateAndClearAll(ProcessDestination.Start)
 ```
+
+Only the deepest active stack is cleared. Inside a tab, the tab container and the other tabs stay. The destination is
+added as a plain screen, without a tab or pane container. To replace everything, use `setRootDestination`.
+
+#### setRootDestination(destination, transition?)
+
+Replace the whole navigation tree with a new root:
+
+```kotlin
+// After logout - remove the tabs and show login
+navigator.setRootDestination(AuthDestination.Login)
+
+// After onboarding - make the main tabs the root
+navigator.setRootDestination(MainTabs.HomeTab)
+```
+
+All current screens and containers are destroyed, and pending results are cancelled. A destination that belongs to a
+`@Tabs` or `@Pane` container gets a new container, opened on the tab that holds the destination. The change animates as
+forward navigation, with the destination's transition unless you pass one.
+
+| | `navigateAndClearAll` | `setRootDestination` |
+|---|---|---|
+| Clears | The active stack | The whole tree |
+| Surrounding tabs and panes | Kept | Removed |
+| Creates a container for the destination | No | Yes |
 
 ---
 
@@ -915,7 +938,7 @@ class ProfileContainer(
                 }
                 is ProfileIntent.Logout -> {
                     repository.logout()
-                    navigator.navigateAndClearAll(AuthDestination.Login)
+                    navigator.setRootDestination(AuthDestination.Login)
                 }
                 // ... other intents
             }
@@ -931,7 +954,7 @@ fun handleNavigation(navigator: Navigator, user: User?) {
     when {
         user == null -> {
             // Not logged in - go to auth
-            navigator.navigateAndClearAll(AuthDestination.Login)
+            navigator.setRootDestination(AuthDestination.Login)
         }
         !user.hasCompletedOnboarding -> {
             // Needs onboarding
@@ -958,8 +981,8 @@ class AuthGuardContainer(
         coroutineScope.launch {
             authRepository.isAuthenticated.collect { isAuth ->
                 if (!isAuth) {
-                    // Force logout - clear and go to login
-                    navigator.navigateAndClearAll(AuthDestination.Login)
+                    // Force logout - replace everything with login
+                    navigator.setRootDestination(AuthDestination.Login)
                 }
             }
         }

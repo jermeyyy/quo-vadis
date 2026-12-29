@@ -15,6 +15,7 @@ interface Navigator : BackPressHandler {
     fun navigateAndClearTo(destination: NavDestination, clearRoute: String?, inclusive: Boolean)
     fun navigateAndReplace(destination: NavDestination, transition: NavigationTransition?)
     fun navigateAndClearAll(destination: NavDestination)
+    fun setRootDestination(destination: NavDestination, transition: NavigationTransition? = null)
     fun handleDeepLink(uri: String): Boolean
 }`
 
@@ -42,8 +43,11 @@ navigator.navigateAndReplace(
     transition = NavigationTransitions.Fade
 )
 
-// Clear entire backstack
-navigator.navigateAndClearAll(AuthDestination.Login)`
+// Clear the active stack (surrounding tabs stay)
+navigator.navigateAndClearAll(ProcessDestination.Start)
+
+// Replace the whole tree, for example after logout
+navigator.setRootDestination(AuthDestination.Login)`
 
 const navigationResultsCode = `// Define result-returning destination
 data class SelectedItem(val id: String, val name: String)

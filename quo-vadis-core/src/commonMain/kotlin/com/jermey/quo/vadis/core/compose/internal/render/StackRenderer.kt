@@ -186,13 +186,15 @@ internal fun StackRenderer(
  * Back navigation is determined by comparing stack sizes:
  * - If the current stack is smaller than the previous, it's a pop (back)
  * - If the current stack is larger or equal, it's a push (forward)
+ * - If the root stack has a new key, the whole tree was replaced, which is forward navigation
  *
  * @param current The current stack state
  * @param previous The previous stack state (null if initial render)
  * @return `true` if this is back navigation, `false` otherwise
  */
 internal fun detectBackNavigation(current: StackNode, previous: StackNode?): Boolean {
-    if (previous == null) return false
+    val isRootReplaced = current.parentKey == null && current.key != previous?.key
+    if (previous == null || isRootReplaced) return false
     // Back navigation: stack shrunk (pop operation)
     return current.children.size < previous.children.size
 }
