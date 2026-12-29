@@ -56,8 +56,8 @@ tabs and `@Tabs` arguments.
 
 1. **Annotation retention.** `@Destination`, `@Screen`, `@Pane`, `@PaneItem`, `@Modal` and `@Argument` have `SOURCE`
    retention, so they are invisible to a module that consumes them. Cross-module `@TabItem` needs them: move to `BINARY`.
-2. **Incremental compilation loses destinations.** Confirmed in the spike below. Incremental compilation is turned off
-   for Kotlin JVM tasks in modules that use this backend, until B2 finds something better.
+2. **Incremental compilation loses destinations.** Confirmed in the spike below. Incremental compilation was turned off
+   for Kotlin JVM tasks in modules that use this backend. B2 solved it, see "Incremental compilation".
 3. **IDE.** Running third-party compiler plugins in the IDE needs a registry option, and from 2026.3 special manifest
    attributes ([Kotlin Slack](https://slack-chats.kotlinlang.org/t/34271519/has-there-been-any-movement-towards-some-kind-of-ide-compile)).
    Without them the generated objects can show as unresolved although the build passes. The old docs promised better IDE
@@ -89,6 +89,30 @@ fills a `@Composable` dispatch function in IR.
 | Incremental JVM build after editing only a `jvmMain` file | **Wrong: build passes, config is empty.** It stays empty on the next build too |
 | Same edits with `incremental = false` | Correct |
 | Kotlin/Native | Yes, with the same plugin artifact: `iosArm64` compiles, and a `linuxX64` executable links and prints the right screens. Linking for iOS needs macOS |
+
+### Incremental compilation (B2, 2026-12-29)
+
+Kotlin 2.5.0 allows it. An incremental build only passes affected files to the compiler, so the plugin saw a part of the
+module and wrote an incomplete config. Kotlin has a hook for this: files reported with
+`ICFileMappingTracker.recordSourceReferencedByCompilerPlugin` are added to each later incremental build. FIR's
+`getSymbolsByPredicate` calls it too. The plugin calls it in IR instead, for exactly the files that the model reads.
+
+Checked with a multiplatform project (Gradle 9.9.4) that has annotations in `commonMain` and `desktopMain`:
+
+| Question | Result |
+|---|---|
+| Is the config complete after editing, adding and removing destinations in both source sets? | Yes. Without the hook, the same tests fail |
+| Random edits compared with clean builds | Same classes and config, except after moving a file to a platform source set (see below) |
+| What does a platform-only edit compile? | If common files have annotations: the whole module, because Kotlin rebuilds it when any common file is compiled (KT-62686). Otherwise only the affected and the annotated files |
+| And with `kotlin.jvm.enableIncrementalCompilationOfCommonSources=true`? | Only the affected and the annotated files, always |
+| A changed `@Tabs` name in a dependency | Picked up, because the item's file refers to the class |
+| A changed `transition` property of a custom transition in a dependency | Missed at first: the build passed and the app failed with `NoSuchMethodError`. The plugin now records a lookup for it |
+| Only the classpath changes, and no file is affected | **The plugin isn't called.** Fine today, because the model only depends on annotated files. Anything read from the classpath itself needs a compiler plugin option, which makes Kotlin rebuild the module |
+| A file moves from a common to a platform source set | Kotlin 2.5.0 can lose its classes, also in a project without any compiler plugin. Not fixable here, documented |
+
+Not done: an index of destinations from earlier builds, so that annotated files aren't recompiled. It would keep
+platform-only edits incremental by default, but the index can become stale. The Gradle plugin also doesn't turn on
+Kotlin's option for common sources, because that is the app's decision.
 
 ## Technical approach
 
@@ -175,7 +199,7 @@ old branch large); replacing KSP in one step (compiler plugin APIs are unstable 
 ### Backlog
 
 - **B1** Automatic multi-module config discovery.
-- **B2** Incremental compilation for the compiler backend.
+- **B2** Incremental compilation for the compiler backend. Done, see "Incremental compilation" above.
 - **B3** Fix the KSP differences listed in finding 4 (deep link parameters first, then panes).
 
 ## Verification
@@ -186,7 +210,7 @@ modules. Phase 4 adds demo builds for all targets. iOS linking needs macOS, so i
 ## Risks
 
 - Compiler APIs change with each Kotlin release → small FIR/IR surface, logic in core, one supported Kotlin version.
-- Incremental builds drop destinations → finding 2, with a functional test that edits a platform file and rebuilds.
+- Incremental builds drop destinations → B2, with functional tests that change both source sets (`IncrementalBuildTest`).
 - Another plugin conflicts with ours (Koin's compiler plugin is in the demo) → covered by 4.3.
 - Generated objects collide across KMP source sets → solved in the 1.1 spike, tested in 1.5.
 
@@ -208,3 +232,4 @@ modules. Phase 4 adds demo builds for all targets. iOS linking needs macOS, so i
 | 4.4 | done | QUOVA-25 |
 | 5.1 | done | QUOVA-26. `docs/COMPILER-PLUGIN.md` |
 | 5.2 | done | QUOVA-27. The publish workflow already covers all root modules |
+| B2 | done | QUOVA-29. Tested by `IncrementalBuildTest` |

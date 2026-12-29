@@ -59,6 +59,11 @@ internal object QuoVadisAnnotations {
     val TABS_CONTAINER = annotation("TabsContainer")
     val PANE_CONTAINER = annotation("PaneContainer")
 
+    /** The annotations of classes and functions. [ARGUMENT] is for parameters of these classes. */
+    val ON_DECLARATIONS = listOf(
+        STACK, DESTINATION, TABS, TAB_ITEM, PANE, PANE_ITEM, MODAL, TRANSITION, SCREEN, TABS_CONTAINER, PANE_CONTAINER
+    )
+
     private fun annotation(name: String) = FqName("com.jermey.quo.vadis.annotations.$name")
 }
 

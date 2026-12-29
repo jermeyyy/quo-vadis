@@ -5,10 +5,12 @@ package com.jermey.quo.vadis.compiler.model
 import com.jermey.quo.vadis.compiler.QuoVadisAnnotations
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.util.file
 import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.ir.util.hasEqualFqName
 import org.jetbrains.kotlin.ir.util.parentAsClass
@@ -37,6 +39,11 @@ internal class NavigationModelReader(module: IrModuleFragment) {
             }
         })
     }
+
+    /** The files with Quo Vadis annotations, which are all files that the model depends on. */
+    fun annotatedFiles(): Set<IrFile> = (classes + functions)
+        .filter { declaration -> QuoVadisAnnotations.ON_DECLARATIONS.any(declaration::hasAnnotation) }
+        .mapTo(mutableSetOf()) { it.file }
 
     fun read(): NavigationModel {
         val stacks = classes.mapNotNull(::readStack)
