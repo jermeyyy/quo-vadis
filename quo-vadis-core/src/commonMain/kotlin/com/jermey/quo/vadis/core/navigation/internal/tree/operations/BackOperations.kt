@@ -259,12 +259,10 @@ object BackOperations {
         // In compact mode, use pane behavior (switch panes, pop within panes)
         return when (val result = popWithPaneBehavior(root)) {
             is PopResult.Popped -> BackResult.Handled(result.newState)
-            is PopResult.CannotPop, is PopResult.PaneEmpty -> {
-                // Pane handling exhausted - pop entire PaneNode
+            // Pane handling exhausted - pop entire PaneNode. For RequiresScaffoldChange, the primary pane is at its
+            // root, so leaving the panes is the only scaffold change left.
+            is PopResult.CannotPop, is PopResult.PaneEmpty, is PopResult.RequiresScaffoldChange ->
                 popEntirePaneNode(root, paneNode)
-            }
-
-            is PopResult.RequiresScaffoldChange -> BackResult.CannotHandle
         }
     }
 

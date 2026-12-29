@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `@Argument(key = "...")` with a key that differs from the property name, and `@Argument`s with a default value that aren't in the route, no longer fail the build.
   - Route parameters without `@Argument` are converted to their type. Previously only `String` compiled.
   - `createUri` leaves out query parameters that are null, uses enum names, and returns `null` instead of a URI with a literal `{placeholder}` if the destination doesn't own a path parameter of its route.
+- Back in the primary pane of a `@Pane` with `PopUntilScaffoldValueChange` now leaves the panes on compact screens. Previously nothing happened, and the user couldn't go back.
 - **Panes (KSP)**:
   - A `@PaneItem` on a plain `object` is now the root of its pane, as on a `data object`. Previously the pane started empty. The pane of a class still starts empty until the app navigates to it, which is now documented.
   - A `@Pane` without a `PaneRole.PRIMARY` item is now a KSP error that says how to fix it. Previously the generated code didn't compile.
