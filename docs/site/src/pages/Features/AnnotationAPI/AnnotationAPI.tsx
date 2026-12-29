@@ -391,6 +391,10 @@ export default function AnnotationAPI() {
           <li><code>role: PaneRole</code> — <code>PRIMARY</code>, <code>SECONDARY</code>, or <code>EXTRA</code></li>
           <li><code>adaptStrategy: AdaptStrategy</code> — <code>HIDE</code>, <code>COLLAPSE</code>, <code>OVERLAY</code>, or <code>REFLOW</code></li>
         </ul>
+        <p>
+          One <code>@PaneItem</code> must have the <code>PRIMARY</code> role. An object is the root of its pane.
+          The pane of a class starts empty until the app navigates to that class.
+        </p>
       </section>
 
       <section>
@@ -702,6 +706,11 @@ export default function AnnotationAPI() {
               <td>Empty pane</td>
               <td>Error</td>
               <td><code>@Pane container 'EmptyPane' has no @PaneItem entries in file 'EmptyPane.kt' (line 3). Fix: Add at least one @PaneItem annotated class to the items array</code></td>
+            </tr>
+            <tr>
+              <td>No primary pane</td>
+              <td>Error</td>
+              <td><code>@Pane 'DetailPane' has no primary pane in file 'DetailPane.kt' (line 5). Fix: Add @PaneItem(role = PaneRole.PRIMARY) to one of its destinations</code></td>
             </tr>
           </tbody>
         </table>
