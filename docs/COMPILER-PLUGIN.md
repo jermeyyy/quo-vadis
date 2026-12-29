@@ -9,7 +9,7 @@ the same names, so application code doesn't change.
 | Output | Kotlin sources in `build/generated` | Bytecode and klibs only, no source files |
 | Needs the KSP plugin | Yes | No |
 | Kotlin version | Any version that supports the used KSP version | Only the version that the Quo Vadis release was built with |
-| Incremental Kotlin/JVM compilation | Yes | Off in modules that use it |
+| Incremental Kotlin/JVM compilation | Yes | Yes, but files with Quo Vadis annotations are always recompiled |
 | IDE | Resolves the generated objects | May mark the generated objects as unresolved, although the build works |
 
 ## Setup
@@ -75,9 +75,36 @@ Besides the rules in [ANNOTATIONS.md](ANNOTATIONS.md#validation--error-messages)
 - **Kotlin version.** Compiler plugins depend on compiler internals, so upgrade Kotlin and Quo Vadis together. KSP is
   the safer choice if you upgrade Kotlin early.
 - **Incremental compilation.** The generated configuration depends on every annotated declaration of the module. The
-  Gradle plugin therefore compiles the whole module after a change. Modules that don't use the backend aren't affected.
+  plugin therefore makes Kotlin recompile all files with Quo Vadis annotations whenever it compiles anything in the
+  module. See [Incremental builds](#incremental-builds).
 - **Main code of Kotlin Multiplatform modules only.** Annotated declarations in tests are ignored. Without the Quo
   Vadis Gradle plugin, the compiler plugin isn't supported.
+
+## Incremental builds
+
+What a Kotlin/JVM or Android build compiles after a change:
+
+| Change | Compiled files |
+|---|---|
+| In a dependency, and the module doesn't use what changed | None |
+| In a module with annotations in a common source set | All files of the module |
+| In a module with annotations only in platform source sets | The affected files, and the files with annotations |
+| In a common source set | All files of the module, as in every multiplatform module |
+
+The second row is due to Kotlin: by default, it rebuilds a multiplatform module if it has to compile any common file.
+With KSP, a change in a platform source set doesn't cause that, so modules with a lot of platform code can build faster
+with KSP.
+
+Kotlin has an option to compile common files incrementally as well, which is off by default. The plugin works with it,
+and then only the affected files and the files with annotations are compiled:
+
+```properties
+kotlin.jvm.enableIncrementalCompilationOfCommonSources=true
+```
+
+If you move a file from a common to a platform source set, Kotlin 2.5.0 can leave its classes out of the next
+incremental build. This also happens without Quo Vadis. Rebuild the module with `--rerun-tasks` or `clean` after such a
+move.
 
 ## How it works
 
@@ -87,6 +114,7 @@ plugin. The plugin has two parts:
 1. The frontend part declares the two objects of the module in the common source set, so that code can refer to them.
    They extend `GeneratedNavigationConfig` and `GeneratedDeepLinkRegistry` from
    `com.jermey.quo.vadis.core.codegen`.
-2. The backend part reads the annotations, checks them, and fills in the functions of the objects.
+2. The backend part reads the annotations, checks them, and fills in the functions of the objects. It also reports the
+   files with annotations to Kotlin's incremental compilation.
 
 The logic is in the two base classes, so the generated code only registers declarations and calls composables.

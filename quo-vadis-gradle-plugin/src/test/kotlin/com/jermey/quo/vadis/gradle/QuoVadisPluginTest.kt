@@ -64,12 +64,12 @@ class QuoVadisPluginTest : FunSpec({
         project(KMP, KSP) { backend.set(QuoVadisBackend.COMPILER) }.evaluated().kspDependencies().shouldBeEmpty()
     }
 
-    test("the compiler backend turns off incremental compilation of main code only") {
+    test("the compiler backend keeps incremental compilation on") {
         val project = project(KMP) { backend.set(QuoVadisBackend.COMPILER) }.evaluated()
 
         project.compilations.filter { it.target.name == "desktop" }.associate { compilation ->
             compilation.name to (compilation.compileTaskProvider.get() as KotlinCompile).incremental
-        } shouldBe mapOf("main" to false, "test" to true)
+        } shouldBe mapOf("main" to true, "test" to true)
     }
 
     test("the compiler plugin receives the module's settings") {

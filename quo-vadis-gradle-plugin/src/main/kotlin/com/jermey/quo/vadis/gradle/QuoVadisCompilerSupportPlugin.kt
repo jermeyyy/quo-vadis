@@ -3,13 +3,11 @@ package com.jermey.quo.vadis.gradle
 import org.gradle.api.Project
 import org.gradle.api.provider.Provider
 import org.gradle.kotlin.dsl.getByType
-import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilerPluginSupportPlugin
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.SubpluginArtifact
 import org.jetbrains.kotlin.gradle.plugin.SubpluginOption
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 /**
  * Adds the Quo Vadis compiler plugin to the Kotlin compilations of modules that use [QuoVadisBackend.COMPILER].
@@ -40,7 +38,6 @@ class QuoVadisCompilerSupportPlugin : KotlinCompilerPluginSupportPlugin {
                 compilerOptions.freeCompilerArgs.add("-Xcompiler-plugin-order=$PLUGIN_ID>$COMPOSE_PLUGIN_ID")
             }
         }
-        disableIncrementalCompilation(project, kotlinCompilation.compileKotlinTaskName)
         if (extension.useLocalKsp.get()) useLocalCompilerPlugin(project)
         return project.provider {
             listOf(
@@ -48,16 +45,6 @@ class QuoVadisCompilerSupportPlugin : KotlinCompilerPluginSupportPlugin {
                 SubpluginOption("apiModule", extension.apiModule.get().toString()),
                 SubpluginOption("validation", extension.kspValidation.get().toString())
             )
-        }
-    }
-
-    /**
-     * The generated code depends on all annotated declarations of the module, but an incremental build only passes the
-     * changed files to the compiler, so the others would be missing from the navigation configuration.
-     */
-    private fun disableIncrementalCompilation(project: Project, taskName: String) {
-        project.tasks.withType<KotlinCompile>().configureEach {
-            if (name == taskName) incremental = false
         }
     }
 

@@ -20,7 +20,8 @@ import org.jetbrains.kotlin.ir.util.classId
 internal class QuoVadisIrGenerationExtension(
     private val names: GeneratedNames,
     private val isApiModule: Boolean,
-    private val isValidationEnabled: Boolean
+    private val isValidationEnabled: Boolean,
+    private val incrementalInputs: IncrementalInputs
 ) : IrGenerationExtension {
 
     override fun generate(moduleFragment: IrModuleFragment, pluginContext: IrPluginContext) {
@@ -28,7 +29,10 @@ internal class QuoVadisIrGenerationExtension(
         val config = classes.singleOrNull { it.classId == names.navigationConfig } ?: return
         val handler = classes.singleOrNull { it.classId == names.deepLinkHandler } ?: return
 
-        val model = NavigationModelReader(moduleFragment).read()
+        val reader = NavigationModelReader(moduleFragment)
+        val model = reader.read()
+        incrementalInputs.recordSources(reader.annotatedFiles())
+        incrementalInputs.recordTransitions(model.transitions)
         if (!isValidationEnabled || isValid(model, pluginContext)) {
             val builder = GeneratedCodeBuilder(pluginContext)
             builder.writeNavigationConfig(config, handler, model)

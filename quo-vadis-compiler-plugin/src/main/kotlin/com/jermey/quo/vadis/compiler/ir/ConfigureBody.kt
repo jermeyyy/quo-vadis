@@ -138,9 +138,12 @@ internal class ConfigureBody(builder: GeneratedCodeBuilder, private val model: N
     }
 }
 
+/** The property of a custom transition class that holds the transition. */
+internal const val TRANSITION_PROPERTY = "transition"
+
 /** The getter of a custom transition class's `transition` property, or null if generated code can't use the class. */
 internal val IrClass.transitionGetter: IrSimpleFunction?
-    get() = getterOf("transition")?.takeIf { getter ->
+    get() = getterOf(TRANSITION_PROPERTY)?.takeIf { getter ->
         !getter.returnType.isMarkedNullable() &&
             getter.returnType.classOrNull?.owner?.classId == QuoVadisClassIds.NAV_TRANSITION &&
             (isObject || constructorWithoutArguments != null)
