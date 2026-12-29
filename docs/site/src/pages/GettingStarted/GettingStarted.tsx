@@ -64,7 +64,9 @@ export default function GettingStarted() {
           supports only the Kotlin version of the Quo Vadis release, and recompiles all annotated files in incremental builds
           in the modules that use it. It needs the Gradle plugin from Option 1. If you configured KSP manually, first
           remove the <code>ksp</code> block, the <code>kspCommonMainMetadata</code> dependency, the generated source
-          directory and the task dependencies. IDEs may mark the generated objects as unresolved, although the build works.
+          directory and the task dependencies. IntelliJ IDEA and Android Studio 2026.3 recognize the generated objects.
+          Version 2026.2 marks them as unresolved, although the build works, unless you add{' '}
+          <code>-Dkotlin.k2.only.bundled.compiler.plugins.enabled=false</code> to its custom VM options.
         </p>
         <CodeBlock code={compilerBackendCode} language="kotlin" title="build.gradle.kts" />
 

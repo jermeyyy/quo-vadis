@@ -61,7 +61,7 @@ tabs and `@Tabs` arguments.
 3. **IDE.** Running third-party compiler plugins in the IDE needs a registry option, and from 2026.3 special manifest
    attributes ([Kotlin Slack](https://slack-chats.kotlinlang.org/t/34271519/has-there-been-any-movement-towards-some-kind-of-ide-compile)).
    Without them the generated objects can show as unresolved although the build passes. The old docs promised better IDE
-   support. Task 5.1 checks the current state and documents it.
+   support. Solved in QUOVA-48, see "IDE support".
 4. **Existing KSP differences** the parity tests will meet:
    - `@Pane` declares `PopUntilScaffoldValueChange` as its default `backBehavior`, but KSP omits it and the builder then
      falls back to `PopLatest`.
@@ -125,6 +125,32 @@ compiler sees in the package `com.jermey.quo.vadis.generated`, and `withDependen
 - **Incremental builds:** a new config in a dependency affects no file, so Kotlin wouldn't call the plugin. The Gradle
   plugin registers the names of the configs in the module's libraries as a task input. Kotlin rebuilds the module when
   that input changes, and only then.
+
+### IDE support (QUOVA-48, 2026-12-29)
+
+IDEs before 2026.3 load only bundled compiler plugins, unless `kotlin.k2.only.bundled.compiler.plugins.enabled` is off.
+From 2026.3 (build 263) they also load a plugin whose manifest has `Kotlin-Compiler-Plugin-Since-Build` and, optionally,
+`Kotlin-Compiler-Plugin-Until-Build` around the IDE's build number. Read from the Kotlin plugin of the IDEs, and tried
+with a small project and the demo:
+
+| IDE | Its Kotlin compiler | Result |
+|---|---|---|
+| IntelliJ IDEA 2026.3.2 | 2.5.0-ij263-78 | Resolved with the attributes, unresolved without them |
+| IntelliJ IDEA 2026.2.5 | 2.4.20-ij262-52 | Resolved with the option off |
+| Android Studio 2026.3.2 Canary 2 | 2.5 development build | Resolved with the attributes |
+| Android Studio 2026.2.3 Patch 1 | 2.4 development build | Resolved with the option off |
+
+The attributes alone weren't enough:
+
+- **Modules with several targets** got no plugin for `commonMain`. The IDE reads its compiler arguments from the
+  metadata compilation `main`, so the Gradle plugin now adds the plugin there too. Builds skip that compilation.
+- **An inspection failed on the import**, because the generated package had no files in any library. `quo-vadis-core` now
+  has an internal object in it.
+- **The IDE keeps one plugin instance** while it creates many FIR sessions, so `DependencyConfigs` must not keep them.
+
+The IDE only runs the FIR part. The range is one IDE release, because the next one contains another compiler. Extend it
+when the Kotlin version changes, after checking the plugin with the new IDEs. JetBrains' DevKit for compiler plugins
+can build variants for several IDE versions, but it is experimental and one range is enough for now.
 
 ## Technical approach
 

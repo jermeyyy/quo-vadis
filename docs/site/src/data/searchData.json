@@ -72,7 +72,7 @@
   {
     "title": "Getting Started › Installation › Experimental: compiler plugin instead of KSP",
     "route": "/getting-started#compiler-plugin",
-    "content": "Quo Vadis can generate the same code inside the Kotlin compiler, without the KSP plugin. It is opt-in, supports only the Kotlin version of the Quo Vadis release, and recompiles all annotated files in incremental builds in the modules that use it. It needs the Gradle plugin from Option 1. If you configured KSP manually, first remove the ksp block, the kspCommonMainMetadata dependency, the generated source directory and the task dependencies. IDEs may mark the generated objects as unresolved, although the build works. build.gradle.kts kotlin import com.jermey.quo.vadis.gradle.QuoVadisBackend quoVadis { backend = QuoVadisBackend.COMPILER }"
+    "content": "Quo Vadis can generate the same code inside the Kotlin compiler, without the KSP plugin. It is opt-in, supports only the Kotlin version of the Quo Vadis release, and recompiles all annotated files in incremental builds in the modules that use it. It needs the Gradle plugin from Option 1. If you configured KSP manually, first remove the ksp block, the kspCommonMainMetadata dependency, the generated source directory and the task dependencies. IntelliJ IDEA and Android Studio 2026.3 recognize the generated objects. Version 2026.2 marks them as unresolved, although the build works, unless you add -Dkotlin.k2.only.bundled.compiler.plugins.enabled=false to its custom VM options. build.gradle.kts kotlin import com.jermey.quo.vadis.gradle.QuoVadisBackend quoVadis { backend = QuoVadisBackend.COMPILER }"
   },
   {
     "title": "Getting Started › Installation › Desktop (JVM) main dispatcher",

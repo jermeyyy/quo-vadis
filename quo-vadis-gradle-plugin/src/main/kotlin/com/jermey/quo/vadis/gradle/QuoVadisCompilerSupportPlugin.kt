@@ -26,7 +26,8 @@ class QuoVadisCompilerSupportPlugin : KotlinCompilerPluginSupportPlugin {
     /** Tests and shared platform source sets would generate a second configuration without destinations. */
     private val KotlinCompilation<*>.isMain: Boolean
         get() = when (platformType) {
-            KotlinPlatformType.common -> name == "commonMain"
+            // IDEs read the compiler plugins of commonMain from the metadata compilation "main", which builds skip.
+            KotlinPlatformType.common -> name == "commonMain" || name == KotlinCompilation.MAIN_COMPILATION_NAME
             KotlinPlatformType.androidJvm -> !isAndroidTest(name)
             else -> name == KotlinCompilation.MAIN_COMPILATION_NAME
         }
