@@ -32,12 +32,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jermey.feature1.resultdemo.container.ResultDemoContainer
 import com.jermey.feature1.resultdemo.container.ResultDemoContainer.Action
 import com.jermey.feature1.resultdemo.container.ResultDemoContainer.Intent
 import com.jermey.feature1.resultdemo.container.ResultDemoState
+import com.jermey.navplayground.navigation.DemoTestTags
 import com.jermey.navplayground.navigation.ResultDemoDestination
 import com.jermey.quo.vadis.annotations.Screen
 import com.jermey.quo.vadis.core.compose.scope.LocalNavigator
@@ -143,7 +145,8 @@ fun ResultDemoScreen(
                         Text(
                             text = state.selectedItem!!.name,
                             style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.testTag(DemoTestTags.RESULT_SELECTED)
                         )
                         Text(
                             text = "ID: ${state.selectedItem!!.id}",
@@ -161,7 +164,8 @@ fun ResultDemoScreen(
                         Text(
                             text = state.message,
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag(DemoTestTags.RESULT_MESSAGE)
                         )
                     }
                     Text(
@@ -196,7 +200,7 @@ fun ResultDemoScreen(
                 Button(
                     onClick = { container.intent(Intent.PickItem) },
                     enabled = !state.isLoading,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).testTag(DemoTestTags.RESULT_PICK)
                 ) {
                     if (state.isLoading) {
                         CircularProgressIndicator(

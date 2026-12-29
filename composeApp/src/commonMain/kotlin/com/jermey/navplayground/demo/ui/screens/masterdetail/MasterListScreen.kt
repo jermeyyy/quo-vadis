@@ -19,7 +19,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.jermey.navplayground.navigation.DemoTestTags
 import com.jermey.navplayground.navigation.MasterDetailDestination
 import com.jermey.navplayground.demo.ui.components.ItemCard
 import com.jermey.quo.vadis.annotations.Screen
@@ -77,7 +79,8 @@ fun MasterListScreen(navigator: Navigator = koinInject()) {
             items(items) { item ->
                 ItemCard(
                     item = item,
-                    onClick = { navigator.navigate(MasterDetailDestination.Detail(itemId = item.id)) }
+                    onClick = { navigator.navigate(MasterDetailDestination.Detail(itemId = item.id)) },
+                    modifier = Modifier.testTag(DemoTestTags.masterItem(item.id))
                 )
             }
         }

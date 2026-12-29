@@ -43,9 +43,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.jermey.navplayground.demo.ui.components.DetailRow
 import com.jermey.navplayground.demo.ui.components.SpecificationRow
+import com.jermey.navplayground.navigation.DemoTestTags
 import com.jermey.navplayground.navigation.MasterDetailDestination
 import com.jermey.quo.vadis.annotations.Screen
 import com.jermey.quo.vadis.core.compose.transition.TransitionScope
@@ -205,7 +207,8 @@ fun DetailScreen(
                                         itemId = relatedId
                                     )
                                 )
-                            }
+                            },
+                            modifier = Modifier.testTag(DemoTestTags.relatedItem(index))
                         )
                     }
                 }
@@ -315,7 +318,8 @@ private fun DetailHeaderCard(itemId: String, transitionScope: TransitionScope?) 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         itemId.replace("_", " ").capitalize(),
-                        style = MaterialTheme.typography.headlineMedium
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.testTag(DemoTestTags.DETAIL_TITLE)
                     )
 
                     // Subtitle with fade animation tied to navigation
@@ -402,11 +406,12 @@ private fun RelatedItemsHeader() {
 @Composable
 private fun RelatedItemCard(
     relatedItemName: String,
-    onNavigateToRelated: () -> Unit
+    onNavigateToRelated: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Card(
         onClick = onNavigateToRelated,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         ListItem(
             headlineContent = { Text(relatedItemName) },

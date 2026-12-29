@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jermey.feature1.resultdemo.container.ItemPickerContainer
@@ -37,6 +38,7 @@ import com.jermey.feature1.resultdemo.container.ItemPickerContainer.Action
 import com.jermey.feature1.resultdemo.container.ItemPickerContainer.Intent
 import com.jermey.feature1.resultdemo.container.ItemPickerState
 import com.jermey.feature1.resultdemo.container.PickerItem
+import com.jermey.navplayground.navigation.DemoTestTags
 import com.jermey.navplayground.navigation.ResultDemoDestination
 import com.jermey.quo.vadis.annotations.Screen
 import com.jermey.quo.vadis.flowmvi.rememberContainer
@@ -119,7 +121,8 @@ fun ItemPickerScreen(
                 items(state.items, key = { it.id }) { item ->
                     PickerItemCard(
                         item = item,
-                        onClick = { container.intent(Intent.SelectItem(item)) }
+                        onClick = { container.intent(Intent.SelectItem(item)) },
+                        modifier = Modifier.testTag(DemoTestTags.pickerItem(item.id))
                     )
                 }
 
@@ -140,11 +143,12 @@ fun ItemPickerScreen(
 @Composable
 private fun PickerItemCard(
     item: PickerItem,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),

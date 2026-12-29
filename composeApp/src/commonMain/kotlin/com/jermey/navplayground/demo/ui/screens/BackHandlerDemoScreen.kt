@@ -25,12 +25,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.jermey.navplayground.navigation.BackHandlerDemoDestination
 import com.jermey.navplayground.demo.ui.screens.backhandler.BackHandlerDemoAction
 import com.jermey.navplayground.demo.ui.screens.backhandler.BackHandlerDemoContainer
 import com.jermey.navplayground.demo.ui.screens.backhandler.BackHandlerDemoIntent
 import com.jermey.navplayground.demo.ui.screens.backhandler.BackHandlerDemoState
+import com.jermey.navplayground.navigation.DemoTestTags
 import com.jermey.quo.vadis.annotations.Screen
 import com.jermey.quo.vadis.flowmvi.rememberContainer
 import org.koin.core.qualifier.qualifier
@@ -110,7 +112,7 @@ fun BackHandlerDemoScreen(
                 value = state.text,
                 onValueChange = { container.intent(BackHandlerDemoIntent.UpdateText(it)) },
                 label = { Text("Edit something...") },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag(DemoTestTags.BACK_HANDLER_INPUT),
                 minLines = 3,
                 maxLines = 5
             )
@@ -140,7 +142,8 @@ fun BackHandlerDemoScreen(
                             MaterialTheme.colorScheme.error
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
-                        }
+                        },
+                        modifier = Modifier.testTag(DemoTestTags.BACK_HANDLER_STATUS)
                     )
                 }
             }
