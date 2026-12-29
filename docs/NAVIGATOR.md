@@ -81,9 +81,7 @@ interface Navigator : BackPressHandler {
 // DI.kt - Registration
 val navigationModule = module {
     single<NavigationConfig> {
-        ComposeAppNavigationConfig +
-            Feature1NavigationConfig +
-            Feature2NavigationConfig
+        ComposeAppNavigationConfig.withDependencies()
     }
     
     single<Navigator> {
@@ -872,11 +870,13 @@ interface NavigationConfig {
 
 ```kotlin
 single<NavigationConfig> {
-    ComposeAppNavigationConfig +      // Demo app
-        Feature1NavigationConfig +    // Feature module 1
-        Feature2NavigationConfig      // Feature module 2
+    // The app's config and the configs of all modules it depends on
+    ComposeAppNavigationConfig.withDependencies()
 }
 ```
+
+To choose the order yourself, combine the configs with `+`. See
+[Config Composition](ANNOTATIONS.md#config-composition) for the order and the limits.
 
 ### Runtime Properties
 

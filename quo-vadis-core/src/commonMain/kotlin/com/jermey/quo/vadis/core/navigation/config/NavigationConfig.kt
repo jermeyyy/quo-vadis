@@ -11,6 +11,7 @@ import com.jermey.quo.vadis.core.registry.ModalRegistry
 import com.jermey.quo.vadis.core.navigation.config.NavigationConfig.Companion.Empty
 import com.jermey.quo.vadis.core.registry.DeepLinkRegistry
 import com.jermey.quo.vadis.core.navigation.destination.NavDestination
+import com.jermey.quo.vadis.core.navigation.internal.config.CompositeNavigationConfig
 import com.jermey.quo.vadis.core.navigation.internal.config.EmptyNavigationConfig
 import kotlin.reflect.KClass
 
@@ -157,6 +158,14 @@ interface NavigationConfig {
     ): NavNode?
 
     /**
+     * Configs of the modules that this config's module depends on directly.
+     *
+     * Generated configs list them for [withDependencies]. It is empty for hand-written configs.
+     */
+    @InternalQuoVadisApi
+    val dependencies: List<NavigationConfig> get() = emptyList()
+
+    /**
      * Sets a fallback node resolver for cross-config destination resolution.
      *
      * Used internally by [CompositeNavigationConfig] to enable container references
@@ -215,3 +224,50 @@ interface NavigationConfig {
         val Empty: NavigationConfig = EmptyNavigationConfig
     }
 }
+
+/**
+ * Combines this generated config with the generated configs of all modules it depends on, directly or through other
+ * modules.
+ *
+ * ## Usage
+ *
+ * ```kotlin
+ * val config = ComposeAppNavigationConfig.withDependencies()
+ *
+ * // Hand-written configs can still be added
+ * val extended = ComposeAppNavigationConfig.withDependencies() + dynamicConfig
+ * ```
+ *
+ * ## Order
+ *
+ * The configs are combined as with [NavigationConfig.plus], so later ones take priority. Every module comes after the
+ * modules it depends on, and this config is last. Modules that don't depend on each other are ordered by the name of
+ * their config. Tabs that several modules add to one container appear in the same order. Use
+ * [plus][NavigationConfig.plus] instead if you need another order.
+ *
+ * ## Limits
+ *
+ * With KSP, only dependencies of the `commonMain` source set are included. Modules behind one that doesn't use the
+ * Quo Vadis Gradle plugin may be missing. Add such modules with [plus][NavigationConfig.plus].
+ *
+ * @return The combined config, or this config if it has no dependencies
+ */
+@OptIn(InternalQuoVadisApi::class)
+fun NavigationConfig.withDependencies(): NavigationConfig {
+    val own = parts()
+    val visited = own.toMutableSet()
+    val collected = mutableListOf<NavigationConfig>()
+
+    fun visit(config: NavigationConfig) {
+        if (!visited.add(config)) return
+        config.dependencies.forEach(::visit)
+        collected += config
+    }
+
+    own.forEach { it.dependencies.forEach(::visit) }
+    return (collected + this).reduce(NavigationConfig::plus)
+}
+
+/** The configs that were combined into this one, or just this one. */
+private fun NavigationConfig.parts(): List<NavigationConfig> =
+    if (this is CompositeNavigationConfig) primary.parts() + secondary.parts() else listOf(this)

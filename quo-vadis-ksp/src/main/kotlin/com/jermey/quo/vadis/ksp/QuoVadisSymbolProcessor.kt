@@ -12,6 +12,7 @@ import com.google.devtools.ksp.symbol.KSFile
 import com.jermey.quo.vadis.annotations.Destination
 import com.jermey.quo.vadis.annotations.Pane
 import com.jermey.quo.vadis.annotations.Stack
+import com.jermey.quo.vadis.ksp.extractors.DependencyConfigExtractor
 import com.jermey.quo.vadis.ksp.extractors.DestinationExtractor
 import com.jermey.quo.vadis.ksp.extractors.PaneExtractor
 import com.jermey.quo.vadis.ksp.extractors.ScreenExtractor
@@ -31,6 +32,7 @@ import com.jermey.quo.vadis.ksp.models.TransitionInfo
 import com.jermey.quo.vadis.ksp.models.ModalInfo
 import com.jermey.quo.vadis.ksp.models.ContainerInfoModel
 import com.jermey.quo.vadis.ksp.validation.ValidationEngine
+import com.squareup.kotlinpoet.ClassName
 
 /**
  * KSP processor for Quo Vadis navigation annotations.
@@ -80,6 +82,7 @@ class QuoVadisSymbolProcessor(
     private val containerExtractor = ContainerExtractor(logger)
     private val transitionExtractor = TransitionExtractor(logger)
     private val modalExtractor = ModalExtractor(logger)
+    private val dependencyConfigExtractor = DependencyConfigExtractor(targetPackage)
 
     // =========================================================================
     // Deeplink Generator
@@ -121,6 +124,7 @@ class QuoVadisSymbolProcessor(
     private val collectedTransitions = mutableListOf<TransitionInfo>()
     private val collectedModals = mutableListOf<ModalInfo>()
     private val collectedContainers = mutableListOf<ContainerInfoModel>()
+    private val collectedDependencyConfigs = mutableListOf<ClassName>()
 
     // Originating files for incremental processing
     private val originatingFiles = mutableSetOf<KSFile>()
@@ -208,6 +212,9 @@ class QuoVadisSymbolProcessor(
 
         // Step 8: Extract modals
         collectModals(resolver)
+
+        // Step 9: Find the configs of the modules this one depends on
+        collectedDependencyConfigs.addAll(dependencyConfigExtractor.extractAll(resolver))
 
         logger.info(
             "QuoVadis: Collected ${collectedStacks.size} stacks, ${collectedTabs.size} tabs, " +
@@ -430,9 +437,10 @@ class QuoVadisSymbolProcessor(
      * into a single file using the DSL pattern.
      */
     private fun generateDslConfig(originatingFilesList: List<KSFile>) {
-        if (collectedScreens.isEmpty() && collectedTabs.isEmpty() &&
-            collectedStacks.isEmpty() && collectedPanes.isEmpty()
-        ) {
+        val collected = listOf(
+            collectedScreens, collectedTabs, collectedStacks, collectedPanes, collectedDependencyConfigs
+        )
+        if (collected.all { it.isEmpty() }) {
             logger.warn("QuoVadis: No navigation elements found, skipping DSL config generation")
             return
         }
@@ -447,7 +455,8 @@ class QuoVadisSymbolProcessor(
             transitions = collectedTransitions,
             modals = collectedModals,
             wrappers = collectedContainers,
-            destinations = collectedDestinations
+            destinations = collectedDestinations,
+            dependencyConfigs = collectedDependencyConfigs
         )
 
         navigationConfigGenerator.generate(navigationData, originatingFilesList)

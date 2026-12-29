@@ -52,6 +52,8 @@ the same [rules](ANNOTATIONS.md#deep-link-parameter-mapping). One thing differs:
 
 - The plugin rejects a `@Pane` with two `@PaneItem`s for the same role. KSP accepts it and uses the last root.
 
+`withDependencies()` also includes modules that only a platform source set depends on. KSP can't see those.
+
 ## Errors
 
 Problems are compile errors or warnings at the annotated declaration, with a suggested fix:
@@ -85,11 +87,12 @@ What a Kotlin/JVM or Android build compiles after a change:
 | Change | Compiled files |
 |---|---|
 | In a dependency, and the module doesn't use what changed | None |
+| A navigation configuration appears in or disappears from the dependencies | All files of the module |
 | In a module with annotations in a common source set | All files of the module |
 | In a module with annotations only in platform source sets | The affected files, and the files with annotations |
 | In a common source set | All files of the module, as in every multiplatform module |
 
-The second row is due to Kotlin: by default, it rebuilds a multiplatform module if it has to compile any common file.
+The third row is due to Kotlin: by default, it rebuilds a multiplatform module if it has to compile any common file.
 With KSP, a change in a platform source set doesn't cause that, so modules with a lot of platform code can build faster
 with KSP.
 

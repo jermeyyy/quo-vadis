@@ -534,11 +534,11 @@ TabNode (mainTabs)
 
 ### Config Composition
 
-When using cross-module references, each module generates its own `NavigationConfig`. Compose them using the `+` operator:
+When using cross-module references, each module generates its own `NavigationConfig`. Call `withDependencies()` on the
+config of the app module to combine it with the configs of all modules it depends on, directly or through other modules:
 
 ```kotlin
-// Each module generates its own config
-val config = AppNavigationConfig + FeatureMediaConfig + FeatureSettingsConfig
+val config = AppNavigationConfig.withDependencies()
 
 // Use the composed config for the navigator
 val navigator = rememberTreeNavigator(
@@ -546,6 +546,24 @@ val navigator = rememberTreeNavigator(
     initialState = config.buildNavNode(MainTabs::class, null)!!
 )
 ```
+
+Later configs take priority, as with the `+` operator. `withDependencies()` puts every module after the modules it
+depends on, and the app last. Modules that don't depend on each other are ordered by the name of their config. Tabs that
+several modules add to one container appear in the same order.
+
+Use `+` instead to choose the order yourself, or in addition to add hand-written configs:
+
+```kotlin
+val ordered = FeatureSettingsNavigationConfig + FeatureMediaNavigationConfig + AppNavigationConfig
+val extended = AppNavigationConfig.withDependencies() + dynamicConfig
+```
+
+`withDependencies()` doesn't find these modules, so add them with `+`:
+
+- With KSP: dependencies of platform source sets such as `androidMain`. KSP only processes `commonMain`.
+- On Android and Desktop: modules behind one that doesn't use the Quo Vadis Gradle plugin, unless they are `api`
+  dependencies.
+- Modules behind one that was built with a Quo Vadis version without `withDependencies()`.
 
 ### Tab Item Types
 

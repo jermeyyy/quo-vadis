@@ -4,6 +4,8 @@ package com.jermey.quo.vadis.compiler.ir
 
 import com.jermey.quo.vadis.compiler.GeneratedMembers
 import com.jermey.quo.vadis.compiler.GeneratedNames
+import com.jermey.quo.vadis.compiler.QuoVadisClassIds
+import com.jermey.quo.vadis.compiler.fir.DependencyConfigs
 import com.jermey.quo.vadis.compiler.model.NavigationModel
 import com.jermey.quo.vadis.compiler.model.NavigationModelReader
 import com.jermey.quo.vadis.compiler.validation.NavigationValidator
@@ -15,13 +17,16 @@ import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.util.classId
+import org.jetbrains.kotlin.ir.util.isObject
+import org.jetbrains.kotlin.ir.util.isSubclassOf
 
 /** Fills in the bodies of the objects declared by the FIR part of the plugin. */
 internal class QuoVadisIrGenerationExtension(
     private val names: GeneratedNames,
     private val isApiModule: Boolean,
     private val isValidationEnabled: Boolean,
-    private val incrementalInputs: IncrementalInputs
+    private val incrementalInputs: IncrementalInputs,
+    private val dependencyConfigs: DependencyConfigs
 ) : IrGenerationExtension {
 
     override fun generate(moduleFragment: IrModuleFragment, pluginContext: IrPluginContext) {
@@ -48,6 +53,13 @@ internal class QuoVadisIrGenerationExtension(
         body(config, GeneratedMembers.CONFIGURE) { parameters ->
             with(ConfigureBody(this@writeNavigationConfig, model)) { write(parameters["spec"]) }
         }
+        val dependencies = findDependencies()
+        val dependenciesClass = libraryClass(QuoVadisClassIds.GENERATED_DEPENDENCIES)
+        body(config, GeneratedMembers.ADD_DEPENDENCIES) { parameters ->
+            dependencies.forEach {
+                +callMember(dependenciesClass, "add", parameters["dependencies"], objectInstance(it))
+            }
+        }
         body(config, GeneratedMembers.DEEP_LINK_HANDLER) { +irReturn(objectInstance(handler)) }
         with(ComposableBodies(config)) {
             body(config, GeneratedMembers.HAS_SCREEN) { writeHasScreen(functions.screens, it["destination"]) }
@@ -55,6 +67,15 @@ internal class QuoVadisIrGenerationExtension(
             body(config, GeneratedMembers.TABS_WRAPPER) { writeWrapper(functions.tabsWrappers, it) }
             body(config, GeneratedMembers.PANE_WRAPPER) { writeWrapper(functions.paneWrappers, it) }
         }
+    }
+
+    /** Returns the generated configs of other modules, from either backend. */
+    private fun GeneratedCodeBuilder.findDependencies(): List<IrClass> {
+        val configClass = libraryClass(QuoVadisClassIds.NAVIGATION_CONFIG)
+        return dependencyConfigs.findCandidates()
+            .filter { it != names.navigationConfig }
+            .mapNotNull { context.finderForBuiltins().findClass(it)?.owner }
+            .filter { it.isObject && it.isSubclassOf(configClass) }
     }
 
     private fun GeneratedCodeBuilder.writeDeepLinkHandler(handler: IrClass, model: NavigationModel) {

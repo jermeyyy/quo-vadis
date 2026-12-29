@@ -107,6 +107,9 @@ NavigationHost(navigator)
 
 > **Priority Rule**: When configs are combined, the right-hand config takes priority for duplicate registrations.
 
+Generated configs know the modules they depend on. `AppNavigationConfig.withDependencies()` combines them without listing
+each one, see [Config Composition](ANNOTATIONS.md#config-composition).
+
 ---
 
 ## ScreenRegistry
@@ -790,7 +793,7 @@ fun App() {
 | Type safety | ✅ Compile-time | ✅ Compile-time |
 | Boilerplate | Medium | Low |
 | Dynamic graphs | ✅ Supported | ❌ Not supported |
-| Multi-module | ✅ Manual composition | ✅ Auto-merged |
+| Multi-module | ✅ Manual composition | ✅ `withDependencies()` or manual |
 | Modal destinations | `modal<D>()`, `modalContainer("name")` | `@Modal` |
 | Learning curve | Medium | Low |
 
