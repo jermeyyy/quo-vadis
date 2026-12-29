@@ -50,12 +50,12 @@ internal class PanesModel(
     val container: IrClass,
     val scopeKey: String,
     val backBehavior: String,
-    val roots: List<PaneRootModel>,
+    val items: List<PaneItemModel>,
     val destinations: List<DestinationModel>
 )
 
 /** A `@PaneItem` class. [role] is the entry name in the core library's `PaneRole`. */
-internal class PaneRootModel(val destination: DestinationModel, val role: String)
+internal class PaneItemModel(val destination: DestinationModel, val role: String)
 
 /** A `@Destination` class. */
 internal class DestinationModel(

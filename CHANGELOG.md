@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### ⚠️ Breaking Changes
 
-- **Several `@PaneItem`s for one role (KSP)**: a `@Pane` with two or more `@PaneItem`s for the same `PaneRole` is now a KSP error, as with the compiler plugin. Previously KSP silently used the last item, so builds with this mistake now fail. Keep one `@PaneItem` for each role; other destinations of the pane need only `@Destination`.
+- **Several objects for one pane role (KSP)**: a `@Pane` with two or more objects that have a `@PaneItem` with the same `PaneRole` is now a KSP error, because a pane can start with only one object. Previously KSP silently used the last one, so builds with this mistake now fail. Keep `@PaneItem` on one of them. `navigate()` then opens the others in the active pane; to open one in a specific pane, call `navigateToPane()`, which replaces the content of that pane.
 
 ### Added
 
@@ -59,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Back in the primary pane of a `@Pane` with `PopUntilScaffoldValueChange` now leaves the panes on compact screens. Previously nothing happened, and the user couldn't go back.
 - **Panes (KSP)**:
   - A `@PaneItem` on a plain `object` is now the root of its pane, as on a `data object`. Previously the pane started empty. The pane of a class still starts empty until the app navigates to it, which is now documented.
+  - Several `@PaneItem`s can have the same role if at most one is an object. The object is always the root of the pane. Previously the pane started empty if a class came after the object.
   - A `@Pane` without a `PaneRole.PRIMARY` item is now a KSP error that says how to fix it. Previously the generated code didn't compile.
 - The KDoc of `@Destination` no longer describes a `paneRole` parameter, which doesn't exist.
 - **Gradle plugin and KSP task ordering**: the `io.github.jermeyyy.quo-vadis` plugin now makes the per-target KSP tasks (for example `kspKotlinDesktop`, `kspKotlinIos*`, `kspAndroidMain`) depend on `kspCommonMainKotlinMetadata`. Previously, Gradle 9.9 with KSP 2.3.14 rejected such builds with "Task ... uses this output of task ':...:kspCommonMainKotlinMetadata' without declaring an explicit or implicit dependency".

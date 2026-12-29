@@ -342,7 +342,7 @@
   {
     "title": "Annotation-Based API › @Pane and @PaneItem Annotations › @PaneItem Properties",
     "route": "/features/annotation-api#paneitem-properties",
-    "content": "role: PaneRole — PRIMARY, SECONDARY, or EXTRA adaptStrategy: AdaptStrategy — HIDE, COLLAPSE, OVERLAY, or REFLOW One @PaneItem must have the PRIMARY role. An object is the root of its pane. The pane of a class starts empty until the app navigates to that class."
+    "content": "role: PaneRole — PRIMARY, SECONDARY, or EXTRA adaptStrategy: AdaptStrategy — HIDE, COLLAPSE, OVERLAY, or REFLOW One @PaneItem must have the PRIMARY role. An object is the root of its pane, so each role can have only one object. Several classes can have the same role: they open in that pane. A pane without an object starts empty until the app navigates to one of its classes."
   },
   {
     "title": "Annotation-Based API › @PaneContainer Annotation",
@@ -432,7 +432,7 @@
   {
     "title": "Annotation-Based API › Validation & Error Messages › @Pane Validation",
     "route": "/features/annotation-api#pane-validation",
-    "content": "Rule Severity Example Message Must be sealed class Error @Pane 'DetailPane' must be a sealed class in file 'DetailPane.kt' (line 5). Fix: Change 'class DetailPane' to 'sealed class DetailPane' Empty pane Error @Pane container 'EmptyPane' has no @PaneItem entries in file 'EmptyPane.kt' (line 3). Fix: Add at least one @PaneItem annotated class to the items array No primary pane Error @Pane 'DetailPane' has no primary pane in file 'DetailPane.kt' (line 5). Fix: Add @PaneItem(role = PaneRole.PRIMARY) to one of its destinations Several items for one role Error @Pane 'DetailPane' has several items for one role: Detail, Preview in file 'DetailPane.kt' (line 5). Fix: Keep one @PaneItem for each role"
+    "content": "Rule Severity Example Message Must be sealed class Error @Pane 'DetailPane' must be a sealed class in file 'DetailPane.kt' (line 5). Fix: Change 'class DetailPane' to 'sealed class DetailPane' Empty pane Error @Pane container 'EmptyPane' has no @PaneItem entries in file 'EmptyPane.kt' (line 3). Fix: Add at least one @PaneItem annotated class to the items array No primary pane Error @Pane 'DetailPane' has no primary pane in file 'DetailPane.kt' (line 5). Fix: Add @PaneItem(role = PaneRole.PRIMARY) to one of its destinations Several objects for one role Error @Pane 'DetailPane' has several objects for one role: Empty, Help in file 'DetailPane.kt' (line 5). Fix: Keep @PaneItem on one of them, because a pane can start with only one object"
   },
   {
     "title": "Annotation-Based API › Next Steps",

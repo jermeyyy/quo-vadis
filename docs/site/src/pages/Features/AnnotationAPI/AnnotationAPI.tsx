@@ -392,8 +392,9 @@ export default function AnnotationAPI() {
           <li><code>adaptStrategy: AdaptStrategy</code> — <code>HIDE</code>, <code>COLLAPSE</code>, <code>OVERLAY</code>, or <code>REFLOW</code></li>
         </ul>
         <p>
-          One <code>@PaneItem</code> must have the <code>PRIMARY</code> role. An object is the root of its pane.
-          The pane of a class starts empty until the app navigates to that class.
+          One <code>@PaneItem</code> must have the <code>PRIMARY</code> role. An object is the root of its pane,
+          so each role can have only one object. Several classes can have the same role: they open in that pane.
+          A pane without an object starts empty until the app navigates to one of its classes.
         </p>
       </section>
 
@@ -713,9 +714,9 @@ export default function AnnotationAPI() {
               <td><code>@Pane 'DetailPane' has no primary pane in file 'DetailPane.kt' (line 5). Fix: Add @PaneItem(role = PaneRole.PRIMARY) to one of its destinations</code></td>
             </tr>
             <tr>
-              <td>Several items for one role</td>
+              <td>Several objects for one role</td>
               <td>Error</td>
-              <td><code>@Pane 'DetailPane' has several items for one role: Detail, Preview in file 'DetailPane.kt' (line 5). Fix: Keep one @PaneItem for each role</code></td>
+              <td><code>@Pane 'DetailPane' has several objects for one role: Empty, Help in file 'DetailPane.kt' (line 5). Fix: Keep @PaneItem on one of them, because a pane can start with only one object</code></td>
             </tr>
           </tbody>
         </table>

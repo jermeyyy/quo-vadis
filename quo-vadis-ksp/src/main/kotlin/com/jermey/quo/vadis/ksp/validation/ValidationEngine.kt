@@ -37,7 +37,7 @@ import com.jermey.quo.vadis.ksp.models.TabItemType
  * - Invalid initial tab references
  * - Empty containers (no destinations)
  * - Pane containers without a primary pane
- * - Pane containers with several items for one role
+ * - Pane containers with several objects for one role
  *
  * ### 2. Route Validations
  * - Route parameter mismatches (route param without constructor param)
@@ -107,7 +107,7 @@ class ValidationEngine(
         validateContainerStartDestinations(stacks)
         validateEmptyContainers(stacks, tabs, panes)
         validatePrimaryPane(panes)
-        validateDuplicatePaneRoles(panes)
+        validatePaneRoots(panes)
         validateDefaultTab(tabs)
 
         // Route validations
@@ -216,16 +216,18 @@ class ValidationEngine(
     }
 
     /**
-     * Validates that each `@Pane` container has at most one `@PaneItem` for each role, because a role has one root.
+     * Validates that each `@Pane` container has at most one object for each role, because an object is the root of its
+     * pane. Classes can share a role: they only open in that pane.
      */
-    private fun validateDuplicatePaneRoles(panes: List<PaneInfo>) {
+    private fun validatePaneRoots(panes: List<PaneInfo>) {
         panes.forEach { pane ->
-            pane.panes.groupBy { it.role }.values.filter { it.size > 1 }.forEach { duplicates ->
+            val objectsByRole = pane.panes.filter { it.destination.isObject }.groupBy { it.role }
+            objectsByRole.values.filter { it.size > 1 }.forEach { objects ->
                 reportError(
                     pane.classDeclaration,
-                    "@Pane '${pane.className}' has several items for one role: " +
-                        duplicates.joinToString { it.destination.className },
-                    "Keep one @PaneItem for each role"
+                    "@Pane '${pane.className}' has several objects for one role: " +
+                        objects.joinToString { it.destination.className },
+                    "Keep @PaneItem on one of them, because a pane can start with only one object"
                 )
             }
         }

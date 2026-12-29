@@ -639,9 +639,9 @@ Define adaptive pane layouts that respond to screen size. Multiple panes are vis
 | `SECONDARY` | Shows when space allows. Detail content related to primary selection. |
 | `EXTRA` | Shows only on large screens. Supplementary content (properties, comments). |
 
-One `@PaneItem` must have the `PRIMARY` role, and each role can have only one `@PaneItem`. An object is
-the root of its pane. The pane of a class, such as `ConversationDetail` below, starts empty until the app navigates to
-that class.
+One `@PaneItem` must have the `PRIMARY` role. An object is the root of its pane, so each role can have only one object.
+Several classes can have the same role, also next to an object: they open in that pane. A pane without an object, such as
+the one of `ConversationDetail` below, starts empty until the app navigates to one of its classes.
 
 ### AdaptStrategy Options
 
@@ -1305,7 +1305,7 @@ Quo Vadis validates annotation usage at compile time. When validation fails, the
 | Must be sealed class | Error | `@Pane 'DetailPane' must be a sealed class in file 'DetailPane.kt' (line 5). Fix: Change 'class DetailPane' to 'sealed class DetailPane'` |
 | Empty pane | Error | `@Pane container 'EmptyPane' has no @PaneItem entries in file 'EmptyPane.kt' (line 3). Fix: Add at least one @PaneItem annotated class to the items array` |
 | No primary pane | Error | `@Pane 'DetailPane' has no primary pane in file 'DetailPane.kt' (line 5). Fix: Add @PaneItem(role = PaneRole.PRIMARY) to one of its destinations` |
-| Several items for one role | Error | `@Pane 'DetailPane' has several items for one role: Detail, Preview in file 'DetailPane.kt' (line 5). Fix: Keep one @PaneItem for each role` |
+| Several objects for one role | Error | `@Pane 'DetailPane' has several objects for one role: Empty, Help in file 'DetailPane.kt' (line 5). Fix: Keep @PaneItem on one of them, because a pane can start with only one object` |
 
 ### Other Validations
 

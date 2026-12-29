@@ -78,7 +78,8 @@ class ValidationTest : FunSpec({
                 """
             )
             messages shouldContain "@Pane 'NoPrimary' has no primary pane"
-            messages shouldContain "@Pane 'Twice' has several objects for one role: Two, Three. Fix: Keep @PaneItem on one of them"
+            messages shouldContain
+                "@Pane 'Twice' has several objects for one role: Two, Three. Fix: Keep @PaneItem on one of them"
         }
 
         test("@Modal needs a destination or container") {
