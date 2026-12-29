@@ -29,14 +29,15 @@ import com.jermey.quo.vadis.core.compose.transition.rememberTransitionScope
 @Composable
 fun ItemCard(
     item: Item,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     // Get transition scope for shared element transitions
     // Use rememberTransitionScope() for proper animation during navigation
     val transitionScope = rememberTransitionScope()
 
     // Base card modifier
-    val cardModifier = Modifier.fillMaxWidth()
+    val cardModifier = modifier.fillMaxWidth()
 
     // Apply shared bounds if transition scope available
     val finalCardModifier = if (transitionScope != null) {

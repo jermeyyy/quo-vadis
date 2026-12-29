@@ -46,7 +46,7 @@ CHANGELOG versions and earlier plans instead of copying them.
 ### Phase 2: …
 
 ## Verification at phase end
-- reviewer on phase diff; docs-writer for docs/CHANGELOG when public behaviour changed; app-verifier on the demo (Android emulator / Desktop / iOS Simulator) when rendering, transitions, back handling or demo screens changed; gestures it can't drive → manual steps for the user
+- reviewer on phase diff; docs-writer for docs/CHANGELOG when public behaviour changed; app-verifier: the Appium specs that match the change (Android + iOS Simulator), plus new or updated specs for the phase's key flows, when rendering, transitions, back handling or demo screens changed; android-verifier only for logcat, process death, foldables and Desktop; how an animation looks → manual steps for the user
 
 ## Risks & mitigations
 - <risk> → <mitigation>
@@ -66,7 +66,7 @@ Phase 1 base: `<sha>`
 | A | 1.1 | developer-lite (Sonnet) | <id> | shared | running/done/blocked/failed/stopped/awaiting-integration/merged | 14:05 | DONE · tests PASS |
 ```
 
-Tier rules: see the architect's model-routing table. Documentation-only tasks go to `docs-writer`. A task is `developer-lite` only if all of these hold:
+Tier rules: see the architect's model-routing table. Documentation-only tasks go to `docs-writer`. **e2e tasks (`e2e/**` specs, page objects, suite runs) are always `developer-lite`**, whatever their size. Otherwise a task is `developer-lite` only if all of these hold:
 ≤3 files, one module, a concrete pattern to copy, and no open design decisions. A task is `developer-pro` only if it
 meets the architect's `developer-pro` criteria (genuinely complex, or `developer` failed it twice); everything else is
 `developer`.
@@ -107,7 +107,7 @@ Context:
 Files (you own ONLY these; other workers may be editing the repo concurrently):
 - <path> – <change>
 Pattern to copy: <path:line-range or symbol>
-Skills to load: <quo-vadis-internals | kmp-testing | jetpack-compose-performance | docs-site | …>
+Skills to load: <quo-vadis-internals | kmp-feature-mvi | kmp-testing | appium-e2e | jetpack-compose-performance | docs-site | …>
 Workspace: shared tree | isolated worktree (commit on your branch when done; report branch + SHA)
 
 Acceptance criteria:
@@ -151,12 +151,24 @@ Verify: cd docs/site && npm run build && npm run lint
 Return: your report format (incl. code/doc mismatches and visual-check URLs).
 ```
 
-## App verification brief (app-verifier)
+## App verification brief (app-verifier, Appium)
 
 ```
 [VERIFY-APP]: <feature>
-Platform: android (emulator-5554) | ios (<simulator>) | desktop   Device owner: confirmed free on the Dispatch board
-Build: .claude/scripts/gradlew-serial :androidApp:assembleDebug | xcodebuild → build/ios-derived | :composeApp:run
+Platforms: android (emulator-5554) | ios (<simulator>) | both   Device owner: confirmed free on the Dispatch board
+Build: .claude/scripts/gradlew-serial :androidApp:assembleDebug | xcodebuild → build/ios-derived
+Run: cd e2e && npm run e2e:<platform> [-- --spec specs/smoke/<x>.e2e.ts]
+Extra checks (ad-hoc spec in e2e/specs/adhoc/, deleted afterwards):
+1. <action via page objects/tags> → expect <observable result>
+Return: suite counts + step table + build/e2e/<platform>/ evidence paths.
+```
+
+## Android / Desktop verification brief (android-verifier, what Appium can't check)
+
+```
+[VERIFY-ANDROID]: <feature>
+Platform: android (emulator-5554) | desktop   Device owner: confirmed free on the Dispatch board
+Build: .claude/scripts/gradlew-serial :androidApp:assembleDebug | :composeApp:run
 Precondition: <start screen / deep link>
 Scenario:
 1. <action> → expect <observable result>

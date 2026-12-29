@@ -24,6 +24,7 @@ Plans live in `plans/NN-<slug>.md` (see the `implementation-plan` skill).
 | `androidApp` | Android host for the demo, applicationId `com.jermey.navplayground` | |
 | `iosApp` | Xcode project, scheme `iosApp`, product `NavPlayground` | |
 | `navigation-api`, `feature1..3`, `feature*-api` | Multi-module demo: cross-module destinations and `@TabItem` registration | `com.jermey.navplayground.navigation`, `com.jermey.feature*` |
+| `e2e` | Appium smoke suite for the demo app (WebdriverIO + TypeScript), Android emulator and iOS Simulator. Dev-only npm project, not a Gradle module | – |
 | `docs/site` | Documentation website (React 19 + Vite + TypeScript, CSS Modules). Deployed to GitHub Pages | – |
 
 ## Architecture in one screen
@@ -93,6 +94,7 @@ prefixes, optionally scoped: `feat(ksp): …`, `fix: …`, `docs:`, `refactor:`,
 | Demo: desktop | `./gradlew :composeApp:run` (`:composeApp:hotRunDesktop` for hot reload) |
 | Demo: Android APK | `./gradlew :androidApp:assembleDebug` |
 | Demo: iOS framework | `./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64` |
+| E2E smoke (Appium; app built, device running) | `cd e2e && npm run e2e:android` / `npm run e2e:ios` (see `e2e/README.md`) |
 | Docs site | `cd docs/site && npm ci && npm run build` (the build regenerates the search index), `npm run dev` → http://localhost:5173 |
 
 Trust Gradle over IDE diagnostics: the IDE shows false positives for KMP. Prefer module-scoped tasks over root-wide
@@ -107,6 +109,9 @@ Tests use **Kotest FunSpec** (`test("…") { }`, `shouldBe`, `shouldThrow`, no `
 navigator behaviour, result passing, lifecycle transitions, registries, DSL config and every KSP validation rule
 (positive and negative cases). Don't write tests that only restate the implementation. Load `kmp-testing`.
 
+Navigation flows of the demo app are covered by the Appium suite in `e2e/`. Add a spec when a change adds a key flow or
+fixes a bug only visible in the running app; controls that specs use get a tag in `DemoTestTags.kt`. Load `appium-e2e`.
+
 ## Agent harness
 
 Agents live in [.claude/agents](.claude/agents) and skills in [.claude/skills](.claude/skills). Each agent's model is
@@ -117,18 +122,19 @@ set by the `model:` alias in its frontmatter. The aliases are pinned to 5.5 ids 
 | `architect` | Opus 5.5 | Orchestrator: HITL requirements, API design decisions, plans in `plans/`, delegation, phase sign-off, releases and deploys. Never writes code |
 | `developer-pro` | Opus 5.5 (high effort) | **Only** genuinely complex work that `developer` would likely get wrong (tree/lifecycle/animation invariants, KSP generator redesigns), or tasks `developer` failed twice |
 | `developer` | Opus 5.5 (medium effort) | Multi-file or multi-module implementation, KSP processors/validation, renderers, predictive back, non-obvious bugs |
-| `developer-lite` | Sonnet 5.5 (medium effort) | Fully specified, pattern-following tasks (≤3 files, one module, no design decisions): tests from given cases, demo screens copying an existing one, renames, KDoc |
+| `developer-lite` | Sonnet 5.5 (medium effort) | Fully specified, pattern-following tasks (≤3 files, one module, no design decisions): tests from given cases, demo screens copying an existing one, renames, KDoc. Also **all e2e work** (Appium specs, page objects and helpers in `e2e/**`, suite runs and debugging) |
 | `docs-writer` | Sonnet 5.5 | Documentation updates: `docs/*.md`, `README.md`, `CHANGELOG.md` entries, KDoc wording and `docs/site` page content, kept in sync with the source code; builds the site |
 | `explorer` | Haiku 5.5 | Read-only codebase research for the architect |
 | `reviewer` | Sonnet 5.5 | Read-only review of changes (correctness, public API/binary compatibility, rules above, tests) |
-| `app-verifier` | Haiku 5.5 | Builds and drives the demo app on the Android emulator (`android` CLI), the iOS Simulator and Desktop to verify flows; reports evidence and never edits code |
+| `app-verifier` | Haiku 5.5 | Runs the Appium suite (`e2e/`) and ad-hoc Appium specs against the demo app on the Android emulator and iOS Simulator; reports evidence and never edits app code |
+| `android-verifier` | Haiku 5.5 | Checks the demo with the `android` CLI where Appium can't: logcat, process death, foldable layouts, recordings; also starts the Desktop demo. Reports evidence and never edits code |
 
 Work items (tasks, bugs, backlog, status) are tracked in Plane, project `QUOVA`, through the `plane` MCP server and the
 `plane-tasks` skill. The architect creates and updates them; workers report such items instead of writing to Plane.
 `plans/` stays the source of truth for plans and briefs.
 
-Project skills: `plane-tasks`, `implementation-plan`, `kmp-verify`, `kmp-testing`, `quo-vadis-internals`, `docs-site`,
-`android-app-verify`, `ios-sim-verify`. User-invoked workflow skills: `/release <version>`, `/publish-local`,
+Project skills: `plane-tasks`, `implementation-plan`, `kmp-verify`, `kmp-testing`, `kmp-feature-mvi`, `appium-e2e`,
+`quo-vadis-internals`, `docs-site`, `android-app-verify`, `ios-sim-verify`. User-invoked workflow skills: `/release <version>`, `/publish-local`,
 `/docs-deploy`, `/commit`. Official Google skills (installed with `android skills add --agent=claude-code
 --project=. <id>`): `android-cli`, `jetpack-compose-performance`.
 

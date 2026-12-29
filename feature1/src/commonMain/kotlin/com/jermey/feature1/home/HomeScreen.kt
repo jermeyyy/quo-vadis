@@ -36,12 +36,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jermey.feature2.api.AuthFlowDestination
 import com.jermey.navplayground.navigation.BackHandlerDemoDestination
 import com.jermey.navplayground.navigation.ContainerDemoDestination
 import com.jermey.navplayground.navigation.DemoTabs
+import com.jermey.navplayground.navigation.DemoTestTags
 import com.jermey.navplayground.navigation.HomeTab
 import com.jermey.navplayground.navigation.MasterDetailDestination
 import com.jermey.navplayground.navigation.MessagesPane
@@ -126,7 +128,7 @@ private fun HomeTopBar(
     TopAppBar(
         title = { Text("Home") },
         navigationIcon = {
-            IconButton(onClick = onMenuClick) {
+            IconButton(onClick = onMenuClick, modifier = Modifier.testTag(DemoTestTags.HOME_MENU)) {
                 Icon(Icons.Default.Menu, contentDescription = "Menu")
             }
         },
@@ -193,63 +195,72 @@ private fun HomeScreenContent(
             icon = Icons.AutoMirrored.Filled.List,
             title = "Master-Detail",
             description = "List with detail view navigation pattern",
-            onClick = onNavigateToMasterDetail
+            onClick = onNavigateToMasterDetail,
+            modifier = Modifier.testTag(DemoTestTags.homePattern("master_detail"))
         )
 
         NavigationPatternCard(
             icon = Icons.Default.Dashboard,
             title = "Tabs Navigation",
             description = "Nested tabs with sub-navigation",
-            onClick = onNavigateToTabs
+            onClick = onNavigateToTabs,
+            modifier = Modifier.testTag(DemoTestTags.homePattern("tabs"))
         )
 
         NavigationPatternCard(
             icon = Icons.AutoMirrored.Filled.AssistantDirection,
             title = "Process Flow",
             description = "Multi-step wizard with branching logic",
-            onClick = onNavigateToProcess
+            onClick = onNavigateToProcess,
+            modifier = Modifier.testTag(DemoTestTags.homePattern("process"))
         )
 
         NavigationPatternCard(
             icon = Icons.Default.Layers,
             title = "State-Driven Navigation",
             description = "Navigation 3-style backstack manipulation",
-            onClick = onNavigateToStateDriven
+            onClick = onNavigateToStateDriven,
+            modifier = Modifier.testTag(DemoTestTags.homePattern("state_driven"))
         )
 
         NavigationPatternCard(
             icon = Icons.Default.Lock,
             title = "Auth Flow (Scoped Stack)",
             description = "Scope-aware navigation with in/out of scope destinations",
-            onClick = onNavigateToAuthFlow
+            onClick = onNavigateToAuthFlow,
+            modifier = Modifier.testTag(DemoTestTags.homePattern("auth"))
         )
 
         NavigationPatternCard(
             icon = Icons.AutoMirrored.Filled.Send,
             title = "Navigation with Result",
             description = "Navigate to a screen and await a result",
-            onClick = onNavigateToResultDemo
+            onClick = onNavigateToResultDemo,
+            modifier = Modifier.testTag(DemoTestTags.homePattern("result"))
         )
 
         NavigationPatternCard(
             icon = Icons.Default.Smartphone,
             title = "Adaptive Panes (Foldable)",
             description = "List-detail pane layout for foldables and tablets",
-            onClick = onNavigateToMessagesPane
+            onClick = onNavigateToMessagesPane,
+            modifier = Modifier.testTag(DemoTestTags.homePattern("panes"))
         )
 
         NavigationPatternCard(
             icon = Icons.Default.SwipeLeft,
             title = "Back Handler",
             description = "Custom back handling with unsaved changes pattern",
-            onClick = onNavigateToBackHandlerDemo
+            onClick = onNavigateToBackHandlerDemo,
+            modifier = Modifier.testTag(DemoTestTags.homePattern("back_handler"))
         )
 
         NavigationPatternCard(
             icon = Icons.Default.Science,
             title = "Container in TabWrapper",
             description = "rememberContainer inside @TabsContainer (previously crashed)",
-            onClick = onNavigateToContainerDemo
+            onClick = onNavigateToContainerDemo,
+            modifier = Modifier.testTag(DemoTestTags.homePattern("container"))
         )
         Spacer(modifier = Modifier.height(64.dp))
     }

@@ -28,8 +28,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 // NavigationMenuDestination from shared navigation-api module
+import com.jermey.navplayground.navigation.DemoTestTags
 import com.jermey.navplayground.navigation.NavigationMenuDestination
 import com.jermey.navplayground.navigation.SettingsTab
 import com.jermey.feature2.settings.components.SettingItem
@@ -111,6 +113,7 @@ private fun SettingsScreenContent(
                 SettingItem(
                     title = "About",
                     icon = Icons.Default.Info,
+                    modifier = Modifier.testTag(DemoTestTags.SETTINGS_ABOUT),
                     onClick = { navigator.navigate(SettingsTab.About) }
                 )
             }

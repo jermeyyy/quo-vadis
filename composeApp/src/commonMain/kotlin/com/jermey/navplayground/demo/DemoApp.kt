@@ -36,7 +36,7 @@ import org.koin.compose.koinInject
  * @see com.jermey.quo.vadis.core.compose.NavigationHost Display navigation content
  */
 @Composable
-fun DemoApp() {
+fun DemoApp(modifier: Modifier = Modifier) {
     // Configure Coil ImageLoader for image loading
     ConfigureCoilImageLoader()
 
@@ -45,7 +45,7 @@ fun DemoApp() {
     // Config is now implicit - NavigationHost reads from navigator
     NavigationHost(
         navigator = navigator,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
         enablePredictiveBack = true,

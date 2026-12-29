@@ -28,7 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import com.jermey.feature1.ui.glassmorphism.LocalHazeState
+import com.jermey.navplayground.navigation.DemoTestTags
 import com.jermey.navplayground.navigation.ExploreTab
 import com.jermey.navplayground.navigation.HomeTab
 import com.jermey.navplayground.navigation.MainTabs
@@ -192,7 +194,8 @@ private fun GlassBottomNavigationBar(
                 label = { Text(label) },
                 selected = activeTab == tab,
                 onClick = { onTabSelected(tab) },
-                enabled = !isTransitioning // Disable during animations
+                enabled = !isTransitioning, // Disable during animations
+                modifier = Modifier.testTag(DemoTestTags.mainTab(label))
             )
         }
     }

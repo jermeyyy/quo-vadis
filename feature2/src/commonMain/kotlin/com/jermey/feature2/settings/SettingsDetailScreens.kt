@@ -14,6 +14,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import com.jermey.navplayground.navigation.DemoTestTags
 import com.jermey.navplayground.navigation.SettingsTab
 import com.jermey.quo.vadis.annotations.Screen
 import com.jermey.quo.vadis.core.navigation.navigator.Navigator
@@ -46,7 +48,10 @@ private fun SettingsDetailContent(
                 .padding(paddingValues),
             contentAlignment = Alignment.Center
         ) {
-            Text("This is the $title screen")
+            Text(
+                text = "This is the $title screen",
+                modifier = Modifier.testTag(DemoTestTags.SETTINGS_DETAIL_BODY)
+            )
         }
     }
 }
