@@ -10,7 +10,7 @@ the same names, so application code doesn't change.
 | Needs the KSP plugin | Yes | No |
 | Kotlin version | Any version that supports the used KSP version | Only the version that the Quo Vadis release was built with |
 | Incremental Kotlin/JVM compilation | Yes | Yes, but files with Quo Vadis annotations are always recompiled |
-| IDE | Resolves the generated objects | Resolves them from version 2026.3, older versions need an option. See [IDE support](#ide-support) |
+| IDE | Resolves the generated objects | Resolves them in version 2026.3. Version 2026.2 needs an option. See [IDE support](#ide-support) |
 
 ## Setup
 

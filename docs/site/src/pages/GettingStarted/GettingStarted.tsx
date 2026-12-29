@@ -67,6 +67,7 @@ export default function GettingStarted() {
           directory and the task dependencies. IntelliJ IDEA and Android Studio 2026.3 recognize the generated objects.
           Version 2026.2 marks them as unresolved, although the build works, unless you add{' '}
           <code>-Dkotlin.k2.only.bundled.compiler.plugins.enabled=false</code> to its custom VM options.
+          The IDE then loads the compiler plugins of all your projects. If Kotlin highlighting stops working, remove the option.
         </p>
         <CodeBlock code={compilerBackendCode} language="kotlin" title="build.gradle.kts" />
 
