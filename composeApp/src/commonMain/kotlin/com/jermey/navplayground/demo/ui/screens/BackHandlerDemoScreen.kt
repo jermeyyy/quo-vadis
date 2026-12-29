@@ -24,6 +24,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -61,6 +64,9 @@ fun BackHandlerDemoScreen(
         rememberContainer(qualifier<BackHandlerDemoContainer>()),
 ) {
     val state by container.subscribe()
+    // The field keeps its own text: the store updates asynchronously, and feeding its value back into the field
+    // moves the cursor on iOS, so letters land in the wrong order.
+    var text by rememberSaveable { mutableStateOf(state.text) }
 
     Scaffold(
         topBar = {
@@ -109,8 +115,11 @@ fun BackHandlerDemoScreen(
             }
 
             OutlinedTextField(
-                value = state.text,
-                onValueChange = { container.intent(BackHandlerDemoIntent.UpdateText(it)) },
+                value = text,
+                onValueChange = {
+                    text = it
+                    container.intent(BackHandlerDemoIntent.UpdateText(it))
+                },
                 label = { Text("Edit something...") },
                 modifier = Modifier.fillMaxWidth().testTag(DemoTestTags.BACK_HANDLER_INPUT),
                 minLines = 3,
