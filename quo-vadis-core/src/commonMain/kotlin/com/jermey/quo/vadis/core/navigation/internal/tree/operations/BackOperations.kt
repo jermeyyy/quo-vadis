@@ -11,6 +11,7 @@ import com.jermey.quo.vadis.core.navigation.node.TabNode
 import com.jermey.quo.vadis.core.navigation.node.activeLeaf
 import com.jermey.quo.vadis.core.navigation.node.activeStack
 import com.jermey.quo.vadis.core.navigation.node.findByKey
+import com.jermey.quo.vadis.core.navigation.pane.PaneRole
 import com.jermey.quo.vadis.core.navigation.internal.tree.operations.PaneOperations.popWithPaneBehavior
 import com.jermey.quo.vadis.core.navigation.internal.tree.operations.PopOperations.pop
 import com.jermey.quo.vadis.core.navigation.internal.tree.operations.TreeNodeOperations.removeNode
@@ -264,7 +265,13 @@ object BackOperations {
                 popEntirePaneNode(root, paneNode)
             }
 
-            is PopResult.RequiresScaffoldChange -> BackResult.CannotHandle
+            is PopResult.RequiresScaffoldChange -> if (paneNode.activePaneRole == PaneRole.Primary) {
+                // The primary pane is at its root, so leaving the panes is the only scaffold change left
+                popEntirePaneNode(root, paneNode)
+            } else {
+                // The result is from panes nested in another pane of paneNode: popPaneAdaptive shows the primary pane
+                BackResult.CannotHandle
+            }
         }
     }
 

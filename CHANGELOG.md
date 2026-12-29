@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `+` stays a plus sign, and a `%` that doesn't start an escape sequence is kept.
   - A query value can contain `=`, as in `token=YWJj==`. Previously `DeepLink.parse` dropped such parameters.
 
+- **Back behavior of `@Pane` without `backBehavior` (KSP)**: these containers now use `PopUntilScaffoldValueChange`, the default that `@Pane` documents and the compiler plugin uses. Previously KSP silently used `PopLatest`. On compact screens, back at the root of another pane now shows the primary pane, and back at the root of the primary pane leaves the panes; previously both emptied the pane first. To keep the old behavior, set `@Pane(backBehavior = PaneBackBehavior.PopLatest)`. The default of the DSL (`panes { }`) is still `PopLatest`.
+
 ### Removed
 
 - **Breaking**: the `iosX64` target is no longer published by any module, because Compose Multiplatform 1.11+ no longer publishes it. Supported iOS targets are `iosArm64` and `iosSimulatorArm64`. Apps that run the iOS Simulator on Intel Macs must stay on 0.5.x.
@@ -48,6 +50,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `@Argument(key = "...")` with a key that differs from the property name, and `@Argument`s with a default value that aren't in the route, no longer fail the build.
   - Route parameters without `@Argument` are converted to their type. Previously only `String` compiled.
   - `createUri` leaves out query parameters that are null, uses enum names, and returns `null` instead of a URI with a literal `{placeholder}` if the destination doesn't own a path parameter of its route.
+- Back in the primary pane of a `@Pane` with `PopUntilScaffoldValueChange` now leaves the panes on compact screens. Previously nothing happened, and the user couldn't go back.
+- **Panes (KSP)**:
+  - A `@PaneItem` on a plain `object` is now the root of its pane, as on a `data object`. Previously the pane started empty. The pane of a class still starts empty until the app navigates to it, which is now documented.
+  - A `@Pane` without a `PaneRole.PRIMARY` item is now a KSP error that says how to fix it. Previously the generated code didn't compile.
 - The KDoc of `@Destination` no longer describes a `paneRole` parameter, which doesn't exist.
 - **Gradle plugin and KSP task ordering**: the `io.github.jermeyyy.quo-vadis` plugin now makes the per-target KSP tasks (for example `kspKotlinDesktop`, `kspKotlinIos*`, `kspAndroidMain`) depend on `kspCommonMainKotlinMetadata`. Previously, Gradle 9.9 with KSP 2.3.14 rejected such builds with "Task ... uses this output of task ':...:kspCommonMainKotlinMetadata' without declaring an explicit or implicit dependency".
 
