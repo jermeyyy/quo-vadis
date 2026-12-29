@@ -84,7 +84,9 @@ e2e/
   package prefix, so `byTag()` uses `android=new UiSelector().resourceId("<tag>")`.
 - **Android reinstall:** debug builds always have the same version, so `enforceAppInstall` is on. Without it UiAutomator2
   tests whatever APK was installed before.
-- **iOS taps** right after a swipe can be swallowed while the list still moves. `scrollToTag()` waits until the element
+- **Taps** right after a swipe can be swallowed while the list still moves, on both platforms. `scrollToTag()` waits until the element
   stops moving, and `tapUntil()` repeats idempotent taps.
+- **iOS gestures:** send drags in small steps, as `edgeSwipeBack()` does. iOS doesn't recognise one long move as an edge
+  swipe.
 - **iOS typing:** `typeInto()` reads the field back and retries, because characters can get lost while the keyboard
   animates in. Use it instead of raw `setValue()`.

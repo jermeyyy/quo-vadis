@@ -23,7 +23,7 @@ describe('Master-detail stack', () => {
     await Detail.waitForTitle(RELATED_TITLE);
 
     await systemBack();
-    await Detail.waitForTitle(ITEM_TITLE);
+    await Detail.waitForTitleAfterReturn(ITEM_TITLE, RELATED_TITLE);
     await tapBackArrow();
     await byTag(Tags.masterItem(ITEM)).waitForDisplayed();
     await systemBack();

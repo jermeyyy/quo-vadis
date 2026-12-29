@@ -12,12 +12,18 @@ export function byTag(tag: string): ChainablePromiseElement {
   return isAndroid() ? $(`android=new UiSelector().resourceId("${tag}")`) : $(`~${tag}`);
 }
 
-/** Visible-text locator, for controls in dialogs and sheets: those are separate windows, where Android exposes no tags. */
+/**
+ * Visible-text locator, for controls in dialogs and sheets: those are separate windows, where Android exposes no tags.
+ * On iOS only the text itself matches, not an icon with the same content description.
+ */
 export function byText(text: string): ChainablePromiseElement {
   return isAndroid()
     ? $(`android=new UiSelector().text("${text}")`)
-    : $(`-ios predicate string:label == "${text}" OR name == "${text}"`);
+    : $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "${text}"`);
 }
+
+/** Unchanged position reads in a row after which a scrolled element counts as standing still. */
+const STILL_READS = 3;
 
 export type El = ChainablePromiseElement | WebdriverIO.Element;
 
@@ -173,6 +179,15 @@ export async function swipeUp(fraction = 0.45, down = false): Promise<void> {
   await browser.releaseActions();
 }
 
+/** Swipes (up by default) until `el` is displayed. For content without a tag to scroll to, such as a bottom sheet. */
+export async function swipeUntilDisplayed(el: El, { down = false, maxSwipes = 6 } = {}): Promise<void> {
+  for (let i = 0; i < maxSwipes; i++) {
+    if (await (await el).isDisplayed().catch(() => false)) return;
+    await swipeUp(0.45, down);
+  }
+  await (await el).waitForDisplayed({ timeout: 5_000 });
+}
+
 /**
  * Swipe the screen up until the element with `tag` is displayed (fully enough to tap) and return it. Lazy lists
  * dispose off-screen rows, so callers should re-locate through this function rather than keep element references.
@@ -194,9 +209,9 @@ export async function scrollToTag(tag: string, maxSwipes = 15, fromTop = false):
     const el = await byTag(tag);
     if (await el.isDisplayed().catch(() => false)) {
       if (await inTapZone(el)) {
-        // iOS swipes keep scrolling with momentum after the pointer lifts: a tap on the reported bounds can land
-        // while the row is still moving (or be eaten as a "stop scrolling" touch). Wait until it stands still.
-        if (!isAndroid()) await waitUntilStill(el);
+        // The list keeps scrolling with momentum after the pointer lifts, and Compose takes a tap during that time as
+        // "stop scrolling" (seen on both platforms). Wait until the row stands still.
+        await waitUntilStill(el);
         return el;
       }
     }
@@ -216,17 +231,21 @@ export async function scrollToTag(tag: string, maxSwipes = 15, fromTop = false):
   return el;
 }
 
-/** Polls the element's position until two consecutive reads agree (scroll momentum has settled). */
+/**
+ * Polls the element's position until it has not changed for STILL_READS reads in a row. One unchanged read is not
+ * enough: the tail of a fling moves less than a pixel between reads and still swallows a tap.
+ */
 async function waitUntilStill(el: WebdriverIO.Element, timeout = 5_000): Promise<void> {
   let last = '';
+  let unchanged = 0;
   await browser
     .waitUntil(
       async () => {
         const r = await el.getLocation().catch(() => null);
         const now = r ? `${Math.round(r.x)},${Math.round(r.y)}` : '';
-        const still = now !== '' && now === last;
+        unchanged = now !== '' && now === last ? unchanged + 1 : 0;
         last = now;
-        return still;
+        return unchanged >= STILL_READS;
       },
       { timeout, interval: 250 },
     )
