@@ -242,10 +242,8 @@ class ContainerBlockGenerator(
         val builder = CodeBlock.builder()
             .beginControlFlow("panes<%T>(scopeKey = %S)", containerClass, scopeKey)
 
-        // Add back behavior if not default
-        if (pane.backBehavior != com.jermey.quo.vadis.ksp.models.PaneBackBehavior.PopUntilScaffoldValueChange) {
-            builder.addStatement("backBehavior = PaneBackBehavior.%L", pane.backBehavior.name)
-        }
+        // Always explicit: the default of @Pane differs from the default of the DSL (PopLatest)
+        builder.addStatement("backBehavior = PaneBackBehavior.%L", pane.backBehavior.name)
 
         // Generate pane entries
         pane.panes.forEach { paneItem ->

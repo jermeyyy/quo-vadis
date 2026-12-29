@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `+` stays a plus sign, and a `%` that doesn't start an escape sequence is kept.
   - A query value can contain `=`, as in `token=YWJj==`. Previously `DeepLink.parse` dropped such parameters.
 
+- **Back behavior of `@Pane` without `backBehavior` (KSP)**: these containers now use `PopUntilScaffoldValueChange`, the default that `@Pane` documents and the compiler plugin uses. Previously KSP silently used `PopLatest`. On compact screens, back at the root of another pane now shows the primary pane, and back at the root of the primary pane leaves the panes; previously both emptied the pane first. To keep the old behavior, set `@Pane(backBehavior = PaneBackBehavior.PopLatest)`. The default of the DSL (`panes { }`) is still `PopLatest`.
+
 ### Removed
 
 - **Breaking**: the `iosX64` target is no longer published by any module, because Compose Multiplatform 1.11+ no longer publishes it. Supported iOS targets are `iosArm64` and `iosSimulatorArm64`. Apps that run the iOS Simulator on Intel Macs must stay on 0.5.x.

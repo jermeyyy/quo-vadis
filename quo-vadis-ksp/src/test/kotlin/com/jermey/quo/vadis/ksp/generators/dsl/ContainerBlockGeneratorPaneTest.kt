@@ -20,6 +20,13 @@ class ContainerBlockGeneratorPaneTest : FunSpec({
         .generate(tabs = emptyList(), stacks = emptyList(), panes = listOf(pane))
         .toString()
 
+    PaneBackBehavior.entries.forEach { behavior ->
+        test("back behavior $behavior is generated, also if it's the default of @Pane") {
+            generate(paneInfo(inbox, backBehavior = behavior)) shouldContain
+                "backBehavior = PaneBackBehavior.$behavior"
+        }
+    }
+
     context("pane roots") {
         test("data objects and plain objects are the root of their pane") {
             val output = generate(paneInfo(inbox, paneItem("Empty", PaneRole.SECONDARY, isData = false)))
