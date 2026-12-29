@@ -30,6 +30,7 @@ Combine tasks into one invocation when you need several, e.g.
 `.claude/scripts/gradlew-serial :quo-vadis-core:desktopTest :quo-vadis-ksp:test`.
 Single spec: `.claude/scripts/gradlew-serial :quo-vadis-core:desktopTest --tests "com.jermey.quo.vadis.core.navigation.core.TreeMutatorPushTest"`
 (Kotest specs are filtered by class name with `--tests`).
+`--tests` has no effect on `iosSimulatorArm64Test`: it always runs every spec.
 
 ## Facts and pitfalls
 
