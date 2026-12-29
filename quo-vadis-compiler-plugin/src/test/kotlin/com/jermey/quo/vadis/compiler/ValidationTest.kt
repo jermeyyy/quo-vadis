@@ -64,7 +64,7 @@ class ValidationTest : FunSpec({
             messages shouldContain "'Elsewhere' isn't a destination of @Stack 'Wrong'. Fix: Use one of [Start]"
         }
 
-        test("panes need one item for the primary role, and one for each other role") {
+        test("panes need a primary role, and at most one object for each role") {
             val messages = errors(
                 """
                 @Pane(name = "a") sealed class NoPrimary : NavDestination {
@@ -73,11 +73,12 @@ class ValidationTest : FunSpec({
                 @Pane(name = "b") sealed class Twice : NavDestination {
                     @PaneItem(role = PaneRole.PRIMARY) @Destination data object Two : Twice()
                     @PaneItem(role = PaneRole.PRIMARY) @Destination data object Three : Twice()
+                    @PaneItem(role = PaneRole.PRIMARY) @Destination data class Four(val id: String) : Twice()
                 }
                 """
             )
             messages shouldContain "@Pane 'NoPrimary' has no primary pane"
-            messages shouldContain "several items for one role: Two, Three"
+            messages shouldContain "@Pane 'Twice' has several objects for one role: Two, Three. Fix: Keep @PaneItem on one of them"
         }
 
         test("@Modal needs a destination or container") {

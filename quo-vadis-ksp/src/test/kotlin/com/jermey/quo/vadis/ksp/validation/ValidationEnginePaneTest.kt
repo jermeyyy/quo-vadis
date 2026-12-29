@@ -53,18 +53,33 @@ class ValidationEnginePaneTest : FunSpec({
         logger.errors.shouldBeEmpty()
     }
 
-    test("several items for one role are an error that names only these items") {
+    test("one object and several classes can have the same role") {
         val pane = paneInfo(
             paneItem("Inbox", PaneRole.PRIMARY),
-            paneItem("Detail", PaneRole.SECONDARY),
-            paneItem("Preview", PaneRole.SECONDARY),
+            paneItem("Empty", PaneRole.SECONDARY),
+            paneItem("Email", PaneRole.SECONDARY, ClassKind.CLASS),
+            paneItem("Contact", PaneRole.SECONDARY, ClassKind.CLASS),
+        )
+
+        validate(pane) shouldBe true
+
+        logger.errors.shouldBeEmpty()
+    }
+
+    test("several objects for one role are an error that names only these objects") {
+        val pane = paneInfo(
+            paneItem("Inbox", PaneRole.PRIMARY),
+            paneItem("Email", PaneRole.SECONDARY, ClassKind.CLASS),
+            paneItem("Empty", PaneRole.SECONDARY),
+            paneItem("Help", PaneRole.SECONDARY, isData = false),
         )
 
         validate(pane) shouldBe false
 
         logger.errors shouldHaveSize 1
-        logger.errors.single() shouldContain "@Pane 'Mail' has several items for one role: Detail, Preview in file"
-        logger.errors.single() shouldContain "Fix: Keep one @PaneItem for each role"
+        logger.errors.single() shouldContain "@Pane 'Mail' has several objects for one role: Empty, Help in file"
+        logger.errors.single() shouldContain
+            "Fix: Keep @PaneItem on one of them, because a pane can start with only one object"
     }
 
     test("a pane container without items gets one error") {

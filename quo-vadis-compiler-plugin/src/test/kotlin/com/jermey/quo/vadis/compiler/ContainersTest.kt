@@ -157,6 +157,30 @@ class ContainersTest : FunSpec({
         scopes.isInScope(ScopeKey("mail"), result.destination("Mail\$Other")) shouldBe true
     }
 
+    test("an object is the root of its pane if classes have the same role") {
+        val result = compileSuccessfully(
+            """
+            $IMPORTS
+            @Pane(name = "mail")
+            sealed class Mail : NavDestination {
+                @PaneItem(role = PaneRole.PRIMARY) @Destination data object Inbox : Mail()
+                @PaneItem(role = PaneRole.SECONDARY) @Destination data class Email(val id: String) : Mail()
+                @PaneItem(role = PaneRole.SECONDARY) @Destination data object Empty : Mail()
+                @PaneItem(role = PaneRole.SECONDARY) @Destination data class Contact(val id: String) : Mail()
+            }
+            """
+        )
+
+        val panes = result.build("Mail").shouldBeInstanceOf<PaneNode>()
+        panes.paneConfigurations.getValue(PaneRole.Supporting).content.shouldBeInstanceOf<StackNode>()
+            .destinations() shouldContainExactly listOf(result.destination("Mail\$Empty"))
+
+        val roles = result.navigationConfig.paneRoleRegistry
+        listOf("Email", "Empty", "Contact").forEach { name ->
+            roles.getPaneRole(ScopeKey("mail"), result.destinationClass("Mail\$$name")) shouldBe PaneRole.Supporting
+        }
+    }
+
     test("panes use the back behavior documented on @Pane by default") {
         val result = compileSuccessfully(
             """
