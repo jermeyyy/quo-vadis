@@ -330,7 +330,7 @@ export default function DIIntegrationCoreConcepts() {
       <section>
         <h2 id="mvi-contract">MVI Contract</h2>
         <p>
-          FlowMVI uses three main components: <strong>State</strong> (what UI displays),
+          FlowMVI uses three main components: <strong>State</strong> (what UI displays),{' '}
           <strong>Intent</strong> (user actions), and <strong>Action</strong> (side effects like toasts).
         </p>
         <CodeBlock code={contractCode} language="kotlin" />

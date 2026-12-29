@@ -343,7 +343,7 @@ export default function Transitions() {
       <section>
         <h2 id="custom">Custom Transitions</h2>
         <p>
-          Create custom transitions using either the DSL builder or by constructing 
+          Create custom transitions using either the DSL builder or by constructing{' '}
           <code>NavTransition</code> directly. Compose's animation combinators 
           (like <code>+</code>) allow combining multiple effects.
         </p>
@@ -397,7 +397,7 @@ export default function Transitions() {
           </tbody>
         </table>
         <p>
-          These defaults can be overridden per-destination using the <code>@Transition</code> 
+          These defaults can be overridden per-destination using the <code>@Transition</code>{' '}
           annotation or programmatically via the DSL.
         </p>
       </section>

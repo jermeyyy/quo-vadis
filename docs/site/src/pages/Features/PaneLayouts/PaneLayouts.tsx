@@ -327,7 +327,7 @@ export default function PaneLayouts() {
       <section>
         <h2 id="annotation-definition">Annotation-Based Definition</h2>
         <p>
-          Define your pane structure using <code>@Pane</code> on a sealed class and <code>@PaneItem</code> 
+          Define your pane structure using <code>@Pane</code> on a sealed class and <code>@PaneItem</code>{' '}
           on each pane destination. The KSP processor generates all configuration code automatically.
         </p>
         <CodeBlock code={annotationExampleCode} language="kotlin" />
@@ -462,7 +462,7 @@ export default function PaneLayouts() {
             has no content, show a helpful placeholder instead of blank space.
           </li>
           <li>
-            <strong>Choose appropriate back behavior</strong> - Use <code>PopUntilContentChange</code> 
+            <strong>Choose appropriate back behavior</strong> - Use <code>PopUntilContentChange</code>{' '}
             for fine-grained back navigation, <code>PopUntilScaffoldValueChange</code> for 
             layout-changing navigation.
           </li>
