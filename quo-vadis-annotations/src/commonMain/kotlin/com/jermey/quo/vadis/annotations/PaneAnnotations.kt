@@ -195,8 +195,8 @@ enum class AdaptStrategy {
  *
  * - Must be a `sealed class` or `sealed interface`
  * - Each direct subclass must be annotated with [@Destination]. [@PaneItem] sets the pane that it opens in
- * - Subclasses can be `data object` or `data class` with parameters. An object is the root of its pane. The pane of a
- *   class starts empty until the app navigates to that class.
+ * - Subclasses can be `data object` or `data class` with parameters. An object is the root of its pane. A pane
+ *   without an object starts empty until the app navigates to one of its classes.
  * - One subclass must have the [PaneRole.PRIMARY] role
  * - Several subclasses can have the same role, but only one of them can be an object
  *
