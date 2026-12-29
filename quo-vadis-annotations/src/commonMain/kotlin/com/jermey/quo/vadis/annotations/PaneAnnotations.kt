@@ -198,6 +198,7 @@ enum class AdaptStrategy {
  * - Subclasses can be `data object` or `data class` with parameters. An object is the root of its pane. The pane of a
  *   class starts empty until the app navigates to that class.
  * - One subclass must have the [PaneRole.PRIMARY] role
+ * - Each role can have only one subclass
  *
  * ## NavNode Mapping
  *

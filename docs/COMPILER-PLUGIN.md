@@ -48,11 +48,8 @@ The other options of the `quoVadis` block work with both backends:
 ## Differences from KSP
 
 The generated configurations contain the same containers, scopes, screens, transitions and modals, and deep links follow
-the same [rules](ANNOTATIONS.md#deep-link-parameter-mapping). One thing differs:
-
-- The plugin rejects a `@Pane` with two `@PaneItem`s for the same role. KSP accepts it and uses the last root.
-
-`withDependencies()` also includes modules that only a platform source set depends on. KSP can't see those.
+the same [rules](ANNOTATIONS.md#deep-link-parameter-mapping). One thing differs: with the
+plugin, `withDependencies()` also includes modules that only a platform source set depends on. KSP can't see those.
 
 ## Errors
 

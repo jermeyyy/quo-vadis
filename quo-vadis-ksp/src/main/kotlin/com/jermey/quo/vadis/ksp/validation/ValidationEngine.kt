@@ -37,6 +37,7 @@ import com.jermey.quo.vadis.ksp.models.TabItemType
  * - Invalid initial tab references
  * - Empty containers (no destinations)
  * - Pane containers without a primary pane
+ * - Pane containers with several items for one role
  *
  * ### 2. Route Validations
  * - Route parameter mismatches (route param without constructor param)
@@ -106,6 +107,7 @@ class ValidationEngine(
         validateContainerStartDestinations(stacks)
         validateEmptyContainers(stacks, tabs, panes)
         validatePrimaryPane(panes)
+        validateDuplicatePaneRoles(panes)
         validateDefaultTab(tabs)
 
         // Route validations
@@ -211,6 +213,22 @@ class ValidationEngine(
                     "Add @PaneItem(role = PaneRole.PRIMARY) to one of its destinations"
                 )
             }
+    }
+
+    /**
+     * Validates that each `@Pane` container has at most one `@PaneItem` for each role, because a role has one root.
+     */
+    private fun validateDuplicatePaneRoles(panes: List<PaneInfo>) {
+        panes.forEach { pane ->
+            pane.panes.groupBy { it.role }.values.filter { it.size > 1 }.forEach { duplicates ->
+                reportError(
+                    pane.classDeclaration,
+                    "@Pane '${pane.className}' has several items for one role: " +
+                        duplicates.joinToString { it.destination.className },
+                    "Keep one @PaneItem for each role"
+                )
+            }
+        }
     }
 
     /**

@@ -712,6 +712,11 @@ export default function AnnotationAPI() {
               <td>Error</td>
               <td><code>@Pane 'DetailPane' has no primary pane in file 'DetailPane.kt' (line 5). Fix: Add @PaneItem(role = PaneRole.PRIMARY) to one of its destinations</code></td>
             </tr>
+            <tr>
+              <td>Several items for one role</td>
+              <td>Error</td>
+              <td><code>@Pane 'DetailPane' has several items for one role: Detail, Preview in file 'DetailPane.kt' (line 5). Fix: Keep one @PaneItem for each role</code></td>
+            </tr>
           </tbody>
         </table>
       </section>

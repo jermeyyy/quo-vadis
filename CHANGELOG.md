@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### ⚠️ Breaking Changes
+
+- **Several `@PaneItem`s for one role (KSP)**: a `@Pane` with two or more `@PaneItem`s for the same `PaneRole` is now a KSP error, as with the compiler plugin. Previously KSP silently used the last item, so builds with this mistake now fail. Keep one `@PaneItem` for each role; other destinations of the pane need only `@Destination`.
+
 ### Added
 
 - `Navigator.setRootDestination(destination, transition)` replaces the whole navigation tree, for example after login or logout ([#37](https://github.com/jermeyyy/quo-vadis/issues/37)). It removes surrounding tabs and panes, and creates the container of a tab or pane destination. It has a default implementation, so custom `Navigator` implementations keep compiling. `navigateAndClearAll` is unchanged: it clears only the active stack, and its documentation now says so.
