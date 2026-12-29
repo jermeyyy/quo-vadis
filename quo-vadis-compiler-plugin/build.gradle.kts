@@ -24,6 +24,7 @@ dependencies {
     testImplementation(projects.quoVadisCore)
     testImplementation(libs.kotlin.compiler.embeddable)
     testImplementation(libs.kotlin.compose.compiler.plugin.embeddable)
+    testImplementation(gradleTestKit())
     testImplementation(libs.kctfork.core)
     testImplementation(libs.kotest.framework.engine)
     testImplementation(libs.kotest.assertions.core)
@@ -41,6 +42,24 @@ kover {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+// IncrementalBuildTest runs Gradle builds that use the Gradle plugin and this plugin's jar.
+tasks.test {
+    val gradlePlugin = gradle.includedBuild("quo-vadis-gradle-plugin")
+    val gradlePluginClasses = files(
+        gradlePlugin.projectDir.resolve("build/classes/kotlin/main"),
+        gradlePlugin.projectDir.resolve("build/resources/main")
+    )
+    val pluginJar = tasks.jar.flatMap { it.archiveFile }
+    dependsOn(gradlePlugin.task(":classes"))
+    inputs.files(gradlePluginClasses).withPropertyName("gradlePluginClasses").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(pluginJar).withPropertyName("compilerPluginJar").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("quoVadis.test.gradleHome", checkNotNull(gradle.gradleHomeDir))
+    systemProperty("quoVadis.test.gradlePluginClasses", gradlePluginClasses.asPath)
+    systemProperty("quoVadis.test.compilerPluginJar", pluginJar.get().asFile)
+    systemProperty("quoVadis.test.kotlinVersion", libs.versions.kotlin.get())
+    systemProperty("quoVadis.test.testKitDir", layout.buildDirectory.dir("testkit").get().asFile)
 }
 
 java {

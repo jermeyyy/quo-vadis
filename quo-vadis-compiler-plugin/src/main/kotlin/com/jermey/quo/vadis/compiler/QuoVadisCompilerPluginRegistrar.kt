@@ -3,6 +3,7 @@
 package com.jermey.quo.vadis.compiler
 
 import com.jermey.quo.vadis.compiler.fir.GeneratedObjectsFirExtension
+import com.jermey.quo.vadis.compiler.ir.IncrementalInputs
 import com.jermey.quo.vadis.compiler.ir.QuoVadisIrGenerationExtension
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar
@@ -29,7 +30,8 @@ class QuoVadisCompilerPluginRegistrar : CompilerPluginRegistrar() {
             QuoVadisIrGenerationExtension(
                 names = names,
                 isApiModule = configuration.get(QuoVadisCommandLineProcessor.API_MODULE) ?: false,
-                isValidationEnabled = configuration.get(QuoVadisCommandLineProcessor.VALIDATION) ?: true
+                isValidationEnabled = configuration.get(QuoVadisCommandLineProcessor.VALIDATION) ?: true,
+                incrementalInputs = IncrementalInputs(configuration)
             )
         )
     }
