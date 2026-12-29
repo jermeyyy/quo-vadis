@@ -24,7 +24,8 @@ that navigation, back handling and back gestures work in the running app. Dev-on
   ("Unable to find a device"). Build with `-destination 'platform=iOS Simulator,id=<UDID>'`
   (`xcrun simctl list devices available`) and run with `IOS_UDID=<UDID> IOS_PLATFORM_VERSION=<runtime>`.
 
-The suite installs the app that is already built, so rebuild it after every Kotlin change.
+The suite installs the app that is already built, so rebuild it after every Kotlin change. It replaces a demo app that is
+already on the device and clears its data for every spec.
 
 ## Commands
 
