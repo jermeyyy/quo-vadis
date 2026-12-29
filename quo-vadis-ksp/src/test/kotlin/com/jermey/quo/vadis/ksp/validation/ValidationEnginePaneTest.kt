@@ -41,6 +41,32 @@ class ValidationEnginePaneTest : FunSpec({
         logger.errors.single() shouldContain "Add @PaneItem(role = PaneRole.PRIMARY) to one of its destinations"
     }
 
+    test("a pane container with one item for each role is valid") {
+        val pane = paneInfo(
+            paneItem("Inbox", PaneRole.PRIMARY),
+            paneItem("Detail", PaneRole.SECONDARY),
+            paneItem("Info", PaneRole.EXTRA),
+        )
+
+        validate(pane) shouldBe true
+
+        logger.errors.shouldBeEmpty()
+    }
+
+    test("several items for one role are an error that names only these items") {
+        val pane = paneInfo(
+            paneItem("Inbox", PaneRole.PRIMARY),
+            paneItem("Detail", PaneRole.SECONDARY),
+            paneItem("Preview", PaneRole.SECONDARY),
+        )
+
+        validate(pane) shouldBe false
+
+        logger.errors shouldHaveSize 1
+        logger.errors.single() shouldContain "@Pane 'Mail' has several items for one role: Detail, Preview in file"
+        logger.errors.single() shouldContain "Fix: Keep one @PaneItem for each role"
+    }
+
     test("a pane container without items gets one error") {
         validate(paneInfo()) shouldBe false
 
