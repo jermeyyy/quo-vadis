@@ -50,13 +50,15 @@ gradlePlugin {
     }
 }
 
-// Generate BuildConfig with plugin version for synchronization
+// Generate BuildConfig with the plugin version and the only Kotlin version that the compiler plugin supports
 val generateBuildConfig = tasks.register("generateBuildConfig") {
     val outputDir = layout.buildDirectory.dir("generated/source/buildConfig")
     outputs.dir(outputDir)
     
     val pluginVersion = project.version.toString()
     inputs.property("version", pluginVersion)
+    val kotlinVersion = libs.versions.kotlin.get()
+    inputs.property("kotlinVersion", kotlinVersion)
     
     doLast {
         val file = outputDir.get().file("com/jermey/quo/vadis/gradle/BuildConfig.kt").asFile
@@ -67,6 +69,7 @@ val generateBuildConfig = tasks.register("generateBuildConfig") {
             |
             |internal object BuildConfig {
             |    const val VERSION = "$pluginVersion"
+            |    const val KOTLIN_VERSION = "$kotlinVersion"
             |}
             """.trimMargin()
         )

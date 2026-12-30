@@ -70,10 +70,23 @@ Besides the rules in [ANNOTATIONS.md](ANNOTATIONS.md#validation--error-messages)
 - Destinations that have a route and arguments with default values must be data classes. At most
   four of these arguments can be private or used by other default values.
 
+### Unsupported Kotlin versions
+
+The Gradle plugin stops the build if a module with the compiler backend uses another Kotlin version than the one the
+Quo Vadis release was built with. Patch releases count as other versions:
+
+```
+The compiler plugin of Quo Vadis <version> supports only Kotlin 2.5.0, but project ':feature' uses Kotlin 2.4.0.
+```
+
+Either use matching versions of Kotlin and Quo Vadis, or select the [KSP backend](#setup) and apply the KSP plugin.
+The check covers the Kotlin Gradle plugin and `compilerVersion` in the `kotlin` block. Modules with the KSP backend
+aren't checked.
+
 ## Limits
 
 - **Kotlin version.** Compiler plugins depend on compiler internals, so upgrade Kotlin and Quo Vadis together. KSP is
-  the safer choice if you upgrade Kotlin early.
+  the safer choice if you upgrade Kotlin early. See [Unsupported Kotlin versions](#unsupported-kotlin-versions).
 - **Incremental compilation.** The generated configuration depends on every annotated declaration of the module. The
   plugin therefore makes Kotlin recompile all files with Quo Vadis annotations whenever it compiles anything in the
   module. See [Incremental builds](#incremental-builds).
@@ -142,6 +155,29 @@ kotlin.jvm.enableIncrementalCompilationOfCommonSources=true
 If you move a file from a common to a platform source set, Kotlin 2.5.0 can leave its classes out of the next
 incremental build. This also happens without Quo Vadis. Rebuild the module with `--rerun-tasks` or `clean` after such a
 move.
+
+## Run the demo app with the plugin
+
+The demo app of this repository uses KSP by default. To build it with the plugin, pass the Gradle property. For iOS, set
+the Xcode build setting `QUO_VADIS_BACKEND`, because Xcode starts Gradle itself:
+
+```sh
+# Android
+./gradlew :androidApp:assembleDebug -PquoVadis.backend=compiler
+
+# iOS Simulator
+xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -derivedDataPath build/ios-derived \
+  build QUO_VADIS_BACKEND=compiler
+
+# Desktop
+./gradlew :composeApp:run -PquoVadis.backend=compiler
+```
+
+To build with the plugin from the Xcode app, add the line `QUO_VADIS_BACKEND=compiler` to
+`iosApp/Configuration/Config.xcconfig`. Don't commit it.
+
+The [Appium suite](../e2e/README.md) tests whichever app was built last, so it needs no other options.
 
 ## How it works
 

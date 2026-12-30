@@ -11,8 +11,8 @@ enum class QuoVadisBackend {
     /**
      * Generates code inside the Kotlin compiler, without KSP and without source files.
      *
-     * This backend is experimental. It supports one Kotlin version for each Quo Vadis version, and IDEs may not
-     * resolve the generated objects. Incremental Kotlin/JVM builds always recompile the files with Quo Vadis
+     * This backend is experimental. It supports one Kotlin version for each Quo Vadis version and fails the build with
+     * any other, and IDEs may not resolve the generated objects. Incremental Kotlin/JVM builds always recompile the files with Quo Vadis
      * annotations.
      */
     COMPILER
