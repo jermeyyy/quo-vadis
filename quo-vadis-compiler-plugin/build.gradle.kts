@@ -29,7 +29,12 @@ tasks.compileTestKotlin {
     compilerOptions.optIn.add("org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi")
 }
 
+/** The KSP processor and its dependencies, which BackendParityTest compares with this plugin. */
+val kspProcessor: Configuration by configurations.creating
+
 dependencies {
+    kspProcessor(projects.quoVadisKsp)
+
     compileOnly(libs.kotlin.compiler.embeddable)
 
     testImplementation(projects.quoVadisAnnotations)
@@ -56,7 +61,7 @@ tasks.withType<Test>().configureEach {
     useJUnitPlatform()
 }
 
-// IncrementalBuildTest runs Gradle builds that use the Gradle plugin and this plugin's jar.
+// IncrementalBuildTest and BackendParityTest run Gradle builds that use the Gradle plugin and this plugin's jar.
 tasks.test {
     val gradlePlugin = gradle.includedBuild("quo-vadis-gradle-plugin")
     val gradlePluginClasses = files(
@@ -67,11 +72,15 @@ tasks.test {
     dependsOn(gradlePlugin.task(":classes"))
     inputs.files(gradlePluginClasses).withPropertyName("gradlePluginClasses").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(pluginJar).withPropertyName("compilerPluginJar").withPathSensitivity(PathSensitivity.NONE)
+    inputs.files(kspProcessor).withPropertyName("kspProcessor").withNormalizer(ClasspathNormalizer::class)
     systemProperty("quoVadis.test.gradleHome", checkNotNull(gradle.gradleHomeDir))
     systemProperty("quoVadis.test.gradlePluginClasses", gradlePluginClasses.asPath)
     systemProperty("quoVadis.test.compilerPluginJar", pluginJar.get().asFile)
     systemProperty("quoVadis.test.kotlinVersion", libs.versions.kotlin.get())
+    systemProperty("quoVadis.test.kspVersion", libs.versions.ksp.get())
     systemProperty("quoVadis.test.testKitDir", layout.buildDirectory.dir("testkit").get().asFile)
+    val kspProcessorPath = objects.fileCollection().from(kspProcessor)
+    doFirst { systemProperty("quoVadis.test.kspProcessor", kspProcessorPath.asPath) }
 }
 
 java {
