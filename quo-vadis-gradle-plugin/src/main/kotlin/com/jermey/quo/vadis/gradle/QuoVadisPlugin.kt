@@ -12,7 +12,8 @@ import org.gradle.kotlin.dsl.create
  * The [backend][QuoVadisExtension.backend] decides how:
  * - [QuoVadisBackend.KSP] (default) runs quo-vadis-ksp over `commonMain`, registers the generated sources and sets up
  *   the task dependencies. It needs the KSP plugin.
- * - [QuoVadisBackend.COMPILER] adds the Quo Vadis compiler plugin to the module's main compilations.
+ * - [QuoVadisBackend.COMPILER] adds the Quo Vadis compiler plugin to the module's main compilations. It needs the
+ *   Kotlin version that the Quo Vadis release was built with, and fails the build with any other version.
  *
  * Usage:
  * ```kotlin
@@ -54,9 +55,12 @@ class QuoVadisPlugin : Plugin<Project> {
 
         project.afterEvaluate {
             requirePlugin(project, KMP_PLUGIN, "Kotlin Multiplatform")
-            if (extension.backend.get() == QuoVadisBackend.KSP) {
-                requirePlugin(project, KSP_PLUGIN, "KSP")
-                KspBackend.configure(project, extension)
+            when (extension.backend.get()) {
+                QuoVadisBackend.KSP -> {
+                    requirePlugin(project, KSP_PLUGIN, "KSP")
+                    KspBackend.configure(project, extension)
+                }
+                QuoVadisBackend.COMPILER -> requireSupportedKotlin(project)
             }
         }
     }
