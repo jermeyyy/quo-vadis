@@ -5,6 +5,9 @@ import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.google.devtools.ksp.symbol.KSType
+import com.google.devtools.ksp.symbol.KSValueParameter
+import com.jermey.quo.vadis.ksp.models.ArgumentValue
+import com.jermey.quo.vadis.ksp.models.FunctionArgument
 import com.jermey.quo.vadis.ksp.models.ScreenInfo
 
 /**
@@ -14,7 +17,7 @@ import com.jermey.quo.vadis.ksp.models.ScreenInfo
  * This extractor handles:
  * - Function name and package extraction
  * - Destination class reference resolution
- * - Detection of optional scope parameters (SharedTransitionScope, AnimatedVisibilityScope)
+ * - Detection of the parameters that generated code provides, by their type
  *
  * @property logger KSP logger for error/warning output
  */
@@ -23,6 +26,7 @@ class ScreenExtractor(
 ) {
 
     companion object {
+        private const val NAVIGATOR = "com.jermey.quo.vadis.core.navigation.navigator.Navigator"
         private const val SHARED_TRANSITION_SCOPE = "SharedTransitionScope"
         private const val ANIMATED_VISIBILITY_SCOPE = "AnimatedVisibilityScope"
     }
@@ -55,35 +59,33 @@ class ScreenExtractor(
             return null
         }
 
-        val parameters = functionDeclaration.parameters
-
-        // Check if function has a parameter matching the destination type
-        val hasDestinationParam = parameters.any { param ->
-            val paramType = param.type.resolve()
-            val paramQualifiedName = paramType.declaration.qualifiedName?.asString()
-            val destQualifiedName = destinationClass.qualifiedName?.asString()
-            paramQualifiedName == destQualifiedName
-        }
-
-        // Check for SharedTransitionScope parameter
-        val hasSharedTransitionScope = parameters.any { param ->
-            param.type.resolve().declaration.simpleName.asString() == SHARED_TRANSITION_SCOPE
-        }
-
-        // Check for AnimatedVisibilityScope parameter
-        val hasAnimatedVisibilityScope = parameters.any { param ->
-            param.type.resolve().declaration.simpleName.asString() == ANIMATED_VISIBILITY_SCOPE
-        }
-
         return ScreenInfo(
             functionDeclaration = functionDeclaration,
             functionName = functionDeclaration.simpleName.asString(),
             destinationClass = destinationClass,
-            hasDestinationParam = hasDestinationParam,
-            hasSharedTransitionScope = hasSharedTransitionScope,
-            hasAnimatedVisibilityScope = hasAnimatedVisibilityScope,
-            packageName = functionDeclaration.packageName.asString()
+            packageName = functionDeclaration.packageName.asString(),
+            arguments = functionDeclaration.parameters.mapNotNull { extractArgument(it, destinationClass) }
         )
+    }
+
+    /**
+     * Finds what to pass for [parameter] by its type. A navigator with a default value, such as `koinInject()`, keeps
+     * the default.
+     */
+    private fun extractArgument(parameter: KSValueParameter, destinationClass: KSClassDeclaration): FunctionArgument? {
+        val type = parameter.type.resolve()
+        val value = when {
+            type.declaration.qualifiedName?.asString() == destinationClass.qualifiedName?.asString() ->
+                ArgumentValue.DESTINATION
+            type.declaration.qualifiedName?.asString() == NAVIGATOR ->
+                ArgumentValue.NAVIGATOR.takeUnless { parameter.hasDefault }
+            type.declaration.simpleName.asString() == SHARED_TRANSITION_SCOPE -> ArgumentValue.SHARED_TRANSITION_SCOPE
+            type.declaration.simpleName.asString() == ANIMATED_VISIBILITY_SCOPE ->
+                ArgumentValue.ANIMATED_VISIBILITY_SCOPE
+            else -> null
+        }
+        val name = parameter.name?.asString()
+        return if (value == null || name == null) null else FunctionArgument(name, value, type.isMarkedNullable)
     }
 
     /**

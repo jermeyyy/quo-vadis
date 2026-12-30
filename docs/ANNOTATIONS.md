@@ -279,6 +279,9 @@ fun HomeScreen(
 }
 ```
 
+Parameters are matched by their type, so they can have any name and order. Quo Vadis provides the destination, the
+`Navigator`, and `SharedTransitionScope?` and `AnimatedVisibilityScope?`. Parameters of other types need a default value.
+
 ### Complete Example
 
 ```kotlin
@@ -1257,9 +1260,9 @@ Quo Vadis validates annotation usage at compile time. When validation fails, the
 | Route param requires constructor param | Warning | `Route param '{userId}' in @Destination on UserProfile has no matching constructor parameter. This is acceptable for child destinations inheriting route params from a parent container (e.g., @Tabs). ...` |
 | @Argument param without a default must be in route | Error | `@Argument param 'extraData' in UserProfile is not in route pattern 'user/{userId}' in file 'UserProfile.kt' (line 8). Fix: Add '{extraData}' to the route pattern, give the parameter a default value, or remove @Argument annotation` |
 | Duplicate routes | Error | `Duplicate route 'home/feed' - also used by: FeedScreen in file 'Feed.kt' (line 12). Fix: Use a unique route pattern for this destination` |
-| Must have @Screen binding | Error | `Missing @Screen binding for 'HomeDestination.Feed' in file 'HomeDestination.kt' (line 12). Fix: Add a @Composable function annotated with @Screen(HomeDestination.Feed::class)` |
+| Must have @Screen binding, unless it is also a container, abstract or sealed | Error | `Missing @Screen binding for 'HomeDestination.Feed' in file 'HomeDestination.kt' (line 12). Fix: Add a @Composable function annotated with @Screen(HomeDestination.Feed::class)` |
 
-**Note:** Constructor parameters without `@Argument` annotation are not required to be in the route. They can be passed programmatically (not via deep links).
+**Note:** Constructor parameters without `@Argument` annotation are not required to be in the route. They can be passed programmatically (not via deep links). If the destination has a route, such parameters need a default value or a nullable type, so that a deep link can create the destination.
 
 ### @Argument Validation
 
@@ -1281,7 +1284,7 @@ Quo Vadis validates annotation usage at compile time. When validation fails, the
 
 | Rule | Severity | Example Message |
 |------|----------|-----------------|
-| No `@TabItem` children found | Error | `@Tabs container 'EmptyTabs' has no @TabItem entries in file 'EmptyTabs.kt' (line 3). Fix: Add at least one class annotated with @TabItem(parent = EmptyTabs::class)` |
+| No `@TabItem` children found | Warning | `@Tabs container 'EmptyTabs' has no @TabItem entries (this is expected if @TabItem children are in downstream modules) in file 'EmptyTabs.kt' (line 3). Fix: Add at least one class annotated with @TabItem(parent = EmptyTabs::class)` |
 | Multiple defaults | Error | `@Tabs 'mainTabs' has multiple @TabItem entries with isDefault = true: [HomeTab, ProfileTab] in file 'MainTabs.kt' (line 5). Fix: At most one @TabItem per @Tabs parent may have isDefault = true` |
 
 ### @TabItem Validation
@@ -1292,7 +1295,7 @@ Quo Vadis validates annotation usage at compile time. When validation fails, the
 | Must have @Stack, @Destination, or @Tabs | Error | `@TabItem 'HomeTab' has none of @Stack, @Destination, or @Tabs in file 'Tabs.kt' (line 15). Fix: Add @Stack for nested navigation, @Destination for flat screen, or @Tabs for nested tabs` |
 | Cannot have both @Stack and @Destination | Error | `@TabItem 'InvalidTab' has both @Stack and @Destination in file 'Tabs.kt' (line 20). Fix: Use @Stack for nested navigation OR @Destination for flat screen, not both` |
 | STACK type @Stack must have destinations | Error | `@Stack 'settingsStack' on STACK tab 'SettingsTab' has no destinations in file 'Tabs.kt' (line 25). Fix: Add at least one @Destination subclass to this Stack` |
-| DESTINATION must be data object | Error | `DESTINATION tab 'HomeTab' must be a data object in file 'Tabs.kt' (line 10). Fix: Change to 'data object HomeTab'` |
+| DESTINATION must be an object | Error | `DESTINATION tab 'HomeTab' must be an object in file 'Tabs.kt' (line 10). Fix: Change to 'data object HomeTab'` |
 | DESTINATION requires @Destination | Error | `DESTINATION tab 'HomeTab' is missing @Destination in file 'Tabs.kt' (line 10). Fix: Add @Destination annotation with a route` |
 | DESTINATION should have route | Warning | `@Destination on DESTINATION tab 'HomeTab' has no route in file 'Tabs.kt' (line 10). Fix: Add a route parameter for deep linking support` |
 | Circular nesting | Error | `Circular tab nesting detected: MainTabs → MediaTabs → MainTabs in file 'MainTabs.kt' (line 5). Fix: Remove the circular reference` |

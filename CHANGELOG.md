@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### ⚠️ Breaking Changes
 
 - **Several objects for one pane role (KSP)**: a `@Pane` with two or more objects that have a `@PaneItem` with the same `PaneRole` is now a KSP error, because a pane can start with only one object. Previously KSP silently used the last one, so builds with this mistake now fail. Keep `@PaneItem` on one of them. `navigate()` then opens the others in the active pane; to open one in a specific pane, call `navigateToPane()`, which replaces the content of that pane.
+- **Start destination outside its stack (KSP)**: a `@Stack` whose `startDestination` isn't one of its destinations is now a KSP error. Previously KSP silently started the stack with another destination.
 
 ### Added
 
@@ -38,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `+` stays a plus sign, and a `%` that doesn't start an escape sequence is kept.
   - A query value can contain `=`, as in `token=YWJj==`. Previously `DeepLink.parse` dropped such parameters.
 
+- **First destination of a stack (KSP)**: a `@Stack` with `startDestination = Unit::class` now starts with the first destination in declaration order, as documented. Previously the order was alphabetical, so such stacks can now start with another destination.
+
 - **Back behavior of `@Pane` without `backBehavior` (KSP)**: these containers now use `PopUntilScaffoldValueChange`, the default that `@Pane` documents and the compiler plugin uses. Previously KSP silently used `PopLatest`. On compact screens, back at the root of another pane now shows the primary pane, and back at the root of the primary pane leaves the panes; previously both emptied the pane first. To keep the old behavior, set `@Pane(backBehavior = PaneBackBehavior.PopLatest)`. The default of the DSL (`panes { }`) is still `PopLatest`.
 
 ### Removed
@@ -62,6 +65,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A `@PaneItem` on a plain `object` is now the root of its pane, as on a `data object`. Previously the pane started empty. The pane of a class still starts empty until the app navigates to it, which is now documented.
   - Several `@PaneItem`s can have the same role if at most one is an object. The object is always the root of the pane. Previously the pane started empty if a class came after the object.
   - A `@Pane` without a `PaneRole.PRIMARY` item is now a KSP error that says how to fix it. Previously the generated code didn't compile.
+- **KSP and the compiler plugin now accept the same code in more cases.** With KSP:
+  - Destinations, screens and containers can have the same name in different packages. Previously the generated code didn't compile.
+  - Parameters of `@Screen`, `@TabsContainer` and `@PaneContainer` functions are matched by type, so they can have any name. A `Navigator` parameter no longer needs a default value, and shared element scopes can be nullable.
+  - Modules that only have destinations, modals, transitions or container wrappers get a `NavigationConfig`. Previously these declarations were ignored.
+  - Deep links work for destinations that are plain classes, and leave nullable parameters that aren't in the route `null`.
+  - The class for `customTransition` can be an object. A start destination or tab can be an `object` that isn't a `data object`.
+  - Containers, and abstract and sealed destinations, no longer need a `@Screen`.
 - The KDoc of `@Destination` no longer describes a `paneRole` parameter, which doesn't exist.
 - **Gradle plugin and KSP task ordering**: the `io.github.jermeyyy.quo-vadis` plugin now makes the per-target KSP tasks (for example `kspKotlinDesktop`, `kspKotlinIos*`, `kspAndroidMain`) depend on `kspCommonMainKotlinMetadata`. Previously, Gradle 9.9 with KSP 2.3.14 rejected such builds with "Task ... uses this output of task ':...:kspCommonMainKotlinMetadata' without declaring an explicit or implicit dependency".
 

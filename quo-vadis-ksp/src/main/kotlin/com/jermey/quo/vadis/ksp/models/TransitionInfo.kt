@@ -29,6 +29,7 @@ import com.google.devtools.ksp.symbol.KSFile
  * @property destinationQualifiedName Fully qualified name of the destination class (e.g., "com.example.DetailsScreen")
  * @property transitionType The type of transition as a string (e.g., "SlideHorizontal", "Fade", "Custom")
  * @property customTransitionClass Qualified name of the custom transition class if type is Custom; null otherwise
+ * @property isCustomTransitionObject True if the custom transition class is an object, which has no constructor
  * @property containingFile The KSP file containing this annotation, for incremental compilation tracking
  */
 data class TransitionInfo(
@@ -36,5 +37,6 @@ data class TransitionInfo(
     val destinationQualifiedName: String,
     val transitionType: String,
     val customTransitionClass: String?,
+    val isCustomTransitionObject: Boolean = false,
     val containingFile: KSFile
 )

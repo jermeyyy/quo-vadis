@@ -4,15 +4,15 @@ package com.jermey.quo.vadis.ksp.generators.dsl
 
 import com.google.devtools.ksp.processing.CodeGenerator
 import com.google.devtools.ksp.processing.KSPLogger
-import com.google.devtools.ksp.symbol.KSClassDeclaration
-import com.google.devtools.ksp.symbol.KSDeclaration
 import com.google.devtools.ksp.symbol.KSFile
 import com.jermey.quo.vadis.ksp.QuoVadisClassNames
 import com.jermey.quo.vadis.ksp.generators.base.DslCodeGenerator
 import com.jermey.quo.vadis.ksp.generators.base.StringTemplates
+import com.jermey.quo.vadis.ksp.models.ArgumentValue
 import com.jermey.quo.vadis.ksp.models.ContainerInfoModel
 import com.jermey.quo.vadis.ksp.models.ContainerType
 import com.jermey.quo.vadis.ksp.models.DestinationInfo
+import com.jermey.quo.vadis.ksp.models.FunctionArgument
 import com.jermey.quo.vadis.ksp.models.ModalInfo
 import com.jermey.quo.vadis.ksp.models.PaneInfo
 import com.jermey.quo.vadis.ksp.models.ScreenInfo
@@ -86,11 +86,9 @@ import com.squareup.kotlinpoet.joinToCode
  *
  * ## Sub-Generators
  *
- * - [ScreenBlockGenerator] - Generates `screen<T>` blocks
  * - [ContainerBlockGenerator] - Generates `tabs`, `stack`, `panes` blocks
  * - [ScopeBlockGenerator] - Generates `scope()` calls
  * - [TransitionBlockGenerator] - Generates `transition<T>` calls
- * - [WrapperBlockGenerator] - Generates `tabWrapper`/`paneWrapper` blocks
  * - [DeepLinkBlockGenerator] - Generates deep link configuration (placeholder)
  *
  * @param codeGenerator KSP code generator
@@ -112,12 +110,10 @@ class NavigationConfigGenerator(
     private val generatedObjectName: String = "${modulePrefix}NavigationConfig"
 
     // Sub-generators
-    private val screenBlockGenerator = ScreenBlockGenerator(logger)
     private val containerBlockGenerator = ContainerBlockGenerator(logger)
     private val scopeBlockGenerator = ScopeBlockGenerator(logger)
     private val transitionBlockGenerator = TransitionBlockGenerator(logger)
     private val modalBlockGenerator = ModalBlockGenerator(logger)
-    private val wrapperBlockGenerator = WrapperBlockGenerator(logger)
     private val deepLinkBlockGenerator = DeepLinkBlockGenerator(logger)
 
     /**
@@ -196,59 +192,10 @@ class NavigationConfigGenerator(
      * Builds the complete FileSpec for GeneratedNavigationConfig.kt.
      */
     private fun buildFileSpec(data: NavigationData): FileSpec {
-        // Collect imports from sub-generators
-        val dynamicImports = collectDynamicImports(data)
-
         return createFileBuilder(generatedFileName, packageName)
             .addImports()
-            .addDynamicImports(dynamicImports)
             .addType(buildConfigObject(data))
             .build()
-    }
-
-    /**
-     * Collects dynamic imports from screen and wrapper functions.
-     * Also collects destination class imports for screen registry when-dispatch.
-     */
-    private fun collectDynamicImports(data: NavigationData): Set<String> {
-        val imports = mutableSetOf<String>()
-
-        // Collect screen function imports
-        if (data.screens.isNotEmpty()) {
-            val screenResult = screenBlockGenerator.generateWithImports(data.screens)
-            imports.addAll(screenResult.imports)
-
-            // Also collect destination class imports for when-dispatch
-            data.screens.forEach { screen ->
-                val destQualifiedName = screen.destinationClass.qualifiedName?.asString()
-                if (destQualifiedName != null) {
-                    // For nested classes, we need to import the top-level class
-                    val topLevelClass = getTopLevelClassName(screen.destinationClass)
-                    imports.add(topLevelClass)
-                }
-            }
-        }
-
-        // Collect wrapper function imports
-        if (data.wrappers.isNotEmpty()) {
-            val wrapperResult = wrapperBlockGenerator.generateWithImports(data.wrappers)
-            imports.addAll(wrapperResult.imports)
-        }
-
-        return imports
-    }
-
-    /**
-     * Gets the qualified name of the top-level containing class for a potentially nested class.
-     * For `com.example.MainTabs.HomeTab`, returns `com.example.MainTabs`.
-     * For `com.example.HomeScreen`, returns `com.example.HomeScreen`.
-     */
-    private fun getTopLevelClassName(classDeclaration: KSClassDeclaration): String {
-        var current: KSDeclaration = classDeclaration
-        while (current.parentDeclaration is KSClassDeclaration) {
-            current = current.parentDeclaration!!
-        }
-        return current.qualifiedName?.asString() ?: current.simpleName.asString()
     }
 
     /**
@@ -276,21 +223,6 @@ class NavigationConfigGenerator(
         addImport("androidx.compose.animation", "SharedTransitionScope", "AnimatedVisibilityScope")
         addImport("androidx.compose.runtime", "Composable")
 
-        return this
-    }
-
-    /**
-     * Adds dynamic imports (screen functions, wrapper functions) to the FileSpec.
-     */
-    private fun FileSpec.Builder.addDynamicImports(imports: Set<String>): FileSpec.Builder {
-        imports.forEach { qualifiedName ->
-            val lastDotIndex = qualifiedName.lastIndexOf('.')
-            if (lastDotIndex > 0) {
-                val packageName = qualifiedName.take(lastDotIndex)
-                val simpleName = qualifiedName.substring(lastDotIndex + 1)
-                addImport(packageName, simpleName)
-            }
-        }
         return this
     }
 
@@ -771,9 +703,11 @@ class NavigationConfigGenerator(
                 } else {
                     beginControlFlow("when (destination)")
                     screens.forEach { screen ->
-                        val destClassName = buildDestinationClassName(screen.destinationClass)
-                        val functionCall = buildScreenFunctionCall(screen)
-                        addStatement("is %L -> %L", destClassName, functionCall)
+                        addStatement(
+                            "is %T -> %L",
+                            screen.destinationClass.toClassName(),
+                            buildFunctionCall(screen.packageName, screen.functionName, screen.arguments)
+                        )
                     }
                     addStatement(
                         "else -> error(%P)",
@@ -798,9 +732,8 @@ class NavigationConfigGenerator(
                     addStatement("return false")
                 } else {
                     beginControlFlow("return when (destination)")
-                    val patterns = screens.map { buildDestinationClassName(it.destinationClass) }
-                    val patternList = patterns.joinToString(",\n\t\t") { "is $it" }
-                    addStatement("$patternList -> true")
+                    val patterns = screens.map { CodeBlock.of("is %T", it.destinationClass.toClassName()) }
+                    addStatement("%L -> true", patterns.joinToCode(",\n"))
                     addStatement("else -> false")
                     endControlFlow()
                 }
@@ -808,42 +741,31 @@ class NavigationConfigGenerator(
             .build()
     }
 
-    /**
-     * Builds the full nested class name from a KSClassDeclaration.
-     * e.g., MainTabs.SettingsTab.SettingsMain
-     */
-    private fun buildDestinationClassName(destClass: KSClassDeclaration): String {
-        val names = mutableListOf<String>()
-        var current: KSDeclaration? = destClass
-        while (current is KSClassDeclaration) {
-            names.add(0, current.simpleName.asString())
-            current = current.parentDeclaration
-        }
-        return names.joinToString(".")
+    /** Builds a call with named arguments. */
+    private fun buildFunctionCall(
+        packageName: String,
+        functionName: String,
+        arguments: List<FunctionArgument>
+    ): CodeBlock {
+        val argumentList = arguments.map { CodeBlock.of("%N = %L", it.parameterName, buildArgumentValue(it)) }
+        return CodeBlock.of("%M(%L)", MemberName(packageName, functionName), argumentList.joinToCode())
     }
 
-    /**
-     * Builds the screen composable function call with appropriate parameters.
-     * Uses smart cast for destination parameter (no explicit cast needed after when-is check).
-     */
-    private fun buildScreenFunctionCall(screen: ScreenInfo): String {
-        val funcName = screen.functionName
-        val args = mutableListOf<String>()
-
-        // Add destination parameter if needed (smart cast from when-is check)
-        if (screen.hasDestinationParam) {
-            args.add("destination = destination")
+    private fun buildArgumentValue(argument: FunctionArgument): CodeBlock {
+        // Older versions only supported non-null scopes, so parameters without `?` still work
+        val notNull = if (argument.isNullable) "" else "!!"
+        return when (argument.value) {
+            ArgumentValue.DESTINATION -> CodeBlock.of("destination")
+            ArgumentValue.NAVIGATOR -> CodeBlock.of(
+                "%M.current ?: error(%S)",
+                LOCAL_NAVIGATOR,
+                "Screens with a navigator parameter must be shown inside a NavigationHost"
+            )
+            ArgumentValue.SHARED_TRANSITION_SCOPE -> CodeBlock.of("sharedTransitionScope$notNull")
+            ArgumentValue.ANIMATED_VISIBILITY_SCOPE -> CodeBlock.of("animatedVisibilityScope$notNull")
+            ArgumentValue.CONTAINER_SCOPE -> CodeBlock.of("scope")
+            ArgumentValue.CONTAINER_CONTENT -> CodeBlock.of("content")
         }
-
-        // Add shared transition scopes if needed
-        if (screen.hasSharedTransitionScope) {
-            args.add("sharedTransitionScope = sharedTransitionScope!!")
-        }
-        if (screen.hasAnimatedVisibilityScope) {
-            args.add("animatedVisibilityScope = animatedVisibilityScope!!")
-        }
-
-        return "$funcName(${args.joinToString(", ")})"
     }
 
     // ================================
@@ -1006,9 +928,9 @@ class NavigationConfigGenerator(
                     tabWrappers.forEach { wrapper ->
                         val wrapperKey = getWrapperKey(wrapper)
                         addStatement(
-                            "%S -> %M(scope = scope, content = content)",
+                            "%S -> %L",
                             wrapperKey,
-                            MemberName(wrapper.packageName, wrapper.functionName)
+                            buildFunctionCall(wrapper.packageName, wrapper.functionName, wrapper.arguments)
                         )
                     }
                     addStatement("else -> content()")
@@ -1047,9 +969,9 @@ class NavigationConfigGenerator(
                     paneWrappers.forEach { wrapper ->
                         val wrapperKey = getWrapperKey(wrapper)
                         addStatement(
-                            "%S -> %M(scope = scope, content = content)",
+                            "%S -> %L",
                             wrapperKey,
-                            MemberName(wrapper.packageName, wrapper.functionName)
+                            buildFunctionCall(wrapper.packageName, wrapper.functionName, wrapper.arguments)
                         )
                     }
                     addStatement("else -> content()")
@@ -1153,5 +1075,6 @@ class NavigationConfigGenerator(
 
     private companion object {
         // All type references are now in QuoVadisClassNames for type-safe refactoring
+        val LOCAL_NAVIGATOR = MemberName("com.jermey.quo.vadis.core.compose.scope", "LocalNavigator")
     }
 }

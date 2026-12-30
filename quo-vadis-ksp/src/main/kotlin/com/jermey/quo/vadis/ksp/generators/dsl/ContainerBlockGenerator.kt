@@ -193,7 +193,7 @@ class ContainerBlockGenerator(
         orderedDestinations.forEachIndexed { index, dest ->
             val destClass = dest.classDeclaration.toClassName()
 
-            if (index == 0 && dest.isDataObject) {
+            if (index == 0 && dest.isObject) {
                 // Start destination: use instance syntax so buildStackChildren can create ScreenNode
                 builder.addStatement("screen(%T)", destClass)
             } else {

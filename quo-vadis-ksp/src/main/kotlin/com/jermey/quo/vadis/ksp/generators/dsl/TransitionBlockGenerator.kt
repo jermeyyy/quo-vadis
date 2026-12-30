@@ -101,7 +101,8 @@ class TransitionBlockGenerator(
         return when {
             // Custom transition with a specified class
             transition.transitionType == "Custom" && !transition.customTransitionClass.isNullOrEmpty() -> {
-                "${transition.customTransitionClass}().transition"
+                val instance = if (transition.isCustomTransitionObject) "" else "()"
+                "${transition.customTransitionClass}$instance.transition"
             }
             // Preset transition - use NavTransition.{Type}
             transition.transitionType.isNotEmpty() -> {

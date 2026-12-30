@@ -147,11 +147,13 @@ class ValidationEngine(
      */
     private fun validateContainerStartDestinations(stacks: List<StackInfo>) {
         stacks.forEach { stack ->
-            if (stack.resolvedStartDestination == null) {
+            // Stacks without destinations are reported by validateEmptyContainers
+            if (stack.resolvedStartDestination == null && stack.destinations.isNotEmpty()) {
+                val start = stack.startDestinationClass?.simpleName?.asString() ?: stack.startDestination
                 val availableDestinations = stack.destinations.map { it.className }
                 reportError(
                     stack.classDeclaration,
-                    "Invalid startDestination '${stack.startDestination}' for @Stack '${stack.name}'",
+                    "Invalid startDestination '$start' for @Stack '${stack.name}'",
                     "Use one of the available destinations: $availableDestinations"
                 )
             }
@@ -294,7 +296,7 @@ class ValidationEngine(
                     }
                 }
 
-                if (destination.isDataClass) validateArgumentsInRoute(destination)
+                if (destination.isInstantiable) validateArgumentsInRoute(destination)
             }
         }
     }
@@ -448,7 +450,8 @@ class ValidationEngine(
      * Validates screen bindings:
      * - @Screen must reference a valid @Destination class
      * - Each destination should have at most one @Screen (error if duplicates)
-     * - Error if destination has no @Screen (destinations must be rendered)
+     * - Error if destination has no @Screen (destinations must be rendered). Containers and abstract classes don't
+     *   need one
      */
     private fun validateScreenBindings(
         screens: List<ScreenInfo>,
@@ -497,7 +500,7 @@ class ValidationEngine(
 
         // Error: destinations must have screens (skip cross-module and API-only module destinations)
         val boundDestinations = screenDestinations.keys
-        destinations.forEach { destination ->
+        destinations.filter { it.isInstantiable && !it.isContainer }.forEach { destination ->
             if (destination.qualifiedName !in boundDestinations && !destination.isCrossModule && !apiModule) {
                 reportError(
                     destination.classDeclaration,
@@ -568,10 +571,10 @@ class ValidationEngine(
     }
 
     /**
-     * Validates that DESTINATION tabs are data objects with valid destinations.
+     * Validates that DESTINATION tabs are objects with valid destinations.
      *
      * For tabs with [TabItemType.DESTINATION], the tab class must:
-     * - Be a data object
+     * - Be an object
      * - Be annotated with @Destination
      * - Have a route (warning if missing, for deep linking support)
      */
@@ -580,14 +583,10 @@ class ValidationEngine(
             tab.tabs.filter { it.tabType == TabItemType.DESTINATION }.forEach { tabItem ->
                 val classDecl = tabItem.classDeclaration
 
-                // Must be data object
-                val isDataObject = classDecl.classKind == ClassKind.OBJECT &&
-                        classDecl.modifiers.contains(Modifier.DATA)
-
-                if (!isDataObject) {
+                if (classDecl.classKind != ClassKind.OBJECT) {
                     reportError(
                         classDecl,
-                        "DESTINATION tab '${classDecl.simpleName.asString()}' must be a data object",
+                        "DESTINATION tab '${classDecl.simpleName.asString()}' must be an object",
                         "Change to 'data object ${classDecl.simpleName.asString()}'"
                     )
                 }
@@ -807,6 +806,10 @@ class ValidationEngine(
     // Helper Functions
     // =========================================================================
 
+    /** Whether the destination is also a container, which shows the screens of its content. */
+    private val DestinationInfo.isContainer: Boolean
+        get() = classDeclaration.annotations.any { it.shortName.asString() in CONTAINER_ANNOTATIONS }
+
     /**
      * Checks if a class declaration has the SEALED modifier.
      */
@@ -839,5 +842,9 @@ class ValidationEngine(
 
     private fun reportWarning(node: KSNode, description: String, fix: String) {
         logger.warn(formatMessage(description, fix, node), node)
+    }
+
+    private companion object {
+        val CONTAINER_ANNOTATIONS = setOf("Stack", "Tabs", "Pane")
     }
 }

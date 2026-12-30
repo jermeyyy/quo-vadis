@@ -75,7 +75,8 @@ class ModalExtractor(
 
         if (!hasDestination && containerAnnotation == null) {
             logger.error(
-                "@Modal on $qualifiedName requires @Destination, @Tabs, @Stack, or @Pane annotation"
+                "@Modal on $qualifiedName requires @Destination, @Tabs, @Stack, or @Pane annotation",
+                classDeclaration
             )
             return null
         }

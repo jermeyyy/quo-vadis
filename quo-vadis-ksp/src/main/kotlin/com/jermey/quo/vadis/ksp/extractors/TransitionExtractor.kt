@@ -2,6 +2,7 @@ package com.jermey.quo.vadis.ksp.extractors
 
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.processing.Resolver
+import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSType
 import com.jermey.quo.vadis.ksp.models.TransitionInfo
@@ -74,14 +75,16 @@ class TransitionExtractor(
         // Extract 'customTransition' argument (KClass<*>)
         val customTransitionArgument = annotation.arguments.find { it.name?.asString() == "customTransition" }
         val customTransitionType = customTransitionArgument?.value as? KSType
-        val customTransitionClassName = customTransitionType?.declaration?.qualifiedName?.asString()
+        val customTransitionDeclaration = customTransitionType?.declaration as? KSClassDeclaration
+        val customTransitionClassName = customTransitionDeclaration?.qualifiedName?.asString()
 
         // Determine effective custom class (null if Unit or not Custom type)
         val effectiveCustomClass = when {
             transitionType != TRANSITION_TYPE_CUSTOM -> null
             customTransitionClassName == null || customTransitionClassName == UNIT_CLASS_NAME -> {
                 logger.error(
-                    "@Transition(type = Custom) on $qualifiedName requires a non-Unit customTransition class"
+                    "@Transition(type = Custom) on $qualifiedName requires a non-Unit customTransition class",
+                    classDeclaration
                 )
                 return null
             }
@@ -93,6 +96,7 @@ class TransitionExtractor(
             destinationQualifiedName = qualifiedName,
             transitionType = transitionType,
             customTransitionClass = effectiveCustomClass,
+            isCustomTransitionObject = customTransitionDeclaration?.classKind == ClassKind.OBJECT,
             containingFile = containingFile
         )
     }

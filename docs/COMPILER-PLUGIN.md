@@ -48,8 +48,35 @@ The other options of the `quoVadis` block work with both backends:
 ## Differences from KSP
 
 The generated configurations contain the same containers, scopes, screens, transitions and modals, and deep links follow
-the same [rules](ANNOTATIONS.md#deep-link-parameter-mapping). One thing differs: with the
-plugin, `withDependencies()` also includes modules that only a platform source set depends on. KSP can't see those.
+the same [rules](ANNOTATIONS.md#deep-link-parameter-mapping). `BackendParityTest` compiles the same sources with both
+backends and compares the results. These differences remain.
+
+The generated code behaves differently in these cases:
+
+| Case | KSP | Compiler plugin |
+|---|---|---|
+| `withDependencies()` | Includes only dependencies of `commonMain` | Also includes dependencies of platform source sets |
+| Default value that uses another deep link argument, such as `title: String = "Page $page"` | Uses the default of the other argument | Uses the value from the link |
+| Private deep link argument with a default value | Not supported, the generated code doesn't compile | Supported |
+| `navigator` parameter with a default value, such as `koinInject()` | Keeps the default | Gets the navigator of the `NavigationHost` |
+| `SharedTransitionScope` or `AnimatedVisibilityScope` parameter that isn't nullable | Accepted, and fails at runtime if there is no scope | Compile error |
+| Order of `getRegisteredPatterns()` | Destinations in containers first | Source order |
+
+The plugin also finds more mistakes. KSP accepts these:
+
+- Two routes that match the same links, such as `item/{id}` and `item/{name}`. KSP only reports equal routes.
+- Two wrappers for one container, or a wrapper for a class that isn't a container.
+- A class with a route and default values that isn't a data class. KSP ignores the default values that a link doesn't set.
+- A parameter of a `@Tabs` class without `@Argument`.
+
+KSP also doesn't report the following mistakes itself. The build fails later, with an error in the generated code:
+
+- A constructor parameter that is neither in the route nor has a default value or a nullable type, or a deep link
+  argument with an unsupported type.
+- A `@Screen` or wrapper function that is private, isn't top-level, or has a parameter that Quo Vadis can't provide.
+- A `customTransition` class that is abstract, has a private constructor, or has no non-null `transition` property.
+
+Only KSP warns about a tab with `@Destination` that has no route.
 
 ## Errors
 

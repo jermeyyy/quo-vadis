@@ -9,17 +9,13 @@ import com.google.devtools.ksp.symbol.KSFunctionDeclaration
  * @property functionDeclaration The KSP function declaration for this screen
  * @property functionName Simple function name (e.g., "DetailScreen")
  * @property destinationClass Class declaration for the destination this screen renders
- * @property hasDestinationParam True if the function accepts a destination parameter
- * @property hasSharedTransitionScope True if the function accepts SharedTransitionScope
- * @property hasAnimatedVisibilityScope True if the function accepts AnimatedVisibilityScope
  * @property packageName Package containing this function
+ * @property arguments What to pass to the function. Its other parameters have a default value
  */
 data class ScreenInfo(
     val functionDeclaration: KSFunctionDeclaration,
     val functionName: String,
     val destinationClass: KSClassDeclaration,
-    val hasDestinationParam: Boolean,
-    val hasSharedTransitionScope: Boolean,
-    val hasAnimatedVisibilityScope: Boolean,
-    val packageName: String
+    val packageName: String,
+    val arguments: List<FunctionArgument> = emptyList()
 )

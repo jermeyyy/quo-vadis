@@ -22,7 +22,8 @@ import com.google.devtools.ksp.symbol.KSClassDeclaration
  *                                 Null if not specified or if Unit::class was used.
  *                                 Takes precedence over [startDestinationLegacy] when set.
  * @property destinations List of all @Destination subclasses within this sealed class
- * @property resolvedStartDestination The DestinationInfo for the resolved start destination.
+ * @property resolvedStartDestination The DestinationInfo for the resolved start destination, or null if
+ *                                    [startDestinationClass] isn't one of the [destinations].
  *                                    Resolution follows the priority order described above.
  */
 data class StackInfo(

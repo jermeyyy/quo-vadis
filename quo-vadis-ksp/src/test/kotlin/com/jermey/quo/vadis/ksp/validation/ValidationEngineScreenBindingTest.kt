@@ -48,9 +48,6 @@ class ValidationEngineScreenBindingTest : FunSpec({
         functionDeclaration = FakeKSFunctionDeclaration(name = functionName, packageName = pkg),
         functionName = functionName,
         destinationClass = destinationClass,
-        hasDestinationParam = false,
-        hasSharedTransitionScope = false,
-        hasAnimatedVisibilityScope = false,
         packageName = pkg,
     )
 
@@ -180,5 +177,24 @@ class ValidationEngineScreenBindingTest : FunSpec({
 
         isValid.shouldBeTrue()
         apiLogger.errors.filter { it.contains("Missing @Screen binding") }.shouldBeEmpty()
+    }
+
+    // =========================================================================
+    // Destinations without a screen
+    // =========================================================================
+
+    test("a destination without a screen is an error") {
+        validate(screens = emptyList(), destinations = listOf(destinationInfo(destClassDecl("Feed")))).shouldBeFalse()
+
+        logger.errors.any { it.contains("Missing @Screen binding") }.shouldBeTrue()
+    }
+
+    test("containers and abstract classes need no screen") {
+        val container = destinationInfo(destClassDecl("MainTabs", annotations = listOf("Destination", "Tabs")))
+        val abstractClass = destinationInfo(destClassDecl("Base")).copy(isInstantiable = false)
+
+        validate(screens = emptyList(), destinations = listOf(container, abstractClass)).shouldBeTrue()
+
+        logger.errors.shouldBeEmpty()
     }
 })

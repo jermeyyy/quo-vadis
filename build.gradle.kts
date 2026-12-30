@@ -74,6 +74,8 @@ allprojects {
                     include("**/*.kt")
                     include("**/*.kts")
                     exclude("**/build/**")
+                    // Sources that tests compile, many of them with deliberate mistakes
+                    exclude("test/resources/**")
                 }
             }
 
