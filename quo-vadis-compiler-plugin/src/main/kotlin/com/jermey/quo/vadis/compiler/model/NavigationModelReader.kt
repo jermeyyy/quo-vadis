@@ -115,9 +115,9 @@ internal class NavigationModelReader(module: IrModuleFragment) {
             container = container,
             scopeKey = container.scopeKey(pane),
             backBehavior = pane.enumEntry("backBehavior") ?: DEFAULT_BACK_BEHAVIOR,
-            roots = destinations.mapNotNull { destination ->
+            items = destinations.mapNotNull { destination ->
                 destination.declaration.argumentsOf(QuoVadisAnnotations.PANE_ITEM)?.enumEntry("role")
-                    ?.let { PaneRootModel(destination, PANE_ROLES.getValue(it)) }
+                    ?.let { PaneItemModel(destination, PANE_ROLES.getValue(it)) }
             },
             destinations = destinations
         )
