@@ -2,6 +2,7 @@ package com.jermey.quo.vadis.ksp.extractors
 
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.symbol.ClassKind
+import com.google.devtools.ksp.symbol.FileLocation
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSType
 import com.google.devtools.ksp.symbol.Modifier
@@ -59,7 +60,8 @@ class DestinationExtractor(
         val isDataClass = isDataModifier && classKind == ClassKind.CLASS
         val isSealedClass = isSealedModifier && (classKind == ClassKind.CLASS || classKind == ClassKind.INTERFACE)
 
-        val constructorParams = if (isDataClass) {
+        val hasConstructor = hasConstructor(classDeclaration)
+        val constructorParams = if (hasConstructor) {
             extractConstructorParams(classDeclaration)
         } else {
             emptyList()
@@ -81,9 +83,16 @@ class DestinationExtractor(
             isSealedClass = isSealedClass,
             constructorParams = constructorParams,
             parentSealedClass = parentSealedClass,
-            paneRole = paneRole
+            paneRole = paneRole,
+            isInstantiable = isObject || hasConstructor
         )
     }
+
+    /** Whether [classDeclaration] is a class that generated code can create. */
+    private fun hasConstructor(classDeclaration: KSClassDeclaration): Boolean =
+        classDeclaration.classKind == ClassKind.CLASS &&
+            Modifier.SEALED !in classDeclaration.modifiers &&
+            Modifier.ABSTRACT !in classDeclaration.modifiers
 
     /**
      * Parse PaneRole from annotation value.
@@ -119,13 +128,17 @@ class DestinationExtractor(
      * and extracts DestinationInfo for each one that has a @Destination annotation.
      *
      * @param containerClass The sealed class containing destination subclasses
-     * @return List of DestinationInfo for all annotated subclasses
+     * @return List of DestinationInfo for all annotated subclasses, in declaration order
      */
     fun extractFromContainer(containerClass: KSClassDeclaration): List<DestinationInfo> {
+        // KSP does not return the subclasses in declaration order
         return containerClass.getSealedSubclasses()
+            .sortedWith(compareBy({ it.fileLocation?.filePath }, { it.fileLocation?.lineNumber }))
             .mapNotNull { extract(it) }
             .toList()
     }
+
+    private val KSClassDeclaration.fileLocation get() = location as? FileLocation
 
     /**
      * Extract route parameters from a route pattern.

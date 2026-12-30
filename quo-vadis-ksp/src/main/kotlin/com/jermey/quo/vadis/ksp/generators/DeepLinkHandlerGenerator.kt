@@ -231,8 +231,8 @@ class DeepLinkHandlerGenerator(
     private fun buildRoutePatternInitializer(dest: DestinationInfo): CodeBlock {
         val route = dest.route ?: return CodeBlock.of("")
 
-        if (dest.isSealedClass) {
-            logger.info("Skipping sealed class ${dest.className} in deep link handler - cannot be instantiated")
+        if (!dest.isInstantiable) {
+            logger.info("Skipping abstract class ${dest.className} in deep link handler - cannot be instantiated")
             return CodeBlock.of("")
         }
 
@@ -242,12 +242,15 @@ class DeepLinkHandlerGenerator(
         }
 
         val (defaulted, required) = deepLinkParams(dest).partition { it.hasDefault }
+        // Links can't set these, but the constructor needs a value
+        val unlinked = dest.constructorParams
+            .filter { it !in required && !it.hasDefault && it.type.isMarkedNullable }
         val constructorCall = buildCall(
             CodeBlock.of("%T", destClassName),
             required.map { param ->
                 val fallback = if (param.type.isMarkedNullable) "" else " ?: return@$routePatternClassName null"
                 CodeBlock.of("%N = %L%L", param.name, buildParamValue(param), fallback)
-            }
+            } + unlinked.map { CodeBlock.of("%N = null", it.name) }
         )
         return CodeBlock.builder()
             .add("$routePatternClassName(%S) { params ->\n", route)
@@ -309,6 +312,8 @@ class DeepLinkHandlerGenerator(
                 }
                 isUnsupported && param.hasDefault
             }
+            // Only data classes have the `copy` function that replaces default values
+            .filterNot { it.hasDefault && !dest.isDataClass }
 
     /**
      * Build the expression that reads [param] from the URI parameters.
@@ -420,7 +425,7 @@ class DeepLinkHandlerGenerator(
      * their URI would be incomplete.
      */
     private fun buildWhenCases(destinations: List<DestinationInfo>): List<CodeBlock> {
-        return destinations.filterNot { it.isSealedClass }.mapNotNull { dest ->
+        return destinations.filter { it.isInstantiable }.mapNotNull { dest ->
             val uri = buildUriExpression(dest) ?: return@mapNotNull null
             val condition = if (dest.isObject) "%T" else "is %T"
             CodeBlock.of("$condition -> %L", buildDestinationClassName(dest), uri)

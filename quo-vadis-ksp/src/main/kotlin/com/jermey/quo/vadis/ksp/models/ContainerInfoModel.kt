@@ -48,6 +48,7 @@ enum class ContainerType {
  * @property targetClassSimpleName Simple name of the target class for readable code generation
  * @property containingFile File path containing this function, for KSP incremental compilation
  * @property containerType Whether this is a TAB or PANE wrapper
+ * @property arguments What to pass to the function. Its other parameters have a default value
  */
 data class ContainerInfoModel(
     val functionDeclaration: KSFunctionDeclaration,
@@ -57,5 +58,6 @@ data class ContainerInfoModel(
     val targetClassQualifiedName: String,
     val targetClassSimpleName: String,
     val containingFile: String,
-    val containerType: ContainerType
+    val containerType: ContainerType,
+    val arguments: List<FunctionArgument> = emptyList()
 )

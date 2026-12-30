@@ -438,7 +438,8 @@ class QuoVadisSymbolProcessor(
      */
     private fun generateDslConfig(originatingFilesList: List<KSFile>) {
         val collected = listOf(
-            collectedScreens, collectedTabs, collectedStacks, collectedPanes, collectedDependencyConfigs
+            collectedScreens, collectedTabs, collectedStacks, collectedPanes, collectedDestinations,
+            collectedContainers, collectedDependencyConfigs
         )
         if (collected.all { it.isEmpty() }) {
             logger.warn("QuoVadis: No navigation elements found, skipping DSL config generation")

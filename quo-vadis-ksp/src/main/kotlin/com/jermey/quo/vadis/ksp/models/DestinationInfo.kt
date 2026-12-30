@@ -14,7 +14,8 @@ import com.google.devtools.ksp.symbol.KSClassDeclaration
  * @property isDataObject True if this is a `data object`
  * @property isDataClass True if this is a `data class`
  * @property isSealedClass True if this is a `sealed class` or `sealed interface`
- * @property constructorParams List of constructor parameters (for data classes)
+ * @property isInstantiable False for abstract and sealed classes and interfaces, which have no instances of their own
+ * @property constructorParams List of constructor parameters (for classes that can be instantiated)
  * @property parentSealedClass Simple name of the parent sealed class, if any
  * @property paneRole Pane role for pane navigation routing (null if not in a pane context)
  */
@@ -31,5 +32,6 @@ data class DestinationInfo(
     val constructorParams: List<ParamInfo>,
     val parentSealedClass: String?,
     val paneRole: PaneRole? = null,
-    val isCrossModule: Boolean = false
+    val isCrossModule: Boolean = false,
+    val isInstantiable: Boolean = !isSealedClass
 )

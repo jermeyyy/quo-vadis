@@ -5,8 +5,11 @@ import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.google.devtools.ksp.symbol.KSType
+import com.google.devtools.ksp.symbol.KSValueParameter
+import com.jermey.quo.vadis.ksp.models.ArgumentValue
 import com.jermey.quo.vadis.ksp.models.ContainerInfoModel
 import com.jermey.quo.vadis.ksp.models.ContainerType
+import com.jermey.quo.vadis.ksp.models.FunctionArgument
 
 /**
  * Extracts @TabsContainer and @PaneContainer annotations into [ContainerInfoModel] models.
@@ -38,6 +41,9 @@ class ContainerExtractor(
         const val TABS_CONTAINER_ANNOTATION = "com.jermey.quo.vadis.annotations.TabsContainer"
         const val PANE_CONTAINER_ANNOTATION = "com.jermey.quo.vadis.annotations.PaneContainer"
         const val COMPOSABLE_ANNOTATION = "Composable"
+        const val TABS_CONTAINER_SCOPE = "com.jermey.quo.vadis.core.compose.scope.TabsContainerScope"
+        const val PANE_CONTAINER_SCOPE = "com.jermey.quo.vadis.core.compose.scope.PaneContainerScope"
+        const val CONTENT_PARAMETER = "content"
     }
 
     /**
@@ -173,8 +179,33 @@ class ContainerExtractor(
             targetClassQualifiedName = targetQualifiedName,
             targetClassSimpleName = effectiveSimpleName,
             containingFile = containingFile,
-            containerType = containerType
+            containerType = containerType,
+            arguments = functionDeclaration.parameters.mapNotNull { extractArgument(it, containerType) }
         )
+    }
+
+    /** Finds what to pass for [parameter] by its type. */
+    private fun extractArgument(parameter: KSValueParameter, containerType: ContainerType): FunctionArgument? {
+        val type = parameter.type.resolve()
+        val scopeType = when (containerType) {
+            ContainerType.TAB -> TABS_CONTAINER_SCOPE
+            ContainerType.PANE -> PANE_CONTAINER_SCOPE
+        }
+        val value = when {
+            type.declaration.qualifiedName?.asString() == scopeType -> ArgumentValue.CONTAINER_SCOPE
+            isContent(parameter, type) -> ArgumentValue.CONTAINER_CONTENT
+            else -> null
+        }
+        val name = parameter.name?.asString()
+        return if (value == null || name == null) null else FunctionArgument(name, value)
+    }
+
+    /** Whether [parameter] is a `@Composable () -> Unit`. A type alias for it is only recognized by its name. */
+    private fun isContent(parameter: KSValueParameter, type: KSType): Boolean {
+        val isComposable = (parameter.type.annotations + type.annotations)
+            .any { it.shortName.asString() == COMPOSABLE_ANNOTATION }
+        val isFunctionWithoutParameters = type.isFunctionType && type.arguments.size == 1
+        return isComposable && isFunctionWithoutParameters || parameter.name?.asString() == CONTENT_PARAMETER
     }
 
     /**

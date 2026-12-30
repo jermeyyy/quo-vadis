@@ -125,10 +125,8 @@ class StackExtractor(
                 )
                 return match
             }
-            logger.warn(
-                "startDestination '$qualifiedName' not found in $containerClassName, " +
-                    "falling back to string or first destination"
-            )
+            // ValidationEngine reports a start destination that isn't in the stack
+            return null
         }
 
         // Priority 2: String-based class name match
