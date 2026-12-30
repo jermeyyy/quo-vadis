@@ -120,6 +120,29 @@ If you move a file from a common to a platform source set, Kotlin 2.5.0 can leav
 incremental build. This also happens without Quo Vadis. Rebuild the module with `--rerun-tasks` or `clean` after such a
 move.
 
+## Run the demo app with the plugin
+
+The demo app of this repository uses KSP by default. To build it with the plugin, pass the Gradle property. For iOS, set
+the Xcode build setting `QUO_VADIS_BACKEND`, because Xcode starts Gradle itself:
+
+```sh
+# Android
+./gradlew :androidApp:assembleDebug -PquoVadis.backend=compiler
+
+# iOS Simulator
+xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -derivedDataPath build/ios-derived \
+  build QUO_VADIS_BACKEND=compiler
+
+# Desktop
+./gradlew :composeApp:run -PquoVadis.backend=compiler
+```
+
+To build with the plugin from the Xcode app, add the line `QUO_VADIS_BACKEND=compiler` to
+`iosApp/Configuration/Config.xcconfig`. Don't commit it.
+
+The [Appium suite](../e2e/README.md) tests whichever app was built last, so it needs no other options.
+
 ## How it works
 
 The Gradle plugin adds `quo-vadis-compiler-plugin` to the main compilations and runs it before the Compose compiler
