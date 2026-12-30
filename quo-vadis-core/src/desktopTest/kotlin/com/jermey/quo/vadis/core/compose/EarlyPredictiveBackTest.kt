@@ -208,14 +208,18 @@ class EarlyPredictiveBackTest : FunSpec({
     }
 
     test("an early swipe after opening two screens quickly previews the middle screen once") {
-        openDetailAndSwipe(delay = EARLY) {
-            cancel()
-            navigator.navigate(ExtraScreen)
-            frames(EARLY)
-            swipe()
-            composed.count { it == DetailScreen } shouldBe 1
-            complete()
-            composed shouldContainExactly listOf(DetailScreen)
+        HostScene(listStack()).use { host ->
+            host.navigator.navigate(DetailScreen)
+            host.frames(EARLY)
+            host.saved.getValue(DetailScreen).intValue = SAVED_VALUE
+            host.navigator.navigate(ExtraScreen)
+            host.frames(EARLY)
+            host.swipe()
+            host.composed.groupingBy { it }.eachCount().values.max() shouldBe 1
+
+            host.complete()
+            host.composed shouldContainExactly listOf(DetailScreen)
+            host.saved.getValue(DetailScreen).intValue shouldBe SAVED_VALUE
         }
     }
 })
