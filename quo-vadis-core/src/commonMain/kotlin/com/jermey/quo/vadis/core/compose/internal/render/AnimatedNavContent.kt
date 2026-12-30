@@ -27,6 +27,7 @@ import com.jermey.quo.vadis.core.compose.scope.NavRenderScope
 import com.jermey.quo.vadis.core.compose.transition.NavTransition
 import com.jermey.quo.vadis.core.compose.transition.TransitionScope
 import com.jermey.quo.vadis.core.navigation.node.NavNode
+import com.jermey.quo.vadis.core.navigation.node.findByKey
 import com.jermey.quo.vadis.core.navigation.node.forEachNode
 
 /**
@@ -54,6 +55,12 @@ import com.jermey.quo.vadis.core.navigation.node.forEachNode
  * (`EnterTransition.None togetherWith ExitTransition.None`) so that the framework does not
  * run its own enter/exit animations. A one-frame `recentlyCompletedGesture` flag ensures
  * the suppression extends through the completion boundary frame.
+ *
+ * A gesture can start while the enter animation of the current screen still runs. The previous
+ * screen is then also the exiting content of `AnimatedContent`. A screen can be composed only
+ * once, because its saveable state key must be unique, so `AnimatedContent` leaves the exiting
+ * content out while the underlay shows it. [ComposableCache] moves the live composition between
+ * the two places, so the screen keeps its state.
  *
  * ## Cache Locking
  *
@@ -180,9 +187,13 @@ internal fun <T : NavNode> AnimatedNavContent(
                 animatingState.key != targetState.key
             val applyTransform = isPredictiveBackActive || isExitingDuringCompletion
             val transformProgress = if (isPredictiveBackActive) progress else 1f
+            val isShownByUnderlay = animatingState.key != targetState.key &&
+                backTarget != null && animatingState.findByKey(backTarget.key) != null
             Box(modifier = gestureSlideScaleModifier(applyTransform, transformProgress)) {
-                scope.WithAnimatedVisibilityScope(this@AnimatedContent) {
-                    content(animatingState)
+                if (!isShownByUnderlay) {
+                    scope.WithAnimatedVisibilityScope(this@AnimatedContent) {
+                        content(animatingState)
+                    }
                 }
             }
         }

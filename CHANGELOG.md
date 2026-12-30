@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Swiping back while a screen's opening animation still runs no longer crashes with `IllegalArgumentException: Key ... was used multiple times`. The previous screen was composed twice, by the animation and by the predictive back preview. It now moves into the preview and keeps its state.
 - Navigating to a tab container itself, for example `navigate(MainTabs)`, now opens its default tab (`isDefault = true` or `initialTab`). Previously it always opened the first tab.
 - **Deep links with parameters (KSP)**: routes with a path parameter, such as `home/detail/{id}`, now match. Previously the generated handler never matched them.
   - Query names that differ from the placeholder work: `search?q={query}` sets `query` to the value of `q`. Routes with a query part now match by their path.
