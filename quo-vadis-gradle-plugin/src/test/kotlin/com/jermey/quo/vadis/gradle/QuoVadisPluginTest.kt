@@ -70,7 +70,7 @@ class QuoVadisPluginTest : FunSpec({
         val project = project(KMP) { backend.set(QuoVadisBackend.COMPILER) }.evaluated()
 
         project.compilations.filter(support::isApplicable).map { "${it.target.name}/${it.name}" }
-            .shouldContainExactlyInAnyOrder("desktop/main", "iosArm64/main", "metadata/commonMain")
+            .shouldContainExactlyInAnyOrder("desktop/main", "iosArm64/main", "metadata/commonMain", "metadata/main")
     }
 
     test("the compiler backend doesn't configure an applied KSP plugin") {

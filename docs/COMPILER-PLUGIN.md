@@ -10,7 +10,7 @@ the same names, so application code doesn't change.
 | Needs the KSP plugin | Yes | No |
 | Kotlin version | Any version that supports the used KSP version | Only the version that the Quo Vadis release was built with |
 | Incremental Kotlin/JVM compilation | Yes | Yes, but files with Quo Vadis annotations are always recompiled |
-| IDE | Resolves the generated objects | May mark the generated objects as unresolved, although the build works |
+| IDE | Resolves the generated objects | Resolves them in version 2026.3. Version 2026.2 needs an option. See [IDE support](#ide-support) |
 
 ## Setup
 
@@ -87,8 +87,44 @@ aren't checked.
 - **Incremental compilation.** The generated configuration depends on every annotated declaration of the module. The
   plugin therefore makes Kotlin recompile all files with Quo Vadis annotations whenever it compiles anything in the
   module. See [Incremental builds](#incremental-builds).
+- **IDE versions.** Each IDE contains its own Kotlin compiler, so the plugin only supports some IDE versions. See
+  [IDE support](#ide-support).
 - **Main code of Kotlin Multiplatform modules only.** Annotated declarations in tests are ignored. Without the Quo
   Vadis Gradle plugin, the compiler plugin isn't supported.
+
+## IDE support
+
+The generated objects have no source files, so an IDE only knows them if it runs the plugin itself. Otherwise it marks
+them as unresolved, although the build works.
+
+| IDE | What to do |
+|---|---|
+| IntelliJ IDEA 2026.3 | Nothing. The plugin declares that it works with this version |
+| Android Studio 2026.3 (preview) | Nothing, as for IntelliJ IDEA |
+| IntelliJ IDEA and Android Studio 2026.2 | Turn off the option below |
+| Other versions | Not tested. Newer ones ignore the plugin until a Quo Vadis release supports them |
+
+After you select the backend or update Quo Vadis, sync the Gradle project.
+
+IDEs before 2026.3 only run the compiler plugins that they contain. To allow others:
+
+1. Choose **Help | Edit Custom VM Options**.
+2. Add this line, and restart the IDE:
+
+   ```
+   -Dkotlin.k2.only.bundled.compiler.plugins.enabled=false
+   ```
+
+You can also turn off `kotlin.k2.only.bundled.compiler.plugins.enabled` in the IDE's registry. Either way, the IDE then
+runs the compiler plugins of all your projects, also those that aren't made for its version. If Kotlin highlighting
+stops working, remove the line again.
+
+What the IDE can't do with the compiler plugin:
+
+- **Go to the generated objects.** There is no source file to open.
+- **Report navigation errors in the editor.** The checks in [Errors](#errors) run when you build.
+
+If you need either, use the KSP backend.
 
 ## Incremental builds
 

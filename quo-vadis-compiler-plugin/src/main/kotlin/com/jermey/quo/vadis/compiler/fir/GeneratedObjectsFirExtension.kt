@@ -51,7 +51,7 @@ internal class GeneratedObjectsFirExtension(
 ) : FirDeclarationGenerationExtension(session) {
 
     init {
-        dependencyConfigs.sessions += session
+        dependencyConfigs.addSession(session)
     }
 
     private val types = GeneratedMemberTypes(session)

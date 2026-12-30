@@ -12,6 +12,18 @@ kotlin {
     }
 }
 
+// IntelliJ IDEA and Android Studio 2026.3 and newer only load compiler plugins that declare compatible IDE builds.
+// Each IDE has its own build of the Kotlin compiler. Check the range when the Kotlin version changes: the plugin must
+// work with the compiler of all these IDEs, or they show errors in projects that use it.
+tasks.jar {
+    manifest {
+        attributes(
+            "Kotlin-Compiler-Plugin-Since-Build" to "263",
+            "Kotlin-Compiler-Plugin-Until-Build" to "263.*"
+        )
+    }
+}
+
 // The test harness exposes the compiler's plugin API, which is experimental as a whole.
 tasks.compileTestKotlin {
     compilerOptions.optIn.add("org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi")
