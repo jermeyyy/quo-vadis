@@ -8,6 +8,7 @@ import com.jermey.quo.vadis.ksp.testutil.FakeKSPLogger
 import com.jermey.quo.vadis.ksp.testutil.paneInfo
 import com.jermey.quo.vadis.ksp.testutil.paneItem
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 
@@ -42,6 +43,19 @@ class ContainerBlockGeneratorPaneTest : FunSpec({
             output shouldContain "secondary {"
             output shouldNotContain "root(com.example.Detail)"
             output shouldNotContain "TODO"
+        }
+
+        test("the object is the root if classes have the same role, in any order") {
+            val empty = paneItem("Empty", PaneRole.SECONDARY)
+            val detail = paneItem("Detail", PaneRole.SECONDARY, ClassKind.CLASS)
+
+            listOf(paneInfo(inbox, empty, detail), paneInfo(inbox, detail, empty)).forEach { pane ->
+                val output = generate(pane)
+
+                output shouldContain "root(com.example.Empty)"
+                // A second block for the role would replace the first one
+                output.split("secondary {") shouldHaveSize 2
+            }
         }
     }
 })

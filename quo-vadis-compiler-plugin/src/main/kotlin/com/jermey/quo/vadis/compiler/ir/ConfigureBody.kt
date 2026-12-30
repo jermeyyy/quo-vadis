@@ -14,6 +14,7 @@ import org.jetbrains.kotlin.ir.builders.IrBlockBodyBuilder
 import org.jetbrains.kotlin.ir.builders.irBoolean
 import org.jetbrains.kotlin.ir.builders.irCall
 import org.jetbrains.kotlin.ir.builders.irCallConstructor
+import org.jetbrains.kotlin.ir.builders.irNull
 import org.jetbrains.kotlin.ir.builders.irString
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
@@ -89,16 +90,19 @@ internal class ConfigureBody(builder: GeneratedCodeBuilder, private val model: N
     private fun IrBlockBodyBuilder.writePanes(spec: IrValueParameter, panes: PanesModel) {
         val backBehavior = enumEntry(paneBackBehavior, panes.backBehavior)
         add(spec, "panes", classLiteral(panes.container), irString(panes.scopeKey), backBehavior)
-        panes.roots.forEach { root ->
-            val destination = root.destination.declaration
-            val role = enumEntry(paneRole, root.role)
-            add(spec, "pane", classLiteral(panes.container), role, instanceOrNull(destination))
+        panes.items.groupBy { it.role }.forEach { (role, items) ->
+            // The object is the root, so classes with the same role must not replace it
+            val root = items.map { it.destination.declaration }.lastOrNull { it.isObject }
+            val rootInstance = root?.let { objectInstance(it) } ?: irNull()
+            add(spec, "pane", classLiteral(panes.container), enumEntry(paneRole, role), rootInstance)
+        }
+        panes.items.forEach { item ->
             add(
                 spec,
                 "paneRole",
                 irString(panes.scopeKey),
-                classLiteral(destination),
-                enumEntry(paneRole, root.role)
+                classLiteral(item.destination.declaration),
+                enumEntry(paneRole, item.role)
             )
         }
         panes.destinations.forEach { addScopeMember(spec, panes.scopeKey, it.declaration) }

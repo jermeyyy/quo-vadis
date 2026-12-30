@@ -245,9 +245,9 @@ class ContainerBlockGenerator(
         // Always explicit: the default of @Pane differs from the default of the DSL (PopLatest)
         builder.addStatement("backBehavior = PaneBackBehavior.%L", pane.backBehavior.name)
 
-        // Generate pane entries
-        pane.panes.forEach { paneItem ->
-            builder.add(generatePaneEntry(paneItem))
+        // One entry for each role, because a second entry would replace the first one
+        pane.panes.groupBy { it.role }.forEach { (role, items) ->
+            builder.add(generatePaneEntry(role, items))
         }
 
         builder.endControlFlow()
@@ -258,28 +258,29 @@ class ContainerBlockGenerator(
     /**
      * Generates a pane entry (primary, secondary, extra).
      *
-     * An object becomes the root of its pane. A class needs arguments, so its pane starts empty until the app
-     * navigates to the class. This matches the compiler plugin.
+     * An object becomes the root of its pane. A class needs arguments, so a pane without an object starts empty until
+     * the app navigates to one of its classes. This matches the compiler plugin.
      *
-     * @param paneItem The pane item info
+     * @param role The role of the pane
+     * @param items All pane items with this role
      * @return CodeBlock for the pane entry
      */
-    private fun generatePaneEntry(paneItem: PaneItemInfo): CodeBlock {
-        val roleName = when (paneItem.role) {
+    private fun generatePaneEntry(role: PaneRole, items: List<PaneItemInfo>): CodeBlock {
+        val roleName = when (role) {
             PaneRole.PRIMARY -> "primary"
             PaneRole.SECONDARY -> "secondary"
             PaneRole.EXTRA -> "extra"
         }
 
-        val destClass = paneItem.destination.classDeclaration.toClassName()
+        val root = items.lastOrNull { it.destination.isObject }?.destination
 
         return CodeBlock.builder()
             .beginControlFlow(roleName)
             .apply {
-                if (paneItem.destination.isObject) {
-                    addStatement("root(%T)", destClass)
+                if (root != null) {
+                    addStatement("root(%T)", root.classDeclaration.toClassName())
                 } else {
-                    addStatement("// Starts empty: %L isn't an object", paneItem.destination.className)
+                    addStatement("// Starts empty: no @PaneItem with this role is an object")
                 }
             }
             .endControlFlow()

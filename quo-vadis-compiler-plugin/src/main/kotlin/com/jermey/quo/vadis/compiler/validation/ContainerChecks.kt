@@ -7,6 +7,7 @@ import com.jermey.quo.vadis.compiler.model.StackModel
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.util.hasAnnotation
+import org.jetbrains.kotlin.ir.util.isObject
 
 /** Checks `@Stack` and `@Pane` classes, and what `@Modal` is applied to. */
 internal class ContainerChecks(private val model: NavigationModel, private val problems: ProblemReporter) {
@@ -44,19 +45,20 @@ internal class ContainerChecks(private val model: NavigationModel, private val p
     private fun checkPanes(panes: PanesModel) {
         val container = panes.container
         checkSealed(container, "@Pane")
-        if (panes.roots.none { it.role == PRIMARY_ROLE }) {
+        if (panes.items.none { it.role == PRIMARY_ROLE }) {
             problems.error(
                 container,
                 "@Pane '${container.name}' has no primary pane",
                 "Add @PaneItem(role = PaneRole.PRIMARY) to one of its destinations"
             )
         }
-        panes.roots.groupBy { it.role }.values.filter { it.size > 1 }.forEach { duplicates ->
+        val objectsByRole = panes.items.filter { it.destination.declaration.isObject }.groupBy { it.role }
+        objectsByRole.values.filter { it.size > 1 }.forEach { objects ->
             problems.error(
                 container,
-                "@Pane '${container.name}' has several items for one role: " +
-                    duplicates.joinToString { it.destination.declaration.name.asString() },
-                "Keep one @PaneItem for each role"
+                "@Pane '${container.name}' has several objects for one role: " +
+                    objects.joinToString { it.destination.declaration.name.asString() },
+                "Keep @PaneItem on one of them, because a pane can start with only one object"
             )
         }
     }
