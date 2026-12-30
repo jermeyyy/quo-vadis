@@ -47,7 +47,12 @@ class GeneratedConfigSpec internal constructor() {
     private val panes = linkedMapOf<KClass<out NavDestination>, Panes>()
     private val paneRoles = mutableMapOf<ScopeKey, MutableMap<KClass<out NavDestination>, PaneRole>>()
 
-    internal val roots = linkedSetOf<KClass<out NavDestination>>()
+    private val declaredRoots = linkedSetOf<KClass<out NavDestination>>()
+
+    /** Tab containers whose tabs are all in other modules. The configs of those modules build them. */
+    private val containersWithoutTabs get() = tabs.filterValues { it.items.isEmpty() }.keys
+
+    internal val roots: Set<KClass<out NavDestination>> get() = declaredRoots - containersWithoutTabs
     internal val tabsWrapperKeys = mutableSetOf<String>()
     internal val paneWrapperKeys = mutableSetOf<String>()
 
@@ -143,14 +148,14 @@ class GeneratedConfigSpec internal constructor() {
 
     /** Marks [container] as usable for the root of a navigator. */
     fun root(container: KClass<out NavDestination>) {
-        roots += container
+        declaredRoots += container
     }
 
     internal fun buildConfig(): NavigationConfig {
         stacks.forEach { (container, stack) ->
             builder.containers[container] = ContainerBuilder.Stack(container, stack.scopeKey, stack.screens.toList())
         }
-        tabs.forEach { (container, tabs) ->
+        (tabs - containersWithoutTabs).forEach { (container, tabs) ->
             val initialTab = tabs.items.indexOfFirst { it.isDefault }.coerceAtLeast(0)
             val config = BuiltTabsConfig(tabs.items.toList(), initialTab)
             builder.containers[container] = ContainerBuilder.Tabs(container, tabs.scopeKey, config)
