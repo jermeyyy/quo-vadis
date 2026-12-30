@@ -265,7 +265,7 @@ modules. Phase 4 adds demo builds for all targets. iOS linking needs macOS, so i
 | 2.1–2.5 | done | QUOVA-15 to QUOVA-19 |
 | 3.1, 3.2 | done | QUOVA-20, QUOVA-21 |
 | 4.1 | done | QUOVA-22 |
-| 4.2 | done | QUOVA-23. `GeneratedNavigationTest` in `composeApp` runs on both backends |
+| 4.2 | done | QUOVA-23. `GeneratedNavigationTest` in `composeApp` runs on both backends. QUOVA-49 added `BackendParityTest`, which compiles shared fixtures with both. The remaining differences are in `docs/COMPILER-PLUGIN.md` |
 | 4.3 | done | QUOVA-24. The demo runs on Desktop, the Android emulator and the iOS Simulator |
 | 4.4 | done | QUOVA-25 |
 | 5.1 | done | QUOVA-26. `docs/COMPILER-PLUGIN.md` |
