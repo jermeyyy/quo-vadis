@@ -18,6 +18,10 @@ object DemoTestTags {
     const val BACK_HANDLER_INPUT = "back_handler.input"
     const val BACK_HANDLER_STATUS = "back_handler.status"
 
+    const val EXPLORE_SEARCH = "explore.search"
+    const val EXPLORE_SEARCH_SUBMIT = "explore.search.submit"
+    const val EXPLORE_CLEAR_FILTERS = "explore.clear_filters"
+
     const val PROFILE_EDIT = "profile.edit"
     const val PROFILE_NAME = "profile.name"
     const val PROFILE_EMAIL = "profile.email"

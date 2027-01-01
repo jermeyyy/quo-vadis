@@ -65,7 +65,7 @@ class ExploreContainer(
         configure {
             debuggable = this@ExploreContainer.debuggable
             name = "ExploreStore"
-            parallelIntents = true // Allow parallel filtering operations
+            parallelIntents = false // Keep search queries in the order they were typed
         }
 
         // Reduce: handle all intents

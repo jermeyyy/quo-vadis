@@ -41,8 +41,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.jermey.navplayground.navigation.DemoTestTags
 
 private const val ANIMATION_DURATION_MS = 200
 
@@ -86,6 +88,7 @@ fun AnimatedSearchBar(
             modifier = Modifier
                 .weight(1f)
                 .height(52.dp)
+                .testTag(DemoTestTags.EXPLORE_SEARCH)
                 .focusRequester(focusRequester)
                 .onFocusChanged { focusState ->
                     isFocused = focusState.isFocused
@@ -154,7 +157,7 @@ fun AnimatedSearchBar(
         ) {
             TextButton(
                 onClick = { focusManager.clearFocus() },
-                modifier = Modifier.padding(start = 4.dp)
+                modifier = Modifier.padding(start = 4.dp).testTag(DemoTestTags.EXPLORE_SEARCH_SUBMIT)
             ) {
                 Text(
                     text = "Search",
