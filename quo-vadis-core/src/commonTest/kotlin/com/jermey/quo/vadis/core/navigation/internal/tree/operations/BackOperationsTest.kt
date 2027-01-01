@@ -6,6 +6,7 @@ import com.jermey.quo.vadis.core.InternalQuoVadisApi
 import com.jermey.quo.vadis.core.navigation.destination.NavDestination
 import com.jermey.quo.vadis.core.navigation.internal.NavKeyGenerator
 import com.jermey.quo.vadis.core.navigation.internal.tree.result.BackResult
+import com.jermey.quo.vadis.core.navigation.node.NavNode
 import com.jermey.quo.vadis.core.navigation.node.NodeKey
 import com.jermey.quo.vadis.core.navigation.node.PaneNode
 import com.jermey.quo.vadis.core.navigation.node.ScreenNode
@@ -44,6 +45,37 @@ private object Detail : NavDestination {
 
 private object ListDest : NavDestination {
     override fun toString(): String = "ListDest"
+}
+
+private fun screen(key: String, parent: String) = ScreenNode(NodeKey(key), NodeKey(parent), Home)
+
+private fun stack(key: String, parent: String?, vararg children: NavNode) =
+    StackNode(NodeKey(key), parent?.let(::NodeKey), children.toList())
+
+private fun tabs(parent: String) = TabNode(
+    key = NodeKey("tabs"),
+    parentKey = NodeKey(parent),
+    stacks = listOf(stack("tab0", "tabs", screen("t0", "tab0"))),
+    activeStackIndex = 0
+)
+
+private fun panes(
+    parent: String,
+    active: PaneRole = PaneRole.Primary,
+    supportingScreens: Int = 1,
+    behavior: PaneBackBehavior = PaneBackBehavior.PopUntilScaffoldValueChange
+): PaneNode {
+    val supporting = List(supportingScreens) { screen("ss$it", "supporting") }.toTypedArray()
+    return PaneNode(
+        key = NodeKey("panes"),
+        parentKey = NodeKey(parent),
+        paneConfigurations = mapOf(
+            PaneRole.Primary to PaneConfiguration(stack("primary", "panes", screen("ps", "primary"))),
+            PaneRole.Supporting to PaneConfiguration(stack("supporting", "panes", *supporting))
+        ),
+        activePaneRole = active,
+        backBehavior = behavior
+    )
 }
 
 class BackOperationsTest : FunSpec({
@@ -1094,41 +1126,79 @@ class BackOperationsTest : FunSpec({
     }
 
     // =========================================================================
-    // canHandleBackNavigation — pane supporting stack can go back
+    // canHandleBackNavigation — containers in a stack with a single child
     // =========================================================================
 
-    test("canHandleBackNavigation returns true when supporting pane stack has content to pop") {
-        val root = StackNode(
-            key = NodeKey("root"),
-            parentKey = null,
-            children = listOf(
-                PaneNode(
-                    key = NodeKey("pane"),
-                    parentKey = NodeKey("root"),
-                    paneConfigurations = mapOf(
-                        PaneRole.Primary to PaneConfiguration(
-                            StackNode(
-                                NodeKey("primary"), NodeKey("pane"),
-                                listOf(ScreenNode(NodeKey("ps1"), NodeKey("primary"), Home))
-                            )
-                        ),
-                        PaneRole.Supporting to PaneConfiguration(
-                            StackNode(
-                                NodeKey("supporting"), NodeKey("pane"),
-                                listOf(
-                                    ScreenNode(NodeKey("ss1"), NodeKey("supporting"), ListDest),
-                                    ScreenNode(NodeKey("ss2"), NodeKey("supporting"), Detail)
-                                )
-                            )
-                        )
-                    ),
-                    activePaneRole = PaneRole.Primary
-                )
-            )
+    test("canHandleBackNavigation returns true for tabs in a single-child stack above another screen") {
+        val root = stack("root", null, screen("base", "root"), stack("middle", "root", tabs("middle")))
+
+        BackOperations.canHandleBackNavigation(root).shouldBeTrue()
+    }
+
+    test("canHandleBackNavigation returns true for panes in a single-child stack above another screen") {
+        val root = stack("root", null, screen("base", "root"), stack("middle", "root", panes("middle")))
+
+        BackOperations.canHandleBackNavigation(root, isCompact = true).shouldBeTrue()
+        BackOperations.canHandleBackNavigation(root, isCompact = false).shouldBeTrue()
+    }
+
+    test("canHandleBackNavigation returns true for stacks nested more than one level above another screen") {
+        val inner = stack("inner", "middle", screen("s1", "inner"))
+        val root = stack("root", null, screen("base", "root"), stack("middle", "root", inner))
+
+        BackOperations.canHandleBackNavigation(root).shouldBeTrue()
+    }
+
+    test("canHandleBackNavigation returns false when no level above nested tabs or panes has another screen") {
+        val withTabs = stack("root", null, stack("middle", "root", tabs("middle")))
+        val withPanes = stack("root", null, stack("middle", "root", panes("middle")))
+
+        BackOperations.canHandleBackNavigation(withTabs).shouldBeFalse()
+        BackOperations.canHandleBackNavigation(withPanes, isCompact = true).shouldBeFalse()
+        BackOperations.canHandleBackNavigation(withPanes, isCompact = false).shouldBeFalse()
+    }
+
+    // =========================================================================
+    // canHandleBackNavigation — panes that are the only child of the root
+    // =========================================================================
+
+    test("canHandleBackNavigation depends on the window size when back can only show the primary pane") {
+        val root = stack("root", null, panes("root", active = PaneRole.Supporting))
+
+        BackOperations.canHandleBackNavigation(root, isCompact = true).shouldBeTrue()
+        BackOperations.canHandleBackNavigation(root, isCompact = false).shouldBeFalse()
+    }
+
+    test("canHandleBackNavigation counts content of an inactive pane only if back pops it") {
+        fun root(behavior: PaneBackBehavior) =
+            stack("root", null, panes("root", supportingScreens = 2, behavior = behavior))
+
+        BackOperations.canHandleBackNavigation(root(PaneBackBehavior.PopUntilContentChange)).shouldBeTrue()
+        BackOperations.canHandleBackNavigation(root(PaneBackBehavior.PopUntilScaffoldValueChange)).shouldBeFalse()
+    }
+
+    test("canHandleBackNavigation returns false when back would only empty the last pane") {
+        val root = stack("root", null, panes("root", behavior = PaneBackBehavior.PopLatest))
+
+        BackOperations.canHandleBackNavigation(root).shouldBeFalse()
+    }
+
+    test("canHandleBackNavigation returns true when back empties a pane above another screen") {
+        val panes = panes("root", behavior = PaneBackBehavior.PopLatest)
+        val root = stack("root", null, screen("base", "root"), panes)
+
+        BackOperations.canHandleBackNavigation(root).shouldBeTrue()
+    }
+
+    test("canHandleBackNavigation lets the user leave panes that back would switch between forever") {
+        fun root(active: PaneRole) = stack(
+            "root",
+            null,
+            panes("root", active = active, behavior = PaneBackBehavior.PopUntilCurrentDestinationChange)
         )
 
-        // Even though active pane is Primary (single child), Supporting has 2 -> true
-        BackOperations.canHandleBackNavigation(root).shouldBeTrue()
+        BackOperations.canHandleBackNavigation(root(PaneRole.Supporting)).shouldBeTrue()
+        BackOperations.canHandleBackNavigation(root(PaneRole.Primary)).shouldBeFalse()
     }
 
     // =========================================================================

@@ -61,6 +61,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Route parameters without `@Argument` are converted to their type. Previously only `String` compiled.
   - `createUri` leaves out query parameters that are null, uses enum names, and returns `null` instead of a URI with a literal `{placeholder}` if the destination doesn't own a path parameter of its route.
 - Back in the primary pane of a `@Pane` with `PopUntilScaffoldValueChange` now leaves the panes on compact screens. Previously nothing happened, and the user couldn't go back.
+- System back, the back gesture and `canNavigateBack` now agree with `navigateBack()` for nested containers:
+  - Back works in tabs and panes that are the only content of a nested stack. Previously `canNavigateBack` was `false` there, and system back left the app instead of showing the previous screen.
+  - On compact screens, back at the root of another pane shows the primary pane also when the panes are the only content of the app. Previously system back left the app.
+  - System back leaves the app when back can't change anything, for example in the primary pane while only a hidden pane has screens to pop. Previously nothing happened.
 - **Panes (KSP)**:
   - A `@PaneItem` on a plain `object` is now the root of its pane, as on a `data object`. Previously the pane started empty. The pane of a class still starts empty until the app navigates to it, which is now documented.
   - Several `@PaneItem`s can have the same role if at most one is an object. The object is always the root of the pane. Previously the pane started empty if a class came after the object.

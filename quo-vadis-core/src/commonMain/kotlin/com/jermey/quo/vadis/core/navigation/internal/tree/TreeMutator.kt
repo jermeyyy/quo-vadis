@@ -372,10 +372,18 @@ object TreeMutator {
         BackOperations.popWithTabBehavior(root, isCompact)
 
     /**
+     * Apply one back navigation, or return null if back has to be delegated to the system.
+     *
+     * @see BackOperations.popBack
+     */
+    fun popBack(root: NavNode, isCompact: Boolean = true): NavNode? =
+        BackOperations.popBack(root, isCompact)
+
+    /**
      * Check if back navigation is possible, considering root constraints.
      *
      * @see BackOperations.canHandleBackNavigation
      */
-    fun canHandleBackNavigation(root: NavNode): Boolean =
-        BackOperations.canHandleBackNavigation(root)
+    fun canHandleBackNavigation(root: NavNode, isCompact: Boolean = true): Boolean =
+        BackOperations.canHandleBackNavigation(root, isCompact)
 }

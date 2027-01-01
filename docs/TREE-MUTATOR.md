@@ -595,13 +595,15 @@ fun handleBack(): Boolean {
 Check if back can be handled without delegating to the system.
 
 ```kotlin
-fun canHandleBackNavigation(root: NavNode): Boolean
+fun canHandleBackNavigation(root: NavNode, isCompact: Boolean = true): Boolean
 ```
 
 Considers:
 - Pop opportunities in active stack
-- Tab switching as alternative to popping
-- Cascade back (removing TabNode/PaneNode from parent)
+- Cascade back: removing the surrounding stack, TabNode or PaneNode, at any level that has another screen
+- Changes inside a PaneNode, such as showing the primary pane. They depend on `isCompact`: in expanded mode, back at the root of the active pane always leaves the panes
+
+It uses the same logic as `navigateBack()`, but returns `false` where back can't get the user out: when it would only empty the last pane, or only switch away from the primary pane of panes that can't be removed.
 
 ### `canGoBack()`
 

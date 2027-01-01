@@ -4,6 +4,7 @@ package com.jermey.quo.vadis.core.navigation.internal.tree
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import com.jermey.quo.vadis.core.compose.util.WindowSizeClass
 import com.jermey.quo.vadis.core.navigation.destination.NavDestination
 import com.jermey.quo.vadis.core.navigation.internal.NavKeyGenerator
 import com.jermey.quo.vadis.core.navigation.node.NodeKey
@@ -128,6 +129,41 @@ class TreeNavigatorExtendedTest : FunSpec({
         val state = navigator.state.value as StackNode
         state.children.size shouldBe 1
         navigator.currentDestination.value shouldBe DetailDest
+    }
+
+    // =========================================================================
+    // canNavigateBack
+    // =========================================================================
+
+    test("canNavigateBack follows the window size and agrees with navigateBack") {
+        fun pane(role: String, destination: NavDestination): PaneConfiguration {
+            val screen = ScreenNode(NodeKey("$role-screen"), NodeKey(role), destination)
+            return PaneConfiguration(StackNode(NodeKey(role), NodeKey("panes"), listOf(screen)))
+        }
+        val panes = PaneNode(
+            key = NodeKey("panes"),
+            parentKey = NodeKey("root"),
+            paneConfigurations = mapOf(
+                PaneRole.Primary to pane("primary", ListDest),
+                PaneRole.Supporting to pane("supporting", DetailDest)
+            ),
+            activePaneRole = PaneRole.Supporting
+        )
+        val navigator = TreeNavigator(
+            initialState = StackNode(NodeKey("root"), null, listOf(panes)),
+            coroutineContext = Dispatchers.Unconfined
+        )
+        navigator.canNavigateBack.value.shouldBeTrue()
+
+        navigator.windowSizeClass = WindowSizeClass.Medium
+        navigator.canNavigateBack.value.shouldBeFalse()
+        navigator.navigateBack().shouldBeFalse()
+
+        navigator.windowSizeClass = WindowSizeClass.Compact
+        navigator.canNavigateBack.value.shouldBeTrue()
+        navigator.navigateBack().shouldBeTrue()
+        navigator.currentDestination.value shouldBe ListDest
+        navigator.canNavigateBack.value.shouldBeFalse()
     }
 
     // =========================================================================
