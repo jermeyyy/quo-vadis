@@ -33,9 +33,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jermey.feature1.explore.ExploreCategory
+import com.jermey.navplayground.navigation.DemoTestTags
 import kotlinx.coroutines.delay
 
 private const val ICON_SIZE = 80
@@ -121,7 +123,7 @@ fun ExploreEmptyState(
             enter = fadeIn() + scaleIn(),
             exit = fadeOut() + scaleOut()
         ) {
-            Button(onClick = onClearFilters) {
+            Button(onClick = onClearFilters, modifier = Modifier.testTag(DemoTestTags.EXPLORE_CLEAR_FILTERS)) {
                 Text("Clear Filters")
             }
         }

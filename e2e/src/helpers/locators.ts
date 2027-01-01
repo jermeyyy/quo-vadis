@@ -17,9 +17,10 @@ export function byTag(tag: string): ChainablePromiseElement {
  * On iOS only the text itself matches, not an icon with the same content description.
  */
 export function byText(text: string): ChainablePromiseElement {
+  const quoted = JSON.stringify(text);
   return isAndroid()
-    ? $(`android=new UiSelector().text("${text}")`)
-    : $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "${text}"`);
+    ? $(`android=new UiSelector().text(${quoted})`)
+    : $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == ${quoted}`);
 }
 
 /** Unchanged position reads in a row after which a scrolled element counts as standing still. */
@@ -99,6 +100,12 @@ async function typeIntoIos(el: El, value: string, timeout: number): Promise<void
     if (/^[•●]+$/.test(got) && got.length === value.length) return;
   }
   throw new Error(`typeInto: field reads "${got}" after 3 attempts, expected "${value}"`);
+}
+
+/** The text a field shows now. An empty field may report its placeholder. */
+export async function readField(el: El): Promise<string> {
+  const e = await el;
+  return (isAndroid() ? await e.getText() : await e.getAttribute('value')) ?? '';
 }
 
 export async function hideKeyboardIfShown(): Promise<void> {
