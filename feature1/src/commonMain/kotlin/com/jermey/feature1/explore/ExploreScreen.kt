@@ -332,6 +332,9 @@ private fun ExploreScaffold(
     modifier: Modifier = Modifier
 ) {
     val gridState = rememberLazyGridState()
+    // The field keeps its own text: the store updates asynchronously, and feeding its value back into the field
+    // resets what was just typed on iOS, so letters get lost. Whatever clears the query must clear this text too.
+    var searchText by remember { mutableStateOf(state.searchQuery) }
 
     // Create the TopAppBarScrollBehavior for enter-always collapse/expand
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -343,6 +346,11 @@ private fun ExploreScaffold(
         topBar = {
             ExploreTopBar(
                 state = state,
+                searchText = searchText,
+                onSearchTextChange = {
+                    searchText = it
+                    store.intent(ExploreIntent.Search(it))
+                },
                 store = store,
                 hazeState = topBarHazeState,
                 scrollBehavior = scrollBehavior,
@@ -364,6 +372,10 @@ private fun ExploreScaffold(
                 state = state,
                 store = store,
                 navigator = navigator,
+                onClearFilters = {
+                    searchText = ""
+                    store.intent(ExploreIntent.ClearFilters)
+                },
                 gridState = gridState,
                 contentPadding = PaddingValues(
                     start = 16.dp,
@@ -383,6 +395,8 @@ private fun ExploreScaffold(
 @Composable
 private fun ExploreTopBar(
     state: ExploreState.Content,
+    searchText: String,
+    onSearchTextChange: (String) -> Unit,
     store: Store<ExploreState, ExploreIntent, ExploreAction>,
     hazeState: HazeState,
     scrollBehavior: TopAppBarScrollBehavior,
@@ -423,8 +437,8 @@ private fun ExploreTopBar(
             scrollBehavior = scrollBehavior
         )
         AnimatedSearchBar(
-            query = state.searchQuery,
-            onQueryChange = { store.intent(ExploreIntent.Search(it)) },
+            query = searchText,
+            onQueryChange = onSearchTextChange,
             onFocusChange = { store.intent(ExploreIntent.SetSearchFocus(it)) },
             modifier = Modifier.padding(horizontal = 16.dp)
         )
@@ -447,6 +461,7 @@ private fun ExploreGridContent(
     state: ExploreState.Content,
     store: Store<ExploreState, ExploreIntent, ExploreAction>,
     navigator: Navigator,
+    onClearFilters: () -> Unit,
     gridState: LazyGridState = rememberLazyGridState(),
     contentPadding: PaddingValues = PaddingValues(16.dp)
 ) {
@@ -475,7 +490,7 @@ private fun ExploreGridContent(
             ExploreEmptyState(
                 searchQuery = state.searchQuery,
                 selectedCategory = state.selectedCategory,
-                onClearFilters = { store.intent(ExploreIntent.ClearFilters) },
+                onClearFilters = onClearFilters,
                 modifier = Modifier.fillMaxSize().padding(contentPadding)
             )
         } else {
