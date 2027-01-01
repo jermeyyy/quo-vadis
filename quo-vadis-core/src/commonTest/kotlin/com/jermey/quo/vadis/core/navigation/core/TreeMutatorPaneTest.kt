@@ -463,7 +463,7 @@ class TreeMutatorPaneTest : FunSpec() {
         primaryStack.children.size shouldBe 1
     }
 
-    test("popWithPaneBehavior with PopLatest returns Popped with empty stack when single item") {
+    test("popWithPaneBehavior with PopLatest returns PaneEmpty when single item") {
         val panes = PaneNode(
             key = NodeKey("panes"),
             parentKey = null,
@@ -481,11 +481,7 @@ class TreeMutatorPaneTest : FunSpec() {
 
         val result = TreeMutator.popWithPaneBehavior(panes)
 
-        // PopLatest still pops, leaving an empty stack
-        (result is PopResult.Popped).shouldBeTrue()
-        val newPanes = (result as PopResult.Popped).newState as PaneNode
-        val primaryStack = newPanes.paneContent(PaneRole.Primary) as StackNode
-        primaryStack.isEmpty.shouldBeTrue()
+        result shouldBe PopResult.PaneEmpty(PaneRole.Primary)
     }
 
     test("popWithPaneBehavior with PopUntilScaffoldValueChange switches to Primary") {

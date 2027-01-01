@@ -9,11 +9,8 @@ import com.jermey.quo.vadis.core.navigation.node.PaneNode
 import com.jermey.quo.vadis.core.navigation.node.StackNode
 import com.jermey.quo.vadis.core.navigation.node.TabNode
 import com.jermey.quo.vadis.core.navigation.node.activeLeaf
-import com.jermey.quo.vadis.core.navigation.node.activePathToLeaf
 import com.jermey.quo.vadis.core.navigation.node.activeStack
 import com.jermey.quo.vadis.core.navigation.node.findByKey
-import com.jermey.quo.vadis.core.navigation.pane.PaneRole
-import com.jermey.quo.vadis.core.navigation.internal.tree.operations.PaneOperations.popPaneAdaptive
 import com.jermey.quo.vadis.core.navigation.internal.tree.operations.PaneOperations.popWithPaneBehavior
 import com.jermey.quo.vadis.core.navigation.internal.tree.operations.PopOperations.pop
 import com.jermey.quo.vadis.core.navigation.internal.tree.operations.TreeNodeOperations.removeNode
@@ -88,24 +85,14 @@ object BackOperations {
     }
 
     /**
-     * Apply one back navigation, including the pane changes that [popWithTabBehavior] leaves to the caller.
+     * Apply one back navigation.
      *
      * @param root The root NavNode
      * @param isCompact Whether in compact mode (single pane visible)
      * @return The tree after back, or null if back has to be delegated to the system
      */
     fun popBack(root: NavNode, isCompact: Boolean = true): NavNode? =
-        when (val result = popWithTabBehavior(root, isCompact)) {
-            is BackResult.Handled -> result.newState
-            is BackResult.DelegateToSystem -> null
-            is BackResult.CannotHandle ->
-                // Without panes, popPaneAdaptive would only empty the active stack
-                if (root.activePathToLeaf().any { it is PaneNode }) {
-                    (popPaneAdaptive(root, isCompact) as? PopResult.Popped)?.newState
-                } else {
-                    null
-                }
-        }
+        (popWithTabBehavior(root, isCompact) as? BackResult.Handled)?.newState
 
     /**
      * Check if back navigation is possible, considering root constraints.
@@ -115,9 +102,8 @@ object BackOperations {
      * - Removing the container of the active stack, at any level above it that has another screen
      * - Showing or changing another pane of a PaneNode
      *
-     * Returns false where back changes the tree but can't get the user out, so that the system can leave the app:
-     * - Back only empties a pane, and nothing is left to go back to
-     * - Back in the primary pane only switches to another pane, and the panes themselves can't be removed
+     * Returns false where back would only show an empty pane with nothing left to go back to, so that the system can
+     * leave the app.
      *
      * @param root The root NavNode
      * @param isCompact Whether in compact mode (single pane visible)
@@ -125,13 +111,7 @@ object BackOperations {
      */
     fun canHandleBackNavigation(root: NavNode, isCompact: Boolean = true): Boolean {
         val newState = popBack(root, isCompact) ?: return false
-        if (newState.activeLeaf() == null) return canHandleBackNavigation(newState, isCompact)
-
-        val pane = root.activePathToLeaf().filterIsInstance<PaneNode>().lastOrNull()
-        val newRole = pane?.let { newState.findByKey(it.key) as? PaneNode }?.activePaneRole
-        val leavesPrimaryPane = pane?.activePaneRole == PaneRole.Primary &&
-            newRole != null && newRole != PaneRole.Primary
-        return !leavesPrimaryPane || popEntirePaneNode(root, pane) is BackResult.Handled
+        return newState.activeLeaf() != null || canHandleBackNavigation(newState, isCompact)
     }
 
     /**
@@ -261,20 +241,12 @@ object BackOperations {
         }
 
         // In compact mode, use pane behavior (switch panes, pop within panes)
-        return when (val result = popWithPaneBehavior(root)) {
+        return when (val result = popWithPaneBehavior(root, paneNode)) {
             is PopResult.Popped -> BackResult.Handled(result.newState)
-            is PopResult.CannotPop, is PopResult.PaneEmpty -> {
-                // Pane handling exhausted - pop entire PaneNode
-                popEntirePaneNode(root, paneNode)
-            }
-
-            is PopResult.RequiresScaffoldChange -> if (paneNode.activePaneRole == PaneRole.Primary) {
-                // The primary pane is at its root, so leaving the panes is the only scaffold change left
-                popEntirePaneNode(root, paneNode)
-            } else {
-                // The result is from panes nested in another pane of paneNode: popPaneAdaptive shows the primary pane
-                BackResult.CannotHandle
-            }
+            // Pane handling exhausted - pop entire PaneNode
+            is PopResult.CannotPop,
+            is PopResult.PaneEmpty,
+            is PopResult.RequiresScaffoldChange -> popEntirePaneNode(root, paneNode)
         }
     }
 

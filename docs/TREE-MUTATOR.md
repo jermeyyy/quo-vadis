@@ -494,7 +494,18 @@ Pop respecting the configured `PaneBackBehavior`.
 fun popWithPaneBehavior(root: NavNode): PopResult
 ```
 
-Returns a `PopResult` indicating the outcome.
+Returns a `PopResult` indicating the outcome. While the active stack has more than one screen, it pops that stack.
+At the root of a pane, the result depends on the behavior:
+
+| Behavior | Another pane is active | The primary pane is active |
+|----------|------------------------|----------------------------|
+| `PopLatest` | Clears the pane and shows the one before it | `PaneEmpty` |
+| `PopUntilScaffoldValueChange` | Shows the primary pane | `RequiresScaffoldChange` |
+| `PopUntilCurrentDestinationChange` | Shows the pane before it, and keeps both | `PaneEmpty` |
+| `PopUntilContentChange` | Pops a screen of any pane, or clears the pane and shows the primary one | Pops a screen of another pane, or `PaneEmpty` |
+
+"The pane before it" is the first pane with screens in the order primary, supporting, extra. Without one, the result is
+`PaneEmpty`. For `PaneEmpty` and `RequiresScaffoldChange`, back navigation removes the whole pane container.
 
 ### `popPaneAdaptive()`
 

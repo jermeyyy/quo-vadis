@@ -18,8 +18,11 @@ import kotlinx.coroutines.Dispatchers
 private data object Home : NavDestination
 private data object Inbox : NavDestination
 private data object Message : NavDestination
+private data object Attachment : NavDestination
 
-/** Back navigation on a phone (one visible pane) for panes with [PaneBackBehavior.PopUntilScaffoldValueChange]. */
+private const val MAX_BACK_STEPS = 10
+
+/** Back navigation on a phone (one visible pane). */
 class TreeNavigatorPaneBackTest : FunSpec({
 
     fun stack(key: String, parent: String, vararg destinations: NavDestination) = StackNode(
@@ -28,27 +31,38 @@ class TreeNavigatorPaneBackTest : FunSpec({
         children = destinations.map { ScreenNode(NodeKey("$key/$it"), NodeKey(key), it) }
     )
 
-    /** `Home`, and on top of it panes with `Inbox` and `Message`. */
-    fun navigator(activeRole: PaneRole) = TreeNavigator(
-        initialState = StackNode(
-            key = NodeKey("root"),
-            parentKey = null,
-            children = listOf(
-                ScreenNode(NodeKey("home"), NodeKey("root"), Home),
-                PaneNode(
-                    key = NodeKey("mail"),
-                    parentKey = NodeKey("root"),
-                    paneConfigurations = mapOf(
-                        PaneRole.Primary to PaneConfiguration(stack("mail/primary", "mail", Inbox)),
-                        PaneRole.Supporting to PaneConfiguration(stack("mail/supporting", "mail", Message))
-                    ),
-                    activePaneRole = activeRole,
-                    backBehavior = PaneBackBehavior.PopUntilScaffoldValueChange
-                )
-            )
-        ),
-        coroutineContext = Dispatchers.Unconfined
-    )
+    /** Panes with `Inbox` and `Message`, on top of `Home` unless they are [onlyContent]. */
+    fun navigator(
+        activeRole: PaneRole,
+        behavior: PaneBackBehavior = PaneBackBehavior.PopUntilScaffoldValueChange,
+        primary: List<NavDestination> = listOf(Inbox),
+        onlyContent: Boolean = false
+    ): TreeNavigator {
+        val home = ScreenNode(NodeKey("home"), NodeKey("root"), Home)
+        val mail = PaneNode(
+            key = NodeKey("mail"),
+            parentKey = NodeKey("root"),
+            paneConfigurations = mapOf(
+                PaneRole.Primary to PaneConfiguration(stack("mail/primary", "mail", *primary.toTypedArray())),
+                PaneRole.Supporting to PaneConfiguration(stack("mail/supporting", "mail", Message)),
+                PaneRole.Extra to PaneConfiguration(stack("mail/extra", "mail", Attachment))
+            ),
+            activePaneRole = activeRole,
+            backBehavior = behavior
+        )
+        return TreeNavigator(
+            initialState = StackNode(NodeKey("root"), null, if (onlyContent) listOf(mail) else listOf(home, mail)),
+            coroutineContext = Dispatchers.Unconfined
+        )
+    }
+
+    /** The screens that back shows one after another, until it can't go back. Fails if it never ends. */
+    fun TreeNavigator.screensOnBack(): List<NavDestination?> = buildList {
+        while (navigateBack()) {
+            add(state.value.activeLeaf()?.destination)
+            check(size <= MAX_BACK_STEPS) { "Back never leaves the panes: $this" }
+        }
+    }
 
     test("back in the primary pane leaves the panes") {
         val navigator = navigator(PaneRole.Primary)
@@ -58,7 +72,7 @@ class TreeNavigatorPaneBackTest : FunSpec({
         navigator.state.value.activeLeaf()?.destination shouldBe Home
     }
 
-    test("back out of panes inside another pane shows the primary pane of the outer panes") {
+    fun nestedPanes(innerBehavior: PaneBackBehavior, outerBehavior: PaneBackBehavior): TreeNavigator {
         val inner = PaneNode(
             key = NodeKey("inner"),
             parentKey = NodeKey("outer/supporting"),
@@ -66,7 +80,7 @@ class TreeNavigatorPaneBackTest : FunSpec({
                 PaneRole.Primary to PaneConfiguration(stack("inner/primary", "inner", Message))
             ),
             activePaneRole = PaneRole.Primary,
-            backBehavior = PaneBackBehavior.PopUntilScaffoldValueChange
+            backBehavior = innerBehavior
         )
         val outer = PaneNode(
             key = NodeKey("outer"),
@@ -78,19 +92,21 @@ class TreeNavigatorPaneBackTest : FunSpec({
                 )
             ),
             activePaneRole = PaneRole.Supporting,
-            backBehavior = PaneBackBehavior.PopUntilScaffoldValueChange
+            backBehavior = outerBehavior
         )
         val home = ScreenNode(NodeKey("home"), NodeKey("root"), Home)
-        val navigator = TreeNavigator(
+        return TreeNavigator(
             initialState = StackNode(NodeKey("root"), null, listOf(home, outer)),
             coroutineContext = Dispatchers.Unconfined
         )
+    }
 
-        navigator.navigateBack() shouldBe true
-        navigator.state.value.activeLeaf()?.destination shouldBe Inbox
-
-        navigator.navigateBack() shouldBe true
-        navigator.state.value.activeLeaf()?.destination shouldBe Home
+    PaneBackBehavior.entries.forEach { inner ->
+        PaneBackBehavior.entries.forEach { outer ->
+            test("back out of $inner panes inside another pane of $outer panes shows the outer primary pane") {
+                nestedPanes(inner, outer).screensOnBack() shouldBe listOf(Inbox, Home)
+            }
+        }
     }
 
     test("back in another pane shows the primary pane, and then leaves the panes") {
@@ -101,5 +117,33 @@ class TreeNavigatorPaneBackTest : FunSpec({
 
         navigator.navigateBack() shouldBe true
         navigator.state.value.activeLeaf()?.destination shouldBe Home
+    }
+
+    PaneBackBehavior.entries.forEach { behavior ->
+        test("with $behavior, back in the primary pane leaves the panes and keeps no empty pane") {
+            navigator(PaneRole.Primary, behavior).screensOnBack() shouldBe listOf(Home)
+        }
+
+        listOf(PaneRole.Supporting, PaneRole.Extra).forEach { role ->
+            test("with $behavior, back in the $role pane shows the primary pane, and then leaves the panes") {
+                navigator(role, behavior).screensOnBack() shouldBe listOf(Inbox, Home)
+            }
+        }
+
+        test("with $behavior, back stops in the primary pane if the panes are the only content") {
+            val navigator = navigator(PaneRole.Supporting, behavior, onlyContent = true)
+            navigator.canNavigateBack.value shouldBe true
+
+            navigator.screensOnBack() shouldBe listOf(Inbox)
+
+            navigator.state.value.activeLeaf()?.destination shouldBe Inbox
+            navigator.canNavigateBack.value shouldBe false
+        }
+    }
+
+    listOf(PaneBackBehavior.PopLatest, PaneBackBehavior.PopUntilCurrentDestinationChange).forEach { behavior ->
+        test("with $behavior, back skips a primary pane without screens") {
+            navigator(PaneRole.Supporting, behavior, primary = emptyList()).screensOnBack() shouldBe listOf(Home)
+        }
     }
 })

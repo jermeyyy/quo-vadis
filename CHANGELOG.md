@@ -41,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **First destination of a stack (KSP)**: a `@Stack` with `startDestination = Unit::class` now starts with the first destination in declaration order, as documented. Previously the order was alphabetical, so such stacks can now start with another destination.
 
-- **Back behavior of `@Pane` without `backBehavior` (KSP)**: these containers now use `PopUntilScaffoldValueChange`, the default that `@Pane` documents and the compiler plugin uses. Previously KSP silently used `PopLatest`. On compact screens, back at the root of another pane now shows the primary pane, and back at the root of the primary pane leaves the panes; previously both emptied the pane first. To keep the old behavior, set `@Pane(backBehavior = PaneBackBehavior.PopLatest)`. The default of the DSL (`panes { }`) is still `PopLatest`.
+- **Back behavior of `@Pane` without `backBehavior` (KSP)**: these containers now use `PopUntilScaffoldValueChange`, the default that `@Pane` documents and the compiler plugin uses. Previously KSP silently used `PopLatest`. On compact screens, back at the root of another pane now shows the primary pane, and back at the root of the primary pane leaves the panes; previously both emptied the pane first. The default of the DSL (`panes { }`) is still `PopLatest`.
 
 ### Removed
 
@@ -65,6 +65,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Route parameters without `@Argument` are converted to their type. Previously only `String` compiled.
   - `createUri` leaves out query parameters that are null, uses enum names, and returns `null` instead of a URI with a literal `{placeholder}` if the destination doesn't own a path parameter of its route.
 - Back in the primary pane of a `@Pane` with `PopUntilScaffoldValueChange` now leaves the panes on compact screens. Previously nothing happened, and the user couldn't go back.
+- Back at the root of a pane on compact screens:
+  - With `PopLatest` (the default of `panes { }`), it no longer leaves an empty pane on the screen. In another pane, it removes that pane's content and shows the primary pane; in the primary pane, it leaves the panes. Previously a second back was needed, or the app stayed on an empty screen if the panes were its only content.
+  - With `PopUntilCurrentDestinationChange`, it no longer switches between two panes forever. In the primary pane, it leaves the panes.
+  - In panes inside another pane, it now uses the back behavior of the outer panes once the inner ones have nothing left. Previously it could leave the outer panes without showing their primary pane.
 - System back, the back gesture and `canNavigateBack` now agree with `navigateBack()` for nested containers:
   - Back works in tabs and panes that are the only content of a nested stack. Previously `canNavigateBack` was `false` there, and system back left the app instead of showing the previous screen.
   - On compact screens, back at the root of another pane shows the primary pane also when the panes are the only content of the app. Previously system back left the app.
