@@ -3,6 +3,8 @@ package com.jermey.quo.vadis.core.navigation.internal.tree.operations
 import com.jermey.quo.vadis.core.InternalQuoVadisApi
 import com.jermey.quo.vadis.core.navigation.NavKeyGenerator
 import com.jermey.quo.vadis.core.navigation.destination.NavDestination
+import com.jermey.quo.vadis.core.navigation.internal.tree.operations.PaneBackOperations.clearPaneStack
+import com.jermey.quo.vadis.core.navigation.internal.tree.operations.PaneBackOperations.popAtPaneRoot
 import com.jermey.quo.vadis.core.navigation.internal.tree.operations.PopOperations.pop
 import com.jermey.quo.vadis.core.navigation.internal.tree.operations.TreeNodeOperations.replaceNode
 import com.jermey.quo.vadis.core.navigation.internal.tree.result.PopResult
@@ -170,100 +172,31 @@ object PaneOperations {
         val paneNode = activePath.filterIsInstance<PaneNode>().lastOrNull()
 
         // If no PaneNode, just do a regular pop
-        if (paneNode == null) {
-            return pop(root)?.let { PopResult.Popped(it) } ?: PopResult.CannotPop
+        return if (paneNode == null) {
+            pop(root)?.let { PopResult.Popped(it) } ?: PopResult.CannotPop
+        } else {
+            popWithPaneBehavior(root, paneNode)
         }
+    }
 
-        val activeStack = root.activeStack() ?: return PopResult.CannotPop
-
-        // If stack has content to pop, pop it
-        if (activeStack.children.size > 1) {
-            return pop(root)?.let { PopResult.Popped(it) } ?: PopResult.CannotPop
-        }
-
-        // Stack would become empty or is at root - apply PaneBackBehavior
-        return when (paneNode.backBehavior) {
-            PaneBackBehavior.PopLatest -> {
-                // Simple pop - if we can't, we can't
-                pop(root)?.let { PopResult.Popped(it) } ?: PopResult.CannotPop
-            }
-
-            PaneBackBehavior.PopUntilScaffoldValueChange -> {
-                // Try to switch to Primary pane if we're in a different pane
-                if (paneNode.activePaneRole != PaneRole.Primary) {
-                    val newRoot = switchActivePane(root, paneNode.key, PaneRole.Primary)
-                    PopResult.Popped(newRoot)
-                } else {
-                    // Already on Primary, renderer needs to handle scaffold change
-                    PopResult.RequiresScaffoldChange
-                }
-            }
-
-            PaneBackBehavior.PopUntilCurrentDestinationChange -> {
-                // Try switching to a different pane with content
-                val alternativePanes = paneNode.configuredRoles
-                    .filter { it != paneNode.activePaneRole }
-                    .filter { role ->
-                        val content = paneNode.paneContent(role)
-                        content?.activeStack()?.children?.isNotEmpty() == true
-                    }
-
-                if (alternativePanes.isNotEmpty()) {
-                    val newRole = alternativePanes.first()
-                    val newRoot = switchActivePane(root, paneNode.key, newRole)
-                    PopResult.Popped(newRoot)
-                } else {
-                    PopResult.PaneEmpty(paneNode.activePaneRole)
-                }
-            }
-
-            PaneBackBehavior.PopUntilContentChange -> {
-                // Pop from any pane that has content
-                val panesWithContent = paneNode.configuredRoles.filter { role ->
-                    val content = paneNode.paneContent(role)
-                    val stack = content?.activeStack()
-                    stack != null && stack.children.size > 1
-                }
-
-                if (panesWithContent.isNotEmpty()) {
-                    // Pop from the first pane with content (preferring active)
-                    val targetRole = if (paneNode.activePaneRole in panesWithContent) {
-                        paneNode.activePaneRole
-                    } else {
-                        panesWithContent.first()
-                    }
-                    val poppedResult = popPane(root, paneNode.key, targetRole)
-                    if (poppedResult != null) {
-                        // After popping, check if the target pane returned to root state
-                        // If so, and it's not PRIMARY, clear the pane and switch to PRIMARY
-                        val updatedPaneNode = poppedResult.findByKey(paneNode.key) as? PaneNode
-                        if (updatedPaneNode != null && targetRole != PaneRole.Primary) {
-                            val targetStack = updatedPaneNode.paneContent(targetRole)?.activeStack()
-                            if (targetStack != null && targetStack.children.size <= 1) {
-                                // Target pane is now at root - clear it and switch to PRIMARY
-                                var newState =
-                                    clearPaneStack(poppedResult, paneNode.key, targetRole)
-                                newState =
-                                    switchActivePane(newState, paneNode.key, PaneRole.Primary)
-                                return PopResult.Popped(newState)
-                            }
-                        }
-                        PopResult.Popped(poppedResult)
-                    } else {
-                        PopResult.PaneEmpty(paneNode.activePaneRole)
-                    }
-                } else {
-                    // No panes have content to pop
-                    // If we're on a non-PRIMARY pane, clear it and switch to PRIMARY
-                    if (paneNode.activePaneRole != PaneRole.Primary) {
-                        var newRoot = clearPaneStack(root, paneNode.key, paneNode.activePaneRole)
-                        newRoot = switchActivePane(newRoot, paneNode.key, PaneRole.Primary)
-                        PopResult.Popped(newRoot)
-                    } else {
-                        PopResult.PaneEmpty(paneNode.activePaneRole)
-                    }
-                }
-            }
+    /**
+     * Pop with respect to the [PaneBackBehavior] of [paneNode].
+     *
+     * With panes inside other panes, this applies the behavior of the outer panes once back is exhausted in the inner
+     * ones.
+     *
+     * @param root The root NavNode of the navigation tree
+     * @param paneNode A PaneNode on the active path of [root]
+     * @return PopResult indicating the outcome
+     */
+    internal fun popWithPaneBehavior(root: NavNode, paneNode: PaneNode): PopResult {
+        val activeStack = root.activeStack()
+        return when {
+            activeStack == null -> PopResult.CannotPop
+            // If stack has content to pop, pop it
+            activeStack.children.size > 1 -> pop(root)?.let { PopResult.Popped(it) } ?: PopResult.CannotPop
+            // Stack would become empty or is at root - apply PaneBackBehavior
+            else -> popAtPaneRoot(root, paneNode)
         }
     }
 
@@ -338,27 +271,6 @@ object PaneOperations {
         val newStack = activeStack.copy(children = newChildren)
         val newState = replaceNode(root, activeStack.key, newStack).getOrElse(root)
         return PopResult.Popped(newState)
-    }
-
-    /**
-     * Clears a pane's stack, removing all children.
-     *
-     * @param root The root NavNode
-     * @param paneNodeKey Key of the PaneNode
-     * @param role The pane role to clear
-     * @return New tree with the pane's stack cleared
-     */
-    private fun clearPaneStack(root: NavNode, paneNodeKey: NodeKey, role: PaneRole): NavNode {
-        val paneNode = root.findByKey(paneNodeKey) as? PaneNode ?: return root
-        val paneConfig = paneNode.paneConfigurations[role] ?: return root
-        val stackNode = paneConfig.content as? StackNode ?: return root
-
-        // Clear the stack by removing all children
-        val clearedStack = stackNode.copy(children = emptyList())
-        val newConfig = paneConfig.copy(content = clearedStack)
-        val newConfigurations = paneNode.paneConfigurations + (role to newConfig)
-        val newPaneNode = paneNode.copy(paneConfigurations = newConfigurations)
-        return replaceNode(root, paneNodeKey, newPaneNode).getOrElse(root)
     }
 
     /**

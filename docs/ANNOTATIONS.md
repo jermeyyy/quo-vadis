@@ -625,7 +625,10 @@ Define adaptive pane layouts that respond to screen size. Multiple panes are vis
 |-------|----------|
 | `PopUntilScaffoldValueChange` | Back continues until a pane becomes hidden/shown. Best for list-detail. |
 | `PopUntilContentChange` | Back stops when any visible pane's content updates. |
-| `PopLatest` | Standard back behavior without pane-aware logic. |
+| `PopLatest` | Standard back behavior: pops the active pane's stack. Popping the last screen of another pane shows the primary pane. |
+
+On compact screens, back at the root of the primary pane leaves the panes, unless `PopUntilContentChange` finds a screen
+to pop in another pane.
 
 ### @PaneItem Properties
 

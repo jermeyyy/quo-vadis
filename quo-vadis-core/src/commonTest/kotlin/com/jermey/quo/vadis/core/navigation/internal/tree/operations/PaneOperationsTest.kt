@@ -339,23 +339,23 @@ class PaneOperationsTest : FunSpec({
     // popWithPaneBehavior — PopLatest
     // =========================================================================
 
-    test("popWithPaneBehavior PopLatest pops single-screen stack to empty") {
+    test("popWithPaneBehavior PopLatest doesn't empty the primary pane") {
         val root = createDualPaneTree(backBehavior = PaneBackBehavior.PopLatest)
-        // Primary has 1 child → pop empties it (PRESERVE_EMPTY) → Popped
+
+        PaneOperations.popWithPaneBehavior(root) shouldBe PopResult.PaneEmpty(PaneRole.Primary)
+    }
+
+    test("popWithPaneBehavior PopLatest clears another pane at its root and shows the primary pane") {
+        val root = createDualPaneTree(
+            backBehavior = PaneBackBehavior.PopLatest,
+            activePaneRole = PaneRole.Supporting
+        )
+
         val result = PaneOperations.popWithPaneBehavior(root)
         result.shouldBeInstanceOf<PopResult.Popped>()
         val pane = result.newState.findByKey(NodeKey("pane")) as PaneNode
-        val primaryStack = pane.paneContent(PaneRole.Primary) as StackNode
-        primaryStack.children shouldBe emptyList()
-    }
-
-    test("popWithPaneBehavior PopLatest returns CannotPop for empty active stack") {
-        val root = createDualPaneTree(
-            backBehavior = PaneBackBehavior.PopLatest,
-            primaryChildren = emptyList()
-        )
-        val result = PaneOperations.popWithPaneBehavior(root)
-        result shouldBe PopResult.CannotPop
+        pane.activePaneRole shouldBe PaneRole.Primary
+        (pane.paneContent(PaneRole.Supporting) as StackNode).children shouldBe emptyList()
     }
 
     // =========================================================================
@@ -391,29 +391,23 @@ class PaneOperationsTest : FunSpec({
     // popWithPaneBehavior — PopUntilCurrentDestinationChange
     // =========================================================================
 
-    test("popWithPaneBehavior PopUntilCurrentDestinationChange switches to alternative pane with content") {
+    test("popWithPaneBehavior PopUntilCurrentDestinationChange switches to the primary pane and keeps the other one") {
         val root = createDualPaneTree(
             backBehavior = PaneBackBehavior.PopUntilCurrentDestinationChange,
-            activePaneRole = PaneRole.Primary
+            activePaneRole = PaneRole.Supporting
         )
-        // Supporting has 1 child (non-empty) → qualifies as alternative
 
         val result = PaneOperations.popWithPaneBehavior(root)
         result.shouldBeInstanceOf<PopResult.Popped>()
         val pane = result.newState.findByKey(NodeKey("pane")) as PaneNode
-        pane.activePaneRole shouldBe PaneRole.Supporting
+        pane.activePaneRole shouldBe PaneRole.Primary
+        (pane.paneContent(PaneRole.Supporting) as StackNode).children.size shouldBe 1
     }
 
-    test("popWithPaneBehavior PopUntilCurrentDestinationChange returns PaneEmpty when no alternatives have content") {
-        val root = createDualPaneTree(
-            backBehavior = PaneBackBehavior.PopUntilCurrentDestinationChange,
-            activePaneRole = PaneRole.Primary,
-            supportingChildren = emptyList()
-        )
-        // Supporting stack is empty → no alternatives with content
+    test("popWithPaneBehavior PopUntilCurrentDestinationChange doesn't switch away from the primary pane") {
+        val root = createDualPaneTree(backBehavior = PaneBackBehavior.PopUntilCurrentDestinationChange)
 
-        val result = PaneOperations.popWithPaneBehavior(root)
-        result shouldBe PopResult.PaneEmpty(PaneRole.Primary)
+        PaneOperations.popWithPaneBehavior(root) shouldBe PopResult.PaneEmpty(PaneRole.Primary)
     }
 
     // =========================================================================

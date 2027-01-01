@@ -1177,20 +1177,20 @@ class BackOperationsTest : FunSpec({
         BackOperations.canHandleBackNavigation(root(PaneBackBehavior.PopUntilScaffoldValueChange)).shouldBeFalse()
     }
 
-    test("canHandleBackNavigation returns false when back would only empty the last pane") {
+    test("canHandleBackNavigation returns false when PopLatest panes with one screen are the only content") {
         val root = stack("root", null, panes("root", behavior = PaneBackBehavior.PopLatest))
 
         BackOperations.canHandleBackNavigation(root).shouldBeFalse()
     }
 
-    test("canHandleBackNavigation returns true when back empties a pane above another screen") {
+    test("canHandleBackNavigation returns true when PopLatest panes with one screen are above another screen") {
         val panes = panes("root", behavior = PaneBackBehavior.PopLatest)
         val root = stack("root", null, screen("base", "root"), panes)
 
         BackOperations.canHandleBackNavigation(root).shouldBeTrue()
     }
 
-    test("canHandleBackNavigation lets the user leave panes that back would switch between forever") {
+    test("canHandleBackNavigation returns false in the primary pane of PopUntilCurrentDestinationChange panes") {
         fun root(active: PaneRole) = stack(
             "root",
             null,

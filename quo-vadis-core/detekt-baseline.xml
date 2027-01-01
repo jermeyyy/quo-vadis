@@ -5,7 +5,6 @@
     <ID>CyclomaticComplexMethod:BackOperations.kt:BackOperations$fun canHandleBackNavigation: Boolean</ID>
     <ID>CyclomaticComplexMethod:BackOperations.kt:BackOperations$private fun popEntirePaneNode: BackResult</ID>
     <ID>CyclomaticComplexMethod:DslContainerRegistry.kt:DslContainerRegistry$private fun addReferencedContainerMembers</ID>
-    <ID>CyclomaticComplexMethod:PaneOperations.kt:PaneOperations$fun popWithPaneBehavior: PopResult</ID>
     <ID>CyclomaticComplexMethod:PushOperations.kt:PushOperations$private fun determinePushStrategy: PushStrategy</ID>
     <ID>CyclomaticComplexMethod:TreeNodeOperations.kt:TreeNodeOperations$private fun tryReplaceNode: NavNode?</ID>
     <ID>EmptyKotlinFile:platformDefaultPredictiveBack.kt:com.jermey.quo.vadis.core.compose.platformDefaultPredictiveBack.kt</ID>
@@ -20,7 +19,6 @@
     <ID>LongMethod:CascadeBackState.kt:private fun calculateCascadeFromContainer: CascadeBackState</ID>
     <ID>LongMethod:CascadeBackState.kt:private fun calculateCascadeFromStack: CascadeBackState</ID>
     <ID>LongMethod:NavigationHost.kt:@Composable fun NavigationHost</ID>
-    <ID>LongMethod:PaneOperations.kt:PaneOperations$fun popWithPaneBehavior: PopResult</ID>
     <ID>LongMethod:StackRenderer.kt:@Composable internal fun StackRenderer</ID>
     <ID>LongMethod:TabRenderer.kt:@Composable internal fun TabRenderer</ID>
     <ID>LoopWithTooManyJumpStatements:PushOperations.kt:PushOperations$for</ID>
@@ -45,7 +43,6 @@
     <ID>MaxLineLength:TreeNavigator.kt:TreeNavigator$*</ID>
     <ID>MaxLineLength:WindowSizeClass.kt:WindowWidthSizeClass$*</ID>
     <ID>NestedBlockDepth:DslContainerRegistry.kt:DslContainerRegistry$private fun addReferencedContainerMembers</ID>
-    <ID>NestedBlockDepth:PaneOperations.kt:PaneOperations$fun popWithPaneBehavior: PopResult</ID>
     <ID>NewLineAtEndOfFile:AdaptStrategy.kt:com.jermey.quo.vadis.core.navigation.pane.AdaptStrategy.kt</ID>
     <ID>NewLineAtEndOfFile:CompositeContainerRegistry.kt:com.jermey.quo.vadis.core.registry.internal.CompositeContainerRegistry.kt</ID>
     <ID>NewLineAtEndOfFile:CompositeDeepLinkRegistry.kt:com.jermey.quo.vadis.core.registry.internal.CompositeDeepLinkRegistry.kt</ID>
@@ -61,8 +58,6 @@
     <ID>ReturnCount:NavRenderScope.kt:NavRenderScope$fun shouldEnablePredictiveBack: Boolean</ID>
     <ID>ReturnCount:PaneOperations.kt:PaneOperations$fun popPane: NavNode?</ID>
     <ID>ReturnCount:PaneOperations.kt:PaneOperations$fun popPaneAdaptive: PopResult</ID>
-    <ID>ReturnCount:PaneOperations.kt:PaneOperations$fun popWithPaneBehavior: PopResult</ID>
-    <ID>ReturnCount:PaneOperations.kt:PaneOperations$private fun clearPaneStack: NavNode</ID>
     <ID>ReturnCount:PaneOperations.kt:PaneOperations$private fun popFromActivePane: PopResult</ID>
     <ID>ReturnCount:PopOperations.kt:PopOperations$fun pop: NavNode?</ID>
     <ID>ReturnCount:PopOperations.kt:PopOperations$inline fun popTo: NavNode</ID>
