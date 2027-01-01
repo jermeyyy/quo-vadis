@@ -48,8 +48,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.jermey.navplayground.navigation.DemoTestTags
 import com.jermey.navplayground.navigation.ProfileTab
 import com.jermey.navplayground.navigation.NavigationMenuDestination
 import com.jermey.feature1.profile.ProfileAction
@@ -290,7 +292,7 @@ private fun ProfileViewContent(
         // Action buttons
         Button(
             onClick = { onIntent(ProfileIntent.StartEditing) },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag(DemoTestTags.PROFILE_EDIT)
         ) {
             Icon(Icons.Default.Edit, "Edit", modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
@@ -360,7 +362,7 @@ private fun ProfileEditForm(
             isError = state.validationErrors.containsKey("name"),
             supportingText = state.validationErrors["name"]?.let { { Text(it) } },
             enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag(DemoTestTags.PROFILE_NAME)
         )
 
         // Email field
@@ -373,7 +375,7 @@ private fun ProfileEditForm(
             isError = state.validationErrors.containsKey("email"),
             supportingText = state.validationErrors["email"]?.let { { Text(it) } },
             enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag(DemoTestTags.PROFILE_EMAIL)
         )
 
         // Bio field
@@ -389,7 +391,7 @@ private fun ProfileEditForm(
                 Text("${state.editedBio.length}/500 characters")
             },
             enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag(DemoTestTags.PROFILE_BIO)
         )
 
         Spacer(modifier = Modifier.height(8.dp))

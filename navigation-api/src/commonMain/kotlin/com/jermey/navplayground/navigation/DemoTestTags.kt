@@ -18,6 +18,11 @@ object DemoTestTags {
     const val BACK_HANDLER_INPUT = "back_handler.input"
     const val BACK_HANDLER_STATUS = "back_handler.status"
 
+    const val PROFILE_EDIT = "profile.edit"
+    const val PROFILE_NAME = "profile.name"
+    const val PROFILE_EMAIL = "profile.email"
+    const val PROFILE_BIO = "profile.bio"
+
     const val SETTINGS_ABOUT = "settings.about"
     const val SETTINGS_DETAIL_BODY = "settings.detail.body"
 
