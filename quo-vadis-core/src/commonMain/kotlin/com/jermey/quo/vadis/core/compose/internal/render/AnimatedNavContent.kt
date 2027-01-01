@@ -337,14 +337,18 @@ private fun gestureSlideScaleModifier(
     isPredictiveBackActive: Boolean,
     progress: Float
 ): Modifier = if (isPredictiveBackActive) {
-    Modifier.fillMaxSize().graphicsLayer {
-        translationX = size.width * progress
-        val scale = 1f - (progress * SCALE_FACTOR)
-        scaleX = scale
-        scaleY = scale
-    }
+    Modifier.fillMaxSize().gestureSlideScale { progress }
 } else {
     Modifier
+}
+
+/** Slides and scales the content that a predictive back gesture removes. Reads [progress] only when drawing. */
+internal fun Modifier.gestureSlideScale(progress: () -> Float): Modifier = graphicsLayer {
+    val currentProgress = progress()
+    translationX = size.width * currentProgress
+    val scale = 1f - (currentProgress * SCALE_FACTOR)
+    scaleX = scale
+    scaleY = scale
 }
 
 // ── Constants ──

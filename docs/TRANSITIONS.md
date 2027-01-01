@@ -471,8 +471,8 @@ NavigationHost(
 
 Modal destinations participate in predictive back normally. Since modals use draw-behind 
 rendering (the background is already visible), the back gesture smoothly transitions from 
-the modal to the underlying screen. The `PredictiveBackContent` composable handles this 
-dual rendering during the gesture.
+the modal to the underlying screen. `StackRenderer` moves only the top modal during the gesture;
+the background and any modals below it stay in place.
 
 ---
 
@@ -744,8 +744,8 @@ still influences predictive back animations:
 
 Predictive back gestures work normally with modal destinations:
 - The modal is a regular stack entry → back gesture does a stack pop
-- `PredictiveBackContent` handles the dual rendering during the gesture
-- The modal slides away revealing the background (which is already rendered)
+- `StackRenderer` moves only the top modal during the gesture
+- The modal slides away revealing the background, or the modal below it (which is already rendered)
 - Completing the gesture removes the modal from the stack
 - Cancelling the gesture restores the modal to its full position
 

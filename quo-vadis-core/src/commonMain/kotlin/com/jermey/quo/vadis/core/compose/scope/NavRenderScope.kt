@@ -241,7 +241,8 @@ interface NavRenderScope {
      *
      * For nested stacks inside tabs:
      * - If the stack has > 1 children, back pops within the stack → enable predictive back
-     * - If the stack has 1 child and cascade is happening → only root handles animation
+     * - If the stack has 1 child, back removes a container → only the stack that holds this container handles
+     *   the animation, so everything around that stack stays in place
      *
      * For pane switching in compact mode:
      * - The animatingStackKey is set to the PaneNode's key
@@ -274,11 +275,10 @@ interface NavRenderScope {
                 return animatingKey == null
             }
 
-            // True cascade case (cascadeDepth > 0): only root handles animation
-            // because the entire container (TabNode etc.) is being removed
-            if (node.parentKey != null) {
-                return false
-            }
+            // True cascade case (cascadeDepth > 0): an entire container (TabNode etc.) is being removed.
+            // Only the stack that holds it can handle the animation: a stack further up would
+            // show the back target a second time if the target is composed below a modal container
+            return node.key == cascadeState.animatingStackKey
         }
 
         return true

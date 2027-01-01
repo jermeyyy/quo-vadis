@@ -3,8 +3,10 @@
 package com.jermey.quo.vadis.core.compose.internal.render
 
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Modifier
 import com.jermey.quo.vadis.core.InternalQuoVadisApi
 import com.jermey.quo.vadis.core.compose.scope.NavRenderScope
 import com.jermey.quo.vadis.core.navigation.node.NavNode
@@ -61,6 +63,10 @@ import com.jermey.quo.vadis.core.registry.ModalRegistry
  * nodes are rendered as sibling overlays after the animated content block.
  * This ensures the background screen's composition is retained when modals
  * are pushed or popped, avoiding unnecessary recomposition.
+ *
+ * A predictive back gesture moves only the top modal. Everything that the gesture
+ * reveals is composed below it already, so [AnimatedNavContent] must not handle the
+ * gesture: its preview would compose the revealed node a second time.
  *
  * If the modal is the only child in the stack, it renders normally through
  * [AnimatedNavContent] without any overlay siblings.
@@ -154,7 +160,7 @@ internal fun StackRenderer(
         transition = transition,
         isBackNavigation = isBackNavigation,
         scope = scope,
-        predictiveBackEnabled = predictiveBackEnabled,
+        predictiveBackEnabled = predictiveBackEnabled && !hasModalOverlay,
         isTargetModal = isActiveModal && !hasModalOverlay,
     ) { child ->
         NavNodeRenderer(
@@ -169,12 +175,24 @@ internal fun StackRenderer(
         val modalNodes = node.children.subList(baseIndex + 1, node.children.size)
         for ((i, modalNode) in modalNodes.withIndex()) {
             val previousChild = previousNode?.children?.getOrNull(baseIndex + 1 + i)
-            StaticAnimatedVisibilityScope {
-                NavNodeRenderer(
-                    node = modalNode,
-                    previousNode = previousChild,
-                    scope = scope,
-                )
+            val isMovedByGesture = modalNode.key == activeChild.key &&
+                predictiveBackEnabled &&
+                scope.predictiveBackController.isActive.value
+            Box(
+                modifier = if (isMovedByGesture) {
+                    Modifier.gestureSlideScale { scope.predictiveBackController.progress.value }
+                } else {
+                    Modifier
+                },
+                propagateMinConstraints = true,
+            ) {
+                StaticAnimatedVisibilityScope {
+                    NavNodeRenderer(
+                        node = modalNode,
+                        previousNode = previousChild,
+                        scope = scope,
+                    )
+                }
             }
         }
     }
