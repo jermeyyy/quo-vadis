@@ -9,8 +9,6 @@ import com.jermey.quo.vadis.core.navigation.destination.NavDestination
 import com.jermey.quo.vadis.core.navigation.internal.NavigationResultManager
 import com.jermey.quo.vadis.core.navigation.internal.ResultCapable
 import com.jermey.quo.vadis.core.navigation.internal.TransitionController
-import com.jermey.quo.vadis.core.navigation.internal.tree.result.BackResult
-import com.jermey.quo.vadis.core.navigation.internal.tree.result.PopResult
 import com.jermey.quo.vadis.core.navigation.internal.tree.result.TreeOperationResult
 import com.jermey.quo.vadis.core.navigation.internal.tree.result.getOrElse
 import com.jermey.quo.vadis.core.navigation.navigator.NavigationErrorHandler
@@ -44,7 +42,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlin.coroutines.CoroutineContext
@@ -167,13 +165,16 @@ class TreeNavigator(
             is ScreenNode -> null
         }
 
+    private val windowSizeClassFlow = MutableStateFlow<WindowSizeClass?>(null)
+
     /**
      * Flow indicating whether back navigation is possible.
-     * Derived from [state] - automatically updates when navigation state changes.
+     * Derived from [state] and [windowSizeClass] - automatically updates when either changes.
      */
-    override val canNavigateBack: StateFlow<Boolean> = _state
-        .map { TreeMutator.canHandleBackNavigation(it) }
-        .stateIn(
+    override val canNavigateBack: StateFlow<Boolean> =
+        combine(_state, windowSizeClassFlow) { state, sizeClass ->
+            TreeMutator.canHandleBackNavigation(state, isCompact = sizeClass?.isCompactWidth ?: true)
+        }.stateIn(
             navigatorScope,
             SharingStarted.Eagerly,
             TreeMutator.canHandleBackNavigation(_state.value)
@@ -230,8 +231,11 @@ class TreeNavigator(
      *
      * When null, defaults to compact behavior for safety.
      */
-    var windowSizeClass: WindowSizeClass? = null
-        internal set
+    var windowSizeClass: WindowSizeClass?
+        get() = windowSizeClassFlow.value
+        internal set(value) {
+            windowSizeClassFlow.value = value
+        }
 
     /**
      * Navigate to a destination with optional transition.
@@ -552,24 +556,9 @@ class TreeNavigator(
         val isCompact = windowSizeClass?.isCompactWidth ?: true
 
         // Use tree-aware back handling with window size awareness
-        return when (val result = TreeMutator.popWithTabBehavior(currentState, isCompact)) {
-            is BackResult.Handled -> {
-                updateStateWithTransition(result.newState, null)
-                true
-            }
-
-            is BackResult.DelegateToSystem -> false
-            is BackResult.CannotHandle -> {
-                when (val popResult = TreeMutator.popPaneAdaptive(currentState, isCompact)) {
-                    is PopResult.Popped -> {
-                        updateStateWithTransition(popResult.newState, null)
-                        true
-                    }
-
-                    else -> false
-                }
-            }
-        }
+        val newState = TreeMutator.popBack(currentState, isCompact) ?: return false
+        updateStateWithTransition(newState, null)
+        return true
     }
 
     /**

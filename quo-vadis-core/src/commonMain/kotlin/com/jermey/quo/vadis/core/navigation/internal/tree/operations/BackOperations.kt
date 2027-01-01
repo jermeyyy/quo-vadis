@@ -9,9 +9,11 @@ import com.jermey.quo.vadis.core.navigation.node.PaneNode
 import com.jermey.quo.vadis.core.navigation.node.StackNode
 import com.jermey.quo.vadis.core.navigation.node.TabNode
 import com.jermey.quo.vadis.core.navigation.node.activeLeaf
+import com.jermey.quo.vadis.core.navigation.node.activePathToLeaf
 import com.jermey.quo.vadis.core.navigation.node.activeStack
 import com.jermey.quo.vadis.core.navigation.node.findByKey
 import com.jermey.quo.vadis.core.navigation.pane.PaneRole
+import com.jermey.quo.vadis.core.navigation.internal.tree.operations.PaneOperations.popPaneAdaptive
 import com.jermey.quo.vadis.core.navigation.internal.tree.operations.PaneOperations.popWithPaneBehavior
 import com.jermey.quo.vadis.core.navigation.internal.tree.operations.PopOperations.pop
 import com.jermey.quo.vadis.core.navigation.internal.tree.operations.TreeNodeOperations.removeNode
@@ -86,49 +88,50 @@ object BackOperations {
     }
 
     /**
-     * Check if back navigation is possible, considering root constraints.
-     *
-     * Unlike [canGoBack], this method considers:
-     * - Root stack must keep at least one item (would delegate to system)
-     * - Tab switching as an alternative to popping
-     * - Cascade back: removing TabNode from parent when on initial tab
+     * Apply one back navigation, including the pane changes that [popWithTabBehavior] leaves to the caller.
      *
      * @param root The root NavNode
+     * @param isCompact Whether in compact mode (single pane visible)
+     * @return The tree after back, or null if back has to be delegated to the system
+     */
+    fun popBack(root: NavNode, isCompact: Boolean = true): NavNode? =
+        when (val result = popWithTabBehavior(root, isCompact)) {
+            is BackResult.Handled -> result.newState
+            is BackResult.DelegateToSystem -> null
+            is BackResult.CannotHandle ->
+                // Without panes, popPaneAdaptive would only empty the active stack
+                if (root.activePathToLeaf().any { it is PaneNode }) {
+                    (popPaneAdaptive(root, isCompact) as? PopResult.Popped)?.newState
+                } else {
+                    null
+                }
+        }
+
+    /**
+     * Check if back navigation is possible, considering root constraints.
+     *
+     * Unlike [canGoBack], this method applies the same rules as [popBack], so it considers every level of the tree:
+     * - Popping from the active stack
+     * - Removing the container of the active stack, at any level above it that has another screen
+     * - Showing or changing another pane of a PaneNode
+     *
+     * Returns false where back changes the tree but can't get the user out, so that the system can leave the app:
+     * - Back only empties a pane, and nothing is left to go back to
+     * - Back in the primary pane only switches to another pane, and the panes themselves can't be removed
+     *
+     * @param root The root NavNode
+     * @param isCompact Whether in compact mode (single pane visible)
      * @return true if the navigation system can handle back (not delegated to system)
      */
-    fun canHandleBackNavigation(root: NavNode): Boolean {
-        val activeStack = root.activeStack() ?: return false
+    fun canHandleBackNavigation(root: NavNode, isCompact: Boolean = true): Boolean {
+        val newState = popBack(root, isCompact) ?: return false
+        if (newState.activeLeaf() == null) return canHandleBackNavigation(newState, isCompact)
 
-        // Can pop from active stack
-        if (activeStack.canGoBack) return true
-
-        // Check for tab switch opportunity or cascade back
-        val parentKey = activeStack.parentKey ?: return false
-        return when (val parent = root.findByKey(parentKey)) {
-            is TabNode -> {
-                // TabNode can be popped if its parent stack has multiple children
-                val tabParentKey = parent.parentKey ?: return false
-                val tabParent = root.findByKey(tabParentKey)
-                (tabParent as? StackNode)?.children?.size?.let { it > 1 } ?: false
-            }
-
-            is StackNode -> parent.canGoBack
-
-            is PaneNode -> {
-                // Check if any pane's stack can go back
-                val anyPaneCanGoBack = parent.paneConfigurations.values.any {
-                    it.content.activeStack()?.canGoBack == true
-                }
-                if (anyPaneCanGoBack) return true
-
-                // If all panes are at root, check if PaneNode itself can be popped
-                val paneParentKey = parent.parentKey ?: return false
-                val paneParent = root.findByKey(paneParentKey)
-                (paneParent as? StackNode)?.children?.size?.let { it > 1 } ?: false
-            }
-
-            else -> false
-        }
+        val pane = root.activePathToLeaf().filterIsInstance<PaneNode>().lastOrNull()
+        val newRole = pane?.let { newState.findByKey(it.key) as? PaneNode }?.activePaneRole
+        val leavesPrimaryPane = pane?.activePaneRole == PaneRole.Primary &&
+            newRole != null && newRole != PaneRole.Primary
+        return !leavesPrimaryPane || popEntirePaneNode(root, pane) is BackResult.Handled
     }
 
     /**

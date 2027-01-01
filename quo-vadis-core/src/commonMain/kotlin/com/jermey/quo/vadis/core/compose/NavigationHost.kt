@@ -238,13 +238,13 @@ fun NavigationHost(
     // Back animation controller for predictive back animations
     val backAnimationController = rememberBackAnimationController()
 
-    // Check if we can navigate back using tab-aware logic
-    val canGoBack by remember(navState) {
-        derivedStateOf { TreeMutator.canHandleBackNavigation(navState) }
-    }
-
     // Determine if in compact mode for pane handling
     val isCompact = windowSizeClass?.isCompactWidth ?: true
+
+    // Check if we can navigate back using tab-aware logic
+    val canGoBack by remember(navState, isCompact) {
+        derivedStateOf { TreeMutator.canHandleBackNavigation(navState, isCompact) }
+    }
 
     // Get current and previous screen info for QuoVadisBackHandler
     val currentScreenNode = remember(navState) { navState.activeLeaf() }

@@ -317,7 +317,7 @@ fun popPane(root: NavNode, nodeKey: String, role: PaneRole): NavNode?
 **Back Navigation**
 ```kotlin
 fun popWithTabBehavior(root: NavNode): BackResult
-fun canHandleBackNavigation(root: NavNode): Boolean
+fun canHandleBackNavigation(root: NavNode, isCompact: Boolean = true): Boolean
 ```
 
 #### Result Types
