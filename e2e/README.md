@@ -51,6 +51,7 @@ Appium ports: Android 4723, iOS 4724 (`APPIUM_PORT` overrides), so both can run 
 | `master-detail` | list → item → related item, popped one by one; edge swipe goes back, a cancelled swipe stays |
 | `result` | `navigateForResult`: a picked item arrives at the caller; dismissing the picker returns `null` |
 | `back-handler` | back with unsaved text asks first; "Keep editing" stays, "Discard" leaves |
+| `profile-form` | typing in the profile form's name, email and bio keeps every letter, in order |
 | `menu-deep-link` | modal menu → deep link screen → link with an argument → back |
 
 The Android edge-swipe test is skipped on an emulator with 3-button navigation. Switch with

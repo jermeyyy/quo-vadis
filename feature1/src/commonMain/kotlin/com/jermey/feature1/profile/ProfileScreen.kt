@@ -43,13 +43,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.jermey.navplayground.navigation.DemoTestTags
 import com.jermey.navplayground.navigation.ProfileTab
 import com.jermey.navplayground.navigation.NavigationMenuDestination
 import com.jermey.feature1.profile.ProfileAction
@@ -290,7 +294,7 @@ private fun ProfileViewContent(
         // Action buttons
         Button(
             onClick = { onIntent(ProfileIntent.StartEditing) },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag(DemoTestTags.PROFILE_EDIT)
         ) {
             Icon(Icons.Default.Edit, "Edit", modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
@@ -348,48 +352,63 @@ private fun ProfileEditForm(
     state: ProfileState.Content,
     onIntent: (ProfileIntent) -> Unit
 ) {
+    // The fields keep their own text: the store updates asynchronously, and feeding its value back into a field
+    // resets what was just typed on iOS, so letters get lost or swapped.
+    var name by remember { mutableStateOf(state.editedName) }
+    var email by remember { mutableStateOf(state.editedEmail) }
+    var bio by remember { mutableStateOf(state.editedBio) }
+
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Name field
         OutlinedTextField(
-            value = state.editedName,
-            onValueChange = { onIntent(ProfileIntent.UpdateName(it)) },
+            value = name,
+            onValueChange = {
+                name = it
+                onIntent(ProfileIntent.UpdateName(it))
+            },
             label = { Text("Name") },
             leadingIcon = { Icon(Icons.Default.Person, "Name") },
             isError = state.validationErrors.containsKey("name"),
             supportingText = state.validationErrors["name"]?.let { { Text(it) } },
             enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag(DemoTestTags.PROFILE_NAME)
         )
 
         // Email field
         OutlinedTextField(
-            value = state.editedEmail,
-            onValueChange = { onIntent(ProfileIntent.UpdateEmail(it)) },
+            value = email,
+            onValueChange = {
+                email = it
+                onIntent(ProfileIntent.UpdateEmail(it))
+            },
             label = { Text("Email") },
             leadingIcon = { Icon(Icons.Default.Email, "Email") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             isError = state.validationErrors.containsKey("email"),
             supportingText = state.validationErrors["email"]?.let { { Text(it) } },
             enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag(DemoTestTags.PROFILE_EMAIL)
         )
 
         // Bio field
         OutlinedTextField(
-            value = state.editedBio,
-            onValueChange = { onIntent(ProfileIntent.UpdateBio(it)) },
+            value = bio,
+            onValueChange = {
+                bio = it
+                onIntent(ProfileIntent.UpdateBio(it))
+            },
             label = { Text("Bio") },
             leadingIcon = { Icon(Icons.Default.Info, "Bio") },
             minLines = 3,
             maxLines = 5,
             isError = state.validationErrors.containsKey("bio"),
             supportingText = state.validationErrors["bio"]?.let { { Text(it) } } ?: {
-                Text("${state.editedBio.length}/500 characters")
+                Text("${bio.length}/500 characters")
             },
             enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag(DemoTestTags.PROFILE_BIO)
         )
 
         Spacer(modifier = Modifier.height(8.dp))
