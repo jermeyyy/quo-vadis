@@ -4,7 +4,7 @@ import { switchTab } from '../../src/screens/main-tabs.js';
 import { Tags } from '../../src/tags.js';
 
 describe('Profile form', () => {
-  it('keeps typed letters in order', async () => {
+  it('keeps every typed letter', async () => {
     await restartApp();
     await switchTab('profile', Tags.profileEdit);
     await tapWhenVisible(byTag(Tags.profileEdit));

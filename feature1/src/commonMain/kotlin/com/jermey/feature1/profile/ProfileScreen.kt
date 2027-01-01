@@ -353,7 +353,7 @@ private fun ProfileEditForm(
     onIntent: (ProfileIntent) -> Unit
 ) {
     // The fields keep their own text: the store updates asynchronously, and feeding its value back into a field
-    // moves the cursor on iOS, so letters land in the wrong order.
+    // resets what was just typed on iOS, so letters get lost or swapped.
     var name by remember { mutableStateOf(state.editedName) }
     var email by remember { mutableStateOf(state.editedEmail) }
     var bio by remember { mutableStateOf(state.editedBio) }
